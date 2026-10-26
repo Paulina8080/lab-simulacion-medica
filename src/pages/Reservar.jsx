@@ -1,51 +1,147 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { PlusCircle, Calendar, Clock, AlertTriangle, CheckCircle, Info } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  PlusCircle,
+  CheckCircle2,
+  AlertTriangle,
+  Printer,
+  ArrowLeft,
+  ArrowRight,
+  X,
+  Edit3,
+  Trash2,
+  Check,
+  Building,
+  User,
+  Users,
+  Layers,
+  Wrench,
+  Package,
+  BookOpen,
+  Send,
+  List
+} from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Tarjeta from "../components/Tarjeta";
 import Boton from "../components/Boton";
 import CampoFormulario from "../components/CampoFormulario";
 import Alerta from "../components/Alerta";
-import { validarReserva } from "../utils/estado";
+import Tabla from "../components/Tabla";
+import Modal from "../components/Modal";
+import EtiquetaEstado from "../components/EtiquetaEstado";
+import {
+  validarReservaCompleta,
+  buscarPractica,
+  mensajeConfirmacionAsistencia,
+  hoyISO,
+  sumarDias
+} from "../utils/reglasReserva";
 import "./Reservar.css";
-
+ 
+export const NOMBRE_USUARIO_DEMO = "Dra. Carmen Salazar";
+ 
 export default function Reservar() {
   const navigate = useNavigate();
-  const { espacios, practicas, reservas, agregarReserva, rolActual } = useApp();
-
+  const {
+    espacios,
+    practicas,
+    equipos,
+    reservas,
+    agregarReserva,
+    actualizarEstadoReserva,
+    rolActual
+  } = useApp();
+ 
+  // Selector de pestañas principales: 'nueva' | 'mis-reservas'
+  const [pestanaActiva, setPestanaActiva] = useState("nueva");
+ 
+  // Pasos del flujo de reserva: 1: Formulario, 2: Resumen, 3: Éxito
+  const [paso, setPaso] = useState(1);
+ 
+  // Reserva en edición (cuando se carga desde Mis Reservas)
+  const [reservaEnEdicion, setReservaEnEdicion] = useState(null);
+ 
+  // Reserva recién creada para mostrar en el comprobante de éxito
+  const [reservaCreada, setReservaCreada] = useState(null);
+ 
+  // Cancelación de reservas
+  const [reservaACancelar, setReservaACancelar] = useState(null);
+  const [motivoCancelacion, setMotivoCancelacion] = useState("");
+ 
   const [formulario, setFormulario] = useState({
-    practicaId: "",
-    espacio: "esp-quirofano",
-    fecha: "2026-10-29",
+    practicaId: "pr-002",
+    espacio: "esp-maternidad",
+    fecha: sumarDias(hoyISO(), 7),
     horaInicio: "08:00",
-    horaFin: "10:00",
-    estudiantes: 10,
-    docente: rolActual === "Docente" ? "Dr. Usuario Actual" : "Docente Solicitante",
-    aNombreDe: "Facultad de Medicina",
+    horaFin: "09:30",
+    docente: NOMBRE_USUARIO_DEMO,
+    correo: "carmen.salazar@udea.edu.co",
+    aNombreDe: NOMBRE_USUARIO_DEMO,
+    afiliacion: "Facultad de Medicina",
     programa: "Medicina",
+    semestre: 5,
     tipo: "ocasional",
+    fechaHasta: "",
+    estudiantes: 8,
+    estaciones: 1,
+    apoyoTecnico: "Montaje y desmontaje",
+    observaciones: "",
     salidaDeBienes: false,
-    observaciones: ""
+    equiposAdicionales: [], // [{ id, motivo }]
+    equiposSalida: [],      // [id]
+    fechaRegreso: "",
+    destino: ""
   });
-
-  const [errores, setErrores] = useState([]);
-  const [advertencias, setAdvertencias] = useState([]);
-  const [exito, setExito] = useState(false);
-
-  // Al seleccionar una práctica, autorellenar espacio sugerido y estudiantes máximos
-  useEffect(() => {
-    if (formulario.practicaId) {
-      const practica = practicas.find((p) => p.id === formulario.practicaId);
-      if (practica) {
-        setFormulario((prev) => ({
-          ...prev,
-          espacio: practica.espacio || prev.espacio,
-          estudiantes: Math.min(prev.estudiantes, practica.maxEstudiantes || 12)
-        }));
+ 
+  // Campos temporales para agregar equipo adicional
+  const [equipoAdicionalId, setEquipoAdicionalId] = useState("");
+  const [equipoAdicionalMotivo, setEquipoAdicionalMotivo] = useState("");
+  const [errorAdicional, setErrorAdicional] = useState("");
+ 
+  // Práctica actualmente seleccionada
+  const practicaSeleccionada = useMemo(() => {
+    return practicas.find((p) => p.id === formulario.practicaId) || null;
+  }, [practicas, formulario.practicaId]);
+ 
+  // Validación reactiva en vivo mediante validarReservaCompleta
+  const resultadoValidacion = useMemo(() => {
+    return validarReservaCompleta(
+      {
+        id: reservaEnEdicion?.id,
+        practicaId: formulario.practicaId,
+        espacio: formulario.espacio,
+        fecha: formulario.fecha,
+        horaInicio: formulario.horaInicio,
+        horaFin: formulario.horaFin,
+        estudiantes: formulario.estudiantes,
+        tipo: formulario.tipo,
+        fechaHasta: formulario.fechaHasta,
+        equiposAdicionales: formulario.equiposAdicionales,
+        salidaDeBienes: formulario.salidaDeBienes,
+        equiposSalida: formulario.equiposSalida,
+        fechaRegreso: formulario.fechaRegreso,
+        afiliacion: formulario.afiliacion
+      },
+      {
+        reservas,
+        espacios,
+        practicas,
+        equipos,
+        hoy: hoyISO()
       }
-    }
-  }, [formulario.practicaId, practicas]);
-
+    );
+  }, [
+    formulario,
+    reservas,
+    espacios,
+    practicas,
+    equipos,
+    reservaEnEdicion
+  ]);
+ 
+  // Manejo de cambios estándar en inputs del formulario
   const manejarCambio = (e) => {
     const { name, value, type, checked } = e.target;
     setFormulario((prev) => ({
@@ -53,289 +149,1582 @@ export default function Reservar() {
       [name]: type === "checkbox" ? checked : value
     }));
   };
-
-  const manejarEnvio = (e) => {
-    e.preventDefault();
-    setErrores([]);
-    setAdvertencias([]);
-
-    // Validación de reglas de negocio
-    const resultado = validarReserva(
-      {
-        espacio: formulario.espacio,
-        fecha: formulario.fecha,
-        horaInicio: formulario.horaInicio,
-        horaFin: formulario.horaFin,
-        estudiantes: Number(formulario.estudiantes)
-      },
-      reservas,
-      espacios
-    );
-
-    if (!resultado.esValido) {
-      setErrores(resultado.errores);
+ 
+  // Al elegir una práctica: se rellena el espacio sugerido y estudiantes ajustado
+  const manejarCambioPractica = (e) => {
+    const pId = e.target.value;
+    const pObj = practicas.find((p) => p.id === pId);
+    setFormulario((prev) => {
+      const pEquipos = pObj?.equipos || [];
+      // Excluir de adicionales los que ya estén incluidos en la nueva práctica
+      const adicionalesLimpios = prev.equiposAdicionales.filter(
+        (ad) => !pEquipos.includes(ad.id)
+      );
+      const nuevosEstudiantes = pObj
+        ? Math.min(Number(prev.estudiantes) || 1, pObj.maxEstudiantes || 12)
+        : prev.estudiantes;
+ 
+      return {
+        ...prev,
+        practicaId: pId,
+        espacio: pObj?.espacio || prev.espacio,
+        estudiantes: nuevosEstudiantes,
+        equiposAdicionales: adicionalesLimpios,
+        equiposSalida: [] // Se reinicia para que el usuario seleccione sobre los nuevos equipos
+      };
+    });
+  };
+ 
+  // Manejo de equipos adicionales
+  const agregarEquipoAdicional = () => {
+    if (!equipoAdicionalId) {
+      setErrorAdicional("Selecciona un equipo para agregar.");
       return;
     }
-
-    if (resultado.advertencias.length > 0) {
-      setAdvertencias(resultado.advertencias);
+    if (!equipoAdicionalMotivo.trim()) {
+      setErrorAdicional("Indica el motivo obligatorio para solicitar este equipo adicional.");
+      return;
     }
-
-    // Buscar nombre de la práctica
-    const practicaObj = practicas.find((p) => p.id === formulario.practicaId);
-    const nombrePractica = practicaObj ? practicaObj.nombre : "Práctica Médica General";
-
-    agregarReserva({
-      ...formulario,
-      practica: nombrePractica,
-      estudiantes: Number(formulario.estudiantes)
-    });
-
-    setExito(true);
+ 
+    setFormulario((prev) => ({
+      ...prev,
+      equiposAdicionales: [
+        ...prev.equiposAdicionales,
+        { id: equipoAdicionalId, motivo: equipoAdicionalMotivo.trim() }
+      ]
+    }));
+    setEquipoAdicionalId("");
+    setEquipoAdicionalMotivo("");
+    setErrorAdicional("");
   };
-
-  if (exito) {
-    return (
-      <div className="reservar-exito-contenedor">
-        <Tarjeta className="tarjeta-exito" destacada>
-          <div className="exito-icono-caja">
-            <CheckCircle size={48} color="var(--color-primario)" />
-          </div>
-          <h2>¡Solicitud de Reserva Registrada!</h2>
-          <p className="texto-suave">
-            La solicitud ha ingresado al flujo en estado <strong>Pendiente</strong>. Recibirá notificación y podrá consultarla en el calendario.
-          </p>
-
-          <Alerta tipo="info" titulo="Recordatorio de asistencia">
-            Por política del laboratorio, recuerde confirmar asistencia 24 horas antes de la sesión para evitar bloqueos innecesarios.
-          </Alerta>
-
-          <div className="exito-acciones">
-            <Boton variante="primario" onClick={() => navigate("/calendario")}>
-              Ver en el Calendario
-            </Boton>
-            <Boton variante="secundario" onClick={() => setExito(false)}>
-              Registrar otra Reserva
-            </Boton>
-          </div>
-        </Tarjeta>
-      </div>
-    );
-  }
-
+ 
+  const removerEquipoAdicional = (id) => {
+    setFormulario((prev) => ({
+      ...prev,
+      equiposAdicionales: prev.equiposAdicionales.filter((e) => e.id !== id),
+      equiposSalida: prev.equiposSalida.filter((eqId) => eqId !== id)
+    }));
+  };
+ 
+  // Manejo de salida de bienes
+  const alternarEquipoSalida = (id) => {
+    setFormulario((prev) => {
+      const existe = prev.equiposSalida.includes(id);
+      return {
+        ...prev,
+        equiposSalida: existe
+          ? prev.equiposSalida.filter((eqId) => eqId !== id)
+          : [...prev.equiposSalida, id]
+      };
+    });
+  };
+ 
+  // Aplicar sugerencias de horarios y espacios alternativos
+  const aplicarHorarioAlternativo = (horaInicio, horaFin) => {
+    setFormulario((prev) => ({
+      ...prev,
+      horaInicio,
+      horaFin
+    }));
+  };
+ 
+  const aplicarEspacioAlternativo = (espacioId) => {
+    setFormulario((prev) => ({
+      ...prev,
+      espacio: espacioId
+    }));
+  };
+ 
+  // Confirmar reserva final
+  const confirmarReservaFinal = () => {
+    // Si se estaba editando una reserva existente, se cancela la previa
+    if (reservaEnEdicion) {
+      actualizarEstadoReserva(reservaEnEdicion.id, "cancelada");
+    }
+ 
+    const payload = {
+      practica: formulario.practicaId, // ID pr-00X
+      espacio: formulario.espacio,
+      fecha: formulario.fecha,
+      horaInicio: formulario.horaInicio,
+      horaFin: formulario.horaFin,
+      docente: formulario.docente,
+      aNombreDe: formulario.aNombreDe,
+      estudiantes: Number(formulario.estudiantes),
+      programa: formulario.programa,
+      tipo: formulario.tipo,
+      salidaDeBienes: Boolean(formulario.salidaDeBienes),
+      observaciones: formulario.observaciones,
+      // Extras y complementos acordados
+      correo: formulario.correo,
+      afiliacion: formulario.afiliacion,
+      semestre: Number(formulario.semestre),
+      estaciones: Number(formulario.estaciones),
+      apoyoTecnico: formulario.apoyoTecnico,
+      equiposAdicionales: formulario.equiposAdicionales,
+      equiposSalida: formulario.equiposSalida,
+      fechaRegreso: formulario.fechaRegreso,
+      destino: formulario.destino,
+      fechaHasta: formulario.fechaHasta,
+      fechasSemestre:
+        formulario.tipo === "semestre" ? resultadoValidacion.fechas : undefined,
+      creadaPor: reservaEnEdicion?.creadaPor || NOMBRE_USUARIO_DEMO
+    };
+ 
+    const nueva = agregarReserva(payload);
+    setReservaCreada(nueva);
+    setReservaEnEdicion(null);
+    setPaso(3);
+  };
+ 
+  // Reiniciar formulario a valores por defecto
+  const reiniciarFormulario = () => {
+    setFormulario({
+      practicaId: "pr-002",
+      espacio: "esp-maternidad",
+      fecha: sumarDias(hoyISO(), 7),
+      horaInicio: "08:00",
+      horaFin: "09:30",
+      docente: NOMBRE_USUARIO_DEMO,
+      correo: "carmen.salazar@udea.edu.co",
+      aNombreDe: NOMBRE_USUARIO_DEMO,
+      afiliacion: "Facultad de Medicina",
+      programa: "Medicina",
+      semestre: 5,
+      tipo: "ocasional",
+      fechaHasta: "",
+      estudiantes: 8,
+      estaciones: 1,
+      apoyoTecnico: "Montaje y desmontaje",
+      observaciones: "",
+      salidaDeBienes: false,
+      equiposAdicionales: [],
+      equiposSalida: [],
+      fechaRegreso: "",
+      destino: ""
+    });
+    setReservaEnEdicion(null);
+    setReservaCreada(null);
+    setPaso(1);
+  };
+ 
+  // Impresión en PDF sin librerías externas
+  const imprimirPDF = () => {
+    document.body.classList.add("imprimiendo-reserva");
+    const limpiar = () => {
+      document.body.classList.remove("imprimiendo-reserva");
+      window.removeEventListener("afterprint", limpiar);
+    };
+    window.addEventListener("afterprint", limpiar);
+    window.print();
+    setTimeout(limpiar, 1000);
+  };
+ 
+  // Edición desde Mis Reservas
+  const iniciarEdicion = (reserva) => {
+    const p = buscarPractica(practicas, reserva.practica);
+    const practicaId = p ? p.id : reserva.practica;
+ 
+    setFormulario({
+      practicaId,
+      espacio: reserva.espacio,
+      fecha: reserva.fecha,
+      horaInicio: reserva.horaInicio,
+      horaFin: reserva.horaFin,
+      docente: reserva.docente || NOMBRE_USUARIO_DEMO,
+      correo: reserva.correo || "carmen.salazar@udea.edu.co",
+      aNombreDe: reserva.aNombreDe || reserva.docente,
+      afiliacion: reserva.afiliacion || "Facultad de Medicina",
+      programa: reserva.programa || "Medicina",
+      semestre: reserva.semestre || 5,
+      tipo: reserva.tipo || "ocasional",
+      fechaHasta: reserva.fechaHasta || "",
+      estudiantes: reserva.estudiantes || 10,
+      estaciones: reserva.estaciones || 1,
+      apoyoTecnico: reserva.apoyoTecnico || "Montaje y desmontaje",
+      observaciones: reserva.observaciones || "",
+      salidaDeBienes: Boolean(reserva.salidaDeBienes),
+      equiposAdicionales: reserva.equiposAdicionales || [],
+      equiposSalida: reserva.equiposSalida || [],
+      fechaRegreso: reserva.fechaRegreso || "",
+      destino: reserva.destino || ""
+    });
+    setReservaEnEdicion(reserva);
+    setPaso(1);
+    setPestanaActiva("nueva");
+  };
+ 
+  // Cancelar reserva desde Mis Reservas
+  const ejecutarCancelacion = () => {
+    if (!reservaACancelar || !motivoCancelacion.trim()) return;
+    actualizarEstadoReserva(reservaACancelar.id, "cancelada");
+    setReservaACancelar(null);
+    setMotivoCancelacion("");
+  };
+ 
+  // Filtrado de Mis Reservas
+  const misReservas = useMemo(() => {
+    if (rolActual === "Docente" || rolActual === "Monitor") {
+      return reservas.filter(
+        (r) =>
+          r.docente === NOMBRE_USUARIO_DEMO || r.creadaPor === NOMBRE_USUARIO_DEMO
+      );
+    }
+    return reservas;
+  }, [reservas, rolActual]);
+ 
   return (
     <div className="reservar-pagina">
-      <div className="reservar-header">
-        <div>
-          <h2>Formulario de Reservas</h2>
-          <p className="texto-suave">
-            Frente de trabajo Persona B • Módulo de solicitud y validación de turnos
-          </p>
-        </div>
-      </div>
-
-      <Alerta tipo="info" titulo="Anticipación recomendada">
-        Se recomienda solicitar reservas con al menos <strong>5 a 7 días de anticipación</strong>.
-        Para el mismo día solo se asignarán cupos si el espacio y los técnicos están disponibles.
-      </Alerta>
-
-      {errores.length > 0 && (
-        <Alerta tipo="error" titulo="No es posible completar la reserva">
-          <ul style={{ paddingLeft: "1.2rem", margin: 0 }}>
-            {errores.map((err, i) => (
-              <li key={i}>{err}</li>
-            ))}
-          </ul>
-        </Alerta>
-      )}
-
-      {advertencias.length > 0 && (
-        <Alerta tipo="aviso" titulo="Observaciones">
-          <ul style={{ paddingLeft: "1.2rem", margin: 0 }}>
-            {advertencias.map((adv, i) => (
-              <li key={i}>{adv}</li>
-            ))}
-          </ul>
-        </Alerta>
-      )}
-
-      <form onSubmit={manejarEnvio} className="reservar-formulario-grid">
-        <div className="reservar-col-form">
-          <Tarjeta titulo="1. Datos de la Práctica y Espacio">
-            <CampoFormulario
-              label="Práctica Estandarizada"
-              nombre="practicaId"
-              tipo="select"
-              valor={formulario.practicaId}
-              onChange={manejarCambio}
-              placeholder="-- Seleccione una práctica (rellena espacio sugerido) --"
-              opciones={practicas.map((p) => ({
-                valor: p.id,
-                texto: `${p.nombre} (${p.duracionMin} min)`
-              }))}
-              ayuda="Al seleccionar una práctica se preconfiguran los requerimientos técnicos"
-            />
-
-            <CampoFormulario
-              label="Espacio Solicitado"
-              nombre="espacio"
-              tipo="select"
-              valor={formulario.espacio}
-              onChange={manejarCambio}
-              requerido
-              opciones={espacios.map((e) => ({
-                valor: e.id,
-                texto: `${e.nombre} (Capacidad máx: ${e.capacidad} est.)${e.ruidoso ? " [Ruidoso]" : ""}`
-              }))}
-            />
-
-            <div className="form-fila-doble">
-              <CampoFormulario
-                label="Fecha de la Práctica"
-                nombre="fecha"
-                tipo="date"
-                valor={formulario.fecha}
-                onChange={manejarCambio}
-                requerido
-              />
-              <CampoFormulario
-                label="Número de Estudiantes"
-                nombre="estudiantes"
-                tipo="number"
-                min={1}
-                max={30}
-                valor={formulario.estudiantes}
-                onChange={manejarCambio}
-                requerido
-              />
-            </div>
-
-            <div className="form-fila-doble">
-              <CampoFormulario
-                label="Hora Inicio"
-                nombre="horaInicio"
-                tipo="time"
-                valor={formulario.horaInicio}
-                onChange={manejarCambio}
-                requerido
-                ayuda="Laboratorio abierto desde las 06:00"
-              />
-              <CampoFormulario
-                label="Hora Fin"
-                nombre="horaFin"
-                tipo="time"
-                valor={formulario.horaFin}
-                onChange={manejarCambio}
-                requerido
-                ayuda="Cierre del laboratorio a las 19:00"
-              />
-            </div>
-          </Tarjeta>
-
-          <Tarjeta titulo="2. Solicitante e Información Académica">
-            <div className="form-fila-doble">
-              <CampoFormulario
-                label="Docente Responsable"
-                nombre="docente"
-                valor={formulario.docente}
-                onChange={manejarCambio}
-                requerido
-              />
-              <CampoFormulario
-                label="A Nombre De"
-                nombre="aNombreDe"
-                valor={formulario.aNombreDe}
-                onChange={manejarCambio}
-              />
-            </div>
-
-            <div className="form-fila-doble">
-              <CampoFormulario
-                label="Programa Académico"
-                nombre="programa"
-                tipo="select"
-                valor={formulario.programa}
-                onChange={manejarCambio}
-                opciones={[
-                  "Medicina",
-                  "Enfermería",
-                  "Instrumentación Quirúrgica",
-                  "Tecnología en APH",
-                  "Posgrados Médico-Quirúrgicos"
-                ]}
-              />
-              <CampoFormulario
-                label="Tipo de Reserva"
-                nombre="tipo"
-                tipo="select"
-                valor={formulario.tipo}
-                onChange={manejarCambio}
-                opciones={[
-                  { valor: "ocasional", texto: "Ocasional (1 sola sesión)" },
-                  { valor: "semestre", texto: "Semestre (Recurrente)" }
-                ]}
-              />
-            </div>
-
-            <CampoFormulario
-              label="Observaciones o Requerimientos Especiales"
-              nombre="observaciones"
-              tipo="textarea"
-              valor={formulario.observaciones}
-              onChange={manejarCambio}
-              placeholder="Especifique si requiere apoyo técnico especial, instrumental adicional o condiciones particulares..."
-            />
-
-            <div className="campo-checkbox-contenedor">
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  name="salidaDeBienes"
-                  checked={formulario.salidaDeBienes}
-                  onChange={manejarCambio}
-                />
-                <span>Requiere solicitud de <strong>Salida de Bienes</strong> (traslado de equipos fuera del laboratorio).</span>
-              </label>
-            </div>
-          </Tarjeta>
-
-          <div className="formulario-acciones">
-            <Boton tipo="submit" variante="primario" icono={PlusCircle} tamaño="lg">
-              Enviar Solicitud de Reserva
-            </Boton>
-            <Boton tipo="button" variante="fantasma" onClick={() => navigate("/")}>
-              Cancelar
-            </Boton>
+      {/* Cabecera institucional con pestañas */}
+      <div className="reservar-cabecera reservar-no-imprimir">
+        <div className="reservar-titulos-area">
+          <div>
+            <h2 className="reservar-titulo">Gestión de Reservas</h2>
+            <p className="reservar-subtitulo">
+              Laboratorio de Simulación Médica • Solicitud, validación de turnos y control de bienes
+            </p>
           </div>
+          {reservaEnEdicion && pestanaActiva === "nueva" && (
+            <Alerta tipo="aviso" titulo="Modo edición activo">
+              Modificando la reserva <strong>#{reservaEnEdicion.id}</strong>. Al confirmar, la anterior se cancelará y se generará el nuevo turno actualizado.
+            </Alerta>
+          )}
         </div>
-
-        {/* Resumen lateral */}
-        <div className="reservar-col-resumen">
-          <Tarjeta titulo="Resumen del Turno" destacada>
-            <div className="resumen-item">
-              <span className="resumen-label">Espacio:</span>
-              <strong>{espacios.find((e) => e.id === formulario.espacio)?.nombre}</strong>
+ 
+        <nav className="reservar-pestanas-nav" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestanaActiva === "nueva"}
+            className={`reservar-pestana-btn ${pestanaActiva === "nueva" ? "activa" : ""}`}
+            onClick={() => setPestanaActiva("nueva")}
+          >
+            <PlusCircle size={18} />
+            <span>Nueva reserva</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestanaActiva === "mis-reservas"}
+            className={`reservar-pestana-btn ${pestanaActiva === "mis-reservas" ? "activa" : ""}`}
+            onClick={() => setPestanaActiva("mis-reservas")}
+          >
+            <List size={18} />
+            <span>Mis reservas</span>
+            <span className="reservar-pestana-badge">{misReservas.length}</span>
+          </button>
+        </nav>
+      </div>
+ 
+      {/* Pestaña: Nueva Reserva (en 3 pasos) */}
+      {pestanaActiva === "nueva" && (
+        <div className="reservar-nueva-flujo">
+          {/* Indicador de pasos (Stepper) */}
+          <div className="reservar-stepper reservar-no-imprimir">
+            <div
+              className={`reservar-stepper-item ${paso === 1 ? "activo" : ""} ${paso > 1 ? "completado" : ""}`}
+            >
+              <div className="reservar-stepper-numero">
+                {paso > 1 ? <Check size={16} /> : "1"}
+              </div>
+              <span>Formulario y Requisitos</span>
             </div>
-            <div className="resumen-item">
-              <span className="resumen-label">Fecha:</span>
-              <span>{formulario.fecha}</span>
+            <div className={`reservar-stepper-linea ${paso > 1 ? "activa" : ""}`} />
+            <div
+              className={`reservar-stepper-item ${paso === 2 ? "activo" : ""} ${paso > 2 ? "completado" : ""}`}
+            >
+              <div className="reservar-stepper-numero">
+                {paso > 2 ? <Check size={16} /> : "2"}
+              </div>
+              <span>Revisión y Resumen</span>
             </div>
-            <div className="resumen-item">
-              <span className="resumen-label">Horario:</span>
-              <span>{formulario.horaInicio} - {formulario.horaFin}</span>
+            <div className={`reservar-stepper-linea ${paso > 2 ? "activa" : ""}`} />
+            <div className={`reservar-stepper-item ${paso === 3 ? "activo" : ""}`}>
+              <div className="reservar-stepper-numero">3</div>
+              <span>Confirmación y Comprobante</span>
             </div>
-            <div className="resumen-item">
-              <span className="resumen-label">Cupo:</span>
-              <span>{formulario.estudiantes} personas</span>
-            </div>
-            <div className="resumen-item">
-              <span className="resumen-label">Tipo:</span>
-              <span style={{ textTransform: "capitalize" }}>{formulario.tipo}</span>
-            </div>
-          </Tarjeta>
+          </div>
+ 
+          {/* Paso 1: Formulario */}
+          {paso === 1 && (
+            <PasoFormulario
+              formulario={formulario}
+              manejarCambio={manejarCambio}
+              manejarCambioPractica={manejarCambioPractica}
+              practicaSeleccionada={practicaSeleccionada}
+              practicas={practicas}
+              espacios={espacios}
+              equipos={equipos}
+              resultadoValidacion={resultadoValidacion}
+              equipoAdicionalId={equipoAdicionalId}
+              setEquipoAdicionalId={setEquipoAdicionalId}
+              equipoAdicionalMotivo={equipoAdicionalMotivo}
+              setEquipoAdicionalMotivo={setEquipoAdicionalMotivo}
+              errorAdicional={errorAdicional}
+              agregarEquipoAdicional={agregarEquipoAdicional}
+              removerEquipoAdicional={removerEquipoAdicional}
+              alternarEquipoSalida={alternarEquipoSalida}
+              aplicarHorarioAlternativo={aplicarHorarioAlternativo}
+              aplicarEspacioAlternativo={aplicarEspacioAlternativo}
+              onContinuar={() => setPaso(2)}
+              reservaEnEdicion={reservaEnEdicion}
+              onCancelarEdicion={reiniciarFormulario}
+            />
+          )}
+ 
+          {/* Paso 2: Resumen Previo */}
+          {paso === 2 && (
+            <PasoResumen
+              formulario={formulario}
+              practicaSeleccionada={practicaSeleccionada}
+              espacios={espacios}
+              equipos={equipos}
+              resultadoValidacion={resultadoValidacion}
+              onEditar={() => setPaso(1)}
+              onConfirmar={confirmarReservaFinal}
+              onDescartar={reiniciarFormulario}
+              onImprimir={imprimirPDF}
+            />
+          )}
+ 
+          {/* Paso 3: Éxito y Comprobante */}
+          {paso === 3 && reservaCreada && (
+            <PasoExito
+              reserva={reservaCreada}
+              practicas={practicas}
+              espacios={espacios}
+              equipos={equipos}
+              onHacerOtra={reiniciarFormulario}
+              onImprimir={imprimirPDF}
+              onIrCalendario={() => navigate("/calendario")}
+            />
+          )}
         </div>
-      </form>
+      )}
+ 
+      {/* Pestaña: Mis Reservas */}
+      {pestanaActiva === "mis-reservas" && (
+        <MisReservas
+          reservas={misReservas}
+          practicas={practicas}
+          espacios={espacios}
+          rolActual={rolActual}
+          onEditar={iniciarEdicion}
+          onSolicitarCancelar={(r) => setReservaACancelar(r)}
+        />
+      )}
+ 
+      {/* Modal accesible de cancelación */}
+      <Modal
+        estaAbierto={Boolean(reservaACancelar)}
+        onCerrar={() => {
+          setReservaACancelar(null);
+          setMotivoCancelacion("");
+        }}
+        titulo="Cancelar Reserva"
+        acciones={
+          <>
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setReservaACancelar(null);
+                setMotivoCancelacion("");
+              }}
+            >
+              Volver
+            </Boton>
+            <Boton
+              variante="peligro"
+              disabled={!motivoCancelacion.trim()}
+              onClick={ejecutarCancelacion}
+            >
+              Sí, cancelar reserva
+            </Boton>
+          </>
+        }
+      >
+        <div className="reservar-modal-cancelar-cuerpo">
+          <p>
+            El espacio y los equipos quedan libres; la reserva queda en el historial como <strong>cancelada</strong>.
+          </p>
+          {reservaACancelar && (
+            <div className="reservar-modal-resumen-reserva">
+              <strong>Práctica:</strong>{" "}
+              {buscarPractica(practicas, reservaACancelar.practica)?.nombre ||
+                reservaACancelar.practica}
+              <br />
+              <strong>Fecha y Horario:</strong> {reservaACancelar.fecha} (
+              {reservaACancelar.horaInicio} - {reservaACancelar.horaFin})
+              <br />
+              <strong>Espacio:</strong>{" "}
+              {espacios.find((e) => e.id === reservaACancelar.espacio)?.nombre ||
+                reservaACancelar.espacio}
+            </div>
+          )}
+          <CampoFormulario
+            label="Motivo de la cancelación"
+            nombre="motivoCancelacion"
+            tipo="textarea"
+            valor={motivoCancelacion}
+            onChange={(e) => setMotivoCancelacion(e.target.value)}
+            placeholder="Especifica la razón por la que cancelas este turno..."
+            requerido
+            filas={3}
+          />
+        </div>
+      </Modal>
+ 
+      {/* Documento oficial para exportación / impresión a PDF */}
+      <DocumentoImprimible
+        formulario={reservaCreada || formulario}
+        esConfirmada={Boolean(reservaCreada)}
+        folioId={reservaCreada?.id || "BORRADOR-PREVIO"}
+        practicas={practicas}
+        espacios={espacios}
+        equipos={equipos}
+        resultadoValidacion={resultadoValidacion}
+      />
     </div>
   );
 }
-
+ 
+/* ==========================================================================
+   Subcomponente Interno: PasoFormulario (Paso 1)
+   ========================================================================== */
+function PasoFormulario({
+  formulario,
+  manejarCambio,
+  manejarCambioPractica,
+  practicaSeleccionada,
+  practicas,
+  espacios,
+  equipos,
+  resultadoValidacion,
+  equipoAdicionalId,
+  setEquipoAdicionalId,
+  equipoAdicionalMotivo,
+  setEquipoAdicionalMotivo,
+  errorAdicional,
+  agregarEquipoAdicional,
+  removerEquipoAdicional,
+  alternarEquipoSalida,
+  aplicarHorarioAlternativo,
+  aplicarEspacioAlternativo,
+  onContinuar,
+  reservaEnEdicion,
+  onCancelarEdicion
+}) {
+  const { porCampo, errores, advertencias, esValido, alternativas } =
+    resultadoValidacion;
+ 
+  // Equipos disponibles para solicitar como adicional:
+  // Excluye: los que están fuera_de_servicio, los de la práctica actual y los ya agregados
+  const equiposDisponiblesParaAdicional = useMemo(() => {
+    const idsPractica = practicaSeleccionada?.equipos || [];
+    const idsYaAdicionales = formulario.equiposAdicionales.map((e) => e.id);
+    return equipos.filter(
+      (eq) =>
+        eq.estado !== "fuera_de_servicio" &&
+        !idsPractica.includes(eq.id) &&
+        !idsYaAdicionales.includes(eq.id)
+    );
+  }, [equipos, practicaSeleccionada, formulario.equiposAdicionales]);
+ 
+  return (
+    <div className="reservar-formulario-grid">
+      {/* Columna Principal: Datos del solicitante y de la práctica */}
+      <div className="reservar-col-principal">
+        {/* Banner de errores generales si existen */}
+        {errores.length > 0 && (
+          <div aria-live="polite">
+            <Alerta tipo="error" titulo="Verifica los siguientes requisitos">
+              <ul style={{ paddingLeft: "1.2rem", margin: 0 }}>
+                {errores.map((err, i) => (
+                  <li key={i}>{err}</li>
+                ))}
+              </ul>
+            </Alerta>
+          </div>
+        )}
+ 
+        {/* Banner de advertencias informativas */}
+        {advertencias.length > 0 && (
+          <div aria-live="polite">
+            <Alerta tipo="aviso" titulo="Observaciones y sugerencias">
+              <ul style={{ paddingLeft: "1.2rem", margin: 0 }}>
+                {advertencias.map((adv, i) => (
+                  <li key={i}>{adv}</li>
+                ))}
+              </ul>
+            </Alerta>
+          </div>
+        )}
+ 
+        {/* Tarjeta 1: Quién reserva */}
+        <Tarjeta
+          titulo="1. Quién reserva"
+          subtitulo="Información académica y de contacto del docente o responsable"
+        >
+          <div className="reservar-fila-doble">
+            <CampoFormulario
+              label="Docente responsable"
+              nombre="docente"
+              valor={formulario.docente}
+              onChange={manejarCambio}
+              error={porCampo.docente}
+              requerido
+              placeholder="Nombre completo del docente"
+            />
+            <CampoFormulario
+              label="Correo institucional"
+              nombre="correo"
+              tipo="email"
+              valor={formulario.correo}
+              onChange={manejarCambio}
+              placeholder="usuario@udea.edu.co"
+              requerido
+            />
+          </div>
+ 
+          <div className="reservar-fila-doble">
+            <CampoFormulario
+              label="A nombre de"
+              nombre="aNombreDe"
+              valor={formulario.aNombreDe}
+              onChange={manejarCambio}
+              placeholder="Ej. Cátedra de Cirugía, Posgrado, etc."
+              ayuda="Dependencia o curso que convoca la práctica"
+            />
+            <CampoFormulario
+              label="Afiliación institucional"
+              nombre="afiliacion"
+              tipo="select"
+              valor={formulario.afiliacion}
+              onChange={manejarCambio}
+              opciones={[
+                { valor: "Facultad de Medicina", texto: "Facultad de Medicina (Prioridad 1)" },
+                { valor: "Otra facultad de la UdeA", texto: "Otra facultad de la UdeA" },
+                { valor: "Externo a la UdeA", texto: "Externo a la UdeA" }
+              ]}
+              ayuda="La Facultad de Medicina cuenta con asignación preferente"
+            />
+          </div>
+ 
+          <div className="reservar-fila-triple">
+            <CampoFormulario
+              label="Programa académico"
+              nombre="programa"
+              tipo="select"
+              valor={formulario.programa}
+              onChange={manejarCambio}
+              opciones={[
+                "Medicina",
+                "Enfermería",
+                "Instrumentación Quirúrgica",
+                "Tecnología en APH",
+                "Posgrados Médico-Quirúrgicos"
+              ]}
+            />
+            <CampoFormulario
+              label="Semestre"
+              nombre="semestre"
+              tipo="number"
+              min={1}
+              max={12}
+              valor={formulario.semestre}
+              onChange={manejarCambio}
+            />
+            <CampoFormulario
+              label="Tipo de reserva"
+              nombre="tipo"
+              tipo="select"
+              valor={formulario.tipo}
+              onChange={manejarCambio}
+              opciones={[
+                { valor: "ocasional", texto: "Ocasional (1 sola sesión)" },
+                { valor: "semestre", texto: "Semestre (Semanal recurrente)" }
+              ]}
+            />
+          </div>
+ 
+          {formulario.tipo === "semestre" && (
+            <div className="reservar-fila-doble" style={{ marginTop: "0.5rem" }}>
+              <CampoFormulario
+                label="Fecha final del semestre"
+                nombre="fechaHasta"
+                tipo="date"
+                min={formulario.fecha || hoyISO()}
+                valor={formulario.fechaHasta}
+                onChange={manejarCambio}
+                error={porCampo.fechaHasta}
+                requerido
+                ayuda="Se repite cada semana en el mismo horario"
+              />
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <Alerta tipo="info">
+                  Esta reserva se repetirá semanalmente cada 7 días hasta la fecha seleccionada.
+                </Alerta>
+              </div>
+            </div>
+          )}
+        </Tarjeta>
+ 
+        {/* Tarjeta 2: Práctica, espacio y horario */}
+        <Tarjeta
+          titulo="2. Práctica, espacio y horario"
+          subtitulo="Selecciona los requerimientos metodológicos y temporales de la simulación"
+        >
+          <CampoFormulario
+            label="Práctica estandarizada"
+            nombre="practicaId"
+            tipo="select"
+            valor={formulario.practicaId}
+            onChange={manejarCambioPractica}
+            placeholder="-- Seleccione una práctica estandarizada --"
+            error={porCampo.practicaId}
+            requerido
+            opciones={practicas.map((p) => ({
+              valor: p.id,
+              texto: `${p.nombre} (${p.duracionMin} min - máx. ${p.maxEstudiantes} est.)`
+            }))}
+          />
+ 
+          {practicaSeleccionada && (
+            <div className="reservar-practica-info">
+              <span style={{ fontWeight: 600 }}>Parámetros de la práctica seleccionada:</span>
+              <div className="reservar-practica-metricas">
+                <span>Montaje: <strong>{practicaSeleccionada.tiempoMontajeMin} min</strong></span>
+                <span>Duración estándar: <strong>{practicaSeleccionada.duracionMin} min</strong></span>
+                <span>Cupo máximo: <strong>{practicaSeleccionada.maxEstudiantes} estudiantes</strong></span>
+              </div>
+            </div>
+          )}
+ 
+          <CampoFormulario
+            label="Espacio solicitado"
+            nombre="espacio"
+            tipo="select"
+            valor={formulario.espacio}
+            onChange={manejarCambio}
+            error={porCampo.espacio}
+            requerido
+            opciones={espacios.map((e) => ({
+              valor: e.id,
+              texto: `${e.nombre} (Capacidad: ${e.capacidad} est.)${e.ruidoso ? " [Ruidoso]" : ""}`
+            }))}
+          />
+ 
+          <div className="reservar-fila-triple">
+            <CampoFormulario
+              label="Fecha de la práctica"
+              nombre="fecha"
+              tipo="date"
+              valor={formulario.fecha}
+              onChange={manejarCambio}
+              error={porCampo.fecha}
+              requerido
+            />
+            <CampoFormulario
+              label="Hora de inicio"
+              nombre="horaInicio"
+              tipo="time"
+              valor={formulario.horaInicio}
+              onChange={manejarCambio}
+              error={porCampo.horaInicio}
+              requerido
+              ayuda="Apertura desde las 06:00"
+            />
+            <CampoFormulario
+              label="Hora de finalización"
+              nombre="horaFin"
+              tipo="time"
+              valor={formulario.horaFin}
+              onChange={manejarCambio}
+              error={porCampo.horaFin}
+              requerido
+              ayuda="Cierre a las 19:00"
+            />
+          </div>
+ 
+          <div className="reservar-fila-triple">
+            <CampoFormulario
+              label="Número de estudiantes"
+              nombre="estudiantes"
+              tipo="number"
+              min={1}
+              max={practicaSeleccionada ? practicaSeleccionada.maxEstudiantes : 30}
+              valor={formulario.estudiantes}
+              onChange={manejarCambio}
+              error={porCampo.estudiantes}
+              requerido
+              ayuda={
+                practicaSeleccionada
+                  ? `Máximo permitido: ${practicaSeleccionada.maxEstudiantes}`
+                  : "Cupo de asistentes"
+              }
+            />
+            <CampoFormulario
+              label="Estaciones en paralelo"
+              nombre="estaciones"
+              tipo="number"
+              min={1}
+              max={10}
+              valor={formulario.estaciones}
+              onChange={manejarCambio}
+              ayuda="Número de grupos simultáneos"
+            />
+            <CampoFormulario
+              label="Apoyo técnico"
+              nombre="apoyoTecnico"
+              tipo="select"
+              valor={formulario.apoyoTecnico}
+              onChange={manejarCambio}
+              opciones={[
+                "Montaje y desmontaje",
+                "Solo montaje",
+                "Sin apoyo"
+              ]}
+            />
+          </div>
+ 
+          <CampoFormulario
+            label="Observaciones o requerimientos particulares"
+            nombre="observaciones"
+            tipo="textarea"
+            valor={formulario.observaciones}
+            onChange={manejarCambio}
+            placeholder="Especificaciones de calibración, simuladores especiales o condiciones requeridas..."
+            filas={2}
+          />
+ 
+          {/* Salida de bienes */}
+          <div className="reservar-checkbox-salida">
+            <label className="reservar-label-checkbox">
+              <input
+                type="checkbox"
+                name="salidaDeBienes"
+                checked={formulario.salidaDeBienes}
+                onChange={manejarCambio}
+              />
+              <span>
+                Requiere solicitud de <strong>Salida de Bienes</strong> (traslado de equipos e instrumental fuera de las instalaciones).
+              </span>
+            </label>
+ 
+            {formulario.salidaDeBienes && (
+              <div className="reservar-salida-detalles">
+                <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--texto)" }}>
+                  Equipos de esta reserva a retirar:
+                </span>
+                {porCampo.equiposSalida && (
+                  <span className="campo-mensaje-error">{porCampo.equiposSalida}</span>
+                )}
+                <div className="reservar-salida-equipos-lista">
+                  {resultadoValidacion.equipos.length === 0 ? (
+                    <span className="texto-suave" style={{ fontSize: "0.85rem" }}>
+                      Selecciona una práctica para cargar los equipos disponibles.
+                    </span>
+                  ) : (
+                    resultadoValidacion.equipos.map((eq) => (
+                      <label key={eq.id} className="reservar-salida-equipo-check">
+                        <input
+                          type="checkbox"
+                          checked={formulario.equiposSalida.includes(eq.id)}
+                          onChange={() => alternarEquipoSalida(eq.id)}
+                        />
+                        <span>
+                          <strong>{eq.nombre}</strong> (Serial: {eq.serial})
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+ 
+                <div className="reservar-fila-doble">
+                  <CampoFormulario
+                    label="Fecha tentativa de regreso"
+                    nombre="fechaRegreso"
+                    tipo="date"
+                    min={formulario.fecha || hoyISO()}
+                    valor={formulario.fechaRegreso}
+                    onChange={manejarCambio}
+                    error={porCampo.fechaRegreso}
+                    requerido
+                  />
+                  <CampoFormulario
+                    label="Destino o sede externa"
+                    nombre="destino"
+                    valor={formulario.destino}
+                    onChange={manejarCambio}
+                    placeholder="Ej. Hospital San Vicente, Sede Robledo..."
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </Tarjeta>
+ 
+        {/* Botones de acción del formulario */}
+        <div className="reservar-formulario-pie">
+          <Boton
+            variante="primario"
+            tamaño="lg"
+            icono={ArrowRight}
+            onClick={onContinuar}
+            disabled={!esValido}
+          >
+            Revisar y continuar
+          </Boton>
+          {reservaEnEdicion && (
+            <Boton
+              variante="fantasma"
+              tamaño="md"
+              icono={X}
+              onClick={onCancelarEdicion}
+            >
+              Cancelar edición
+            </Boton>
+          )}
+        </div>
+      </div>
+ 
+      {/* Columna Lateral: Panel de Equipos, Montaje y Alternativas */}
+      <div className="reservar-col-lateral">
+        {/* Panel de Equipos */}
+        <Tarjeta
+          titulo="Equipos de la Reserva"
+          subtitulo="Instrumental y simuladores asociados"
+        >
+          <div className="reservar-lista-equipos">
+            {resultadoValidacion.equipos.length === 0 ? (
+              <span className="texto-suave" style={{ fontSize: "0.85rem" }}>
+                No hay equipos asignados aún. Elige una práctica.
+              </span>
+            ) : (
+              resultadoValidacion.equipos.map((eq) => (
+                <div
+                  key={eq.id}
+                  className={`reservar-equipo-item ${eq.adicional ? "adicional" : ""}`}
+                >
+                  <div className="reservar-equipo-info">
+                    <span className="reservar-equipo-nombre">{eq.nombre}</span>
+                    <span className="reservar-equipo-serial">Serial: {eq.serial}</span>
+                    {eq.adicional && (
+                      <span className="reservar-equipo-motivo">
+                        Motivo: {formulario.equiposAdicionales.find((a) => a.id === eq.id)?.motivo}
+                      </span>
+                    )}
+                  </div>
+                  <div className="reservar-equipo-estado-wrap">
+                    {eq.adicional ? (
+                      <>
+                        <EtiquetaEstado
+                          estado="pendiente"
+                          textoPersonalizado="Por revisar"
+                        />
+                        <button
+                          type="button"
+                          className="btn-udea btn-fantasma btn-sm"
+                          onClick={() => removerEquipoAdicional(eq.id)}
+                          title="Eliminar equipo adicional"
+                          aria-label={`Eliminar equipo adicional ${eq.nombre}`}
+                          style={{ padding: "0.2rem" }}
+                        >
+                          <Trash2 size={15} color="var(--color-rojo)" />
+                        </button>
+                      </>
+                    ) : (
+                      <EtiquetaEstado estado={eq.estado} />
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+ 
+          {/* Formulario para solicitar equipo adicional */}
+          <div className="reservar-solicitar-adicional-box">
+            <h4 className="reservar-adicional-subtitulo">Solicitar equipo adicional</h4>
+            {errorAdicional && (
+              <span className="campo-mensaje-error">{errorAdicional}</span>
+            )}
+            <CampoFormulario
+              nombre="adicionalSelect"
+              tipo="select"
+              valor={equipoAdicionalId}
+              onChange={(e) => {
+                setEquipoAdicionalId(e.target.value);
+                setErrorAdicional("");
+              }}
+              placeholder="-- Seleccionar equipo del inventario --"
+              opciones={equiposDisponiblesParaAdicional.map((eq) => ({
+                valor: eq.id,
+                texto: `${eq.nombre} (${eq.serial})`
+              }))}
+            />
+            <CampoFormulario
+              nombre="adicionalMotivo"
+              tipo="text"
+              valor={equipoAdicionalMotivo}
+              onChange={(e) => {
+                setEquipoAdicionalMotivo(e.target.value);
+                setErrorAdicional("");
+              }}
+              placeholder="Motivo obligatorio para la solicitud..."
+            />
+            <Boton
+              variante="secundario"
+              tamaño="sm"
+              icono={PlusCircle}
+              onClick={agregarEquipoAdicional}
+              disabled={!equipoAdicionalId || !equipoAdicionalMotivo.trim()}
+            >
+              Agregar equipo adicional
+            </Boton>
+          </div>
+        </Tarjeta>
+ 
+        {/* Tarjeta de Revisión de Montaje y Alternativas */}
+        <Tarjeta titulo="Revisión del Turno">
+          <div className="reservar-revision-montaje">
+            <Clock size={18} color="var(--color-azul)" style={{ flexShrink: 0 }} />
+            <div>
+              <strong>Tiempo de montaje:</strong> {resultadoValidacion.montajeMin} min
+              <br />
+              <span className="texto-suave">
+                Desde las {resultadoValidacion.inicioMontaje} hasta las {formulario.horaInicio}
+              </span>
+            </div>
+          </div>
+ 
+          {/* Sugerencias alternativas si hay conflictos */}
+          {(alternativas.horarios.length > 0 || alternativas.espacios.length > 0) && (
+            <div className="reservar-alternativas-seccion">
+              <h5 className="reservar-alternativas-titulo">Alternativas sugeridas sin conflicto:</h5>
+              {alternativas.horarios.length > 0 && (
+                <div>
+                  <span className="texto-suave" style={{ fontSize: "0.8rem" }}>
+                    Horarios libres en este espacio:
+                  </span>
+                  <div className="reservar-alternativas-botones" style={{ marginTop: "0.3rem" }}>
+                    {alternativas.horarios.map((alt, i) => (
+                      <Boton
+                        key={i}
+                        variante="secundario"
+                        tamaño="sm"
+                        onClick={() => aplicarHorarioAlternativo(alt.horaInicio, alt.horaFin)}
+                      >
+                        {alt.horaInicio} a {alt.horaFin}
+                      </Boton>
+                    ))}
+                  </div>
+                </div>
+              )}
+ 
+              {alternativas.espacios.length > 0 && (
+                <div style={{ marginTop: "0.5rem" }}>
+                  <span className="texto-suave" style={{ fontSize: "0.8rem" }}>
+                    Espacios disponibles en el mismo horario:
+                  </span>
+                  <div className="reservar-alternativas-botones" style={{ marginTop: "0.3rem" }}>
+                    {alternativas.espacios.map((esp) => (
+                      <Boton
+                        key={esp.id}
+                        variante="secundario"
+                        tamaño="sm"
+                        onClick={() => aplicarEspacioAlternativo(esp.id)}
+                      >
+                        {esp.nombre}
+                      </Boton>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </Tarjeta>
+      </div>
+    </div>
+  );
+}
+ 
+/* ==========================================================================
+   Subcomponente Interno: PasoResumen (Paso 2)
+   ========================================================================== */
+function PasoResumen({
+  formulario,
+  practicaSeleccionada,
+  espacios,
+  equipos,
+  resultadoValidacion,
+  onEditar,
+  onConfirmar,
+  onDescartar,
+  onImprimir
+}) {
+  const espacioObj = espacios.find((e) => e.id === formulario.espacio);
+ 
+  return (
+    <div className="reservar-resumen-contenedor">
+      <div className="reservar-no-imprimir">
+        <Alerta tipo="info" titulo="Revisa tu reserva antes de confirmar">
+          Verifica que la información académica, los horarios y los equipos solicitados sean correctos. La reserva aún no ha sido guardada.
+        </Alerta>
+ 
+        {resultadoValidacion.requiereRevision && (
+          <div style={{ marginTop: "0.75rem" }}>
+            <Alerta tipo="aviso" titulo="Requiere visto bueno técnico">
+              La reserva quedará en estado <strong>Pendiente</strong> hasta la revisión y validación del personal técnico del laboratorio.
+            </Alerta>
+          </div>
+        )}
+      </div>
+ 
+      <div className="reservar-resumen-grid">
+        {/* Tarjeta: Quién reserva */}
+        <Tarjeta
+          titulo="Quién reserva"
+          accion={
+            <Boton variante="fantasma" tamaño="sm" icono={Edit3} onClick={onEditar}>
+              Editar
+            </Boton>
+          }
+        >
+          <div className="reservar-datos-lista">
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Docente:</span>
+              <span className="reservar-dato-valor">{formulario.docente}</span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Correo:</span>
+              <span className="reservar-dato-valor">{formulario.correo}</span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">A nombre de:</span>
+              <span className="reservar-dato-valor">{formulario.aNombreDe || "—"}</span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Afiliación:</span>
+              <span className="reservar-dato-valor">{formulario.afiliacion}</span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Programa:</span>
+              <span className="reservar-dato-valor">
+                {formulario.programa} (Semestre {formulario.semestre})
+              </span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Tipo de sesión:</span>
+              <span className="reservar-dato-valor" style={{ textTransform: "capitalize" }}>
+                {formulario.tipo === "semestre"
+                  ? `Semestral (${resultadoValidacion.fechas.length} sesiones)`
+                  : "Ocasional"}
+              </span>
+            </div>
+            {formulario.tipo === "semestre" && (
+              <div className="reservar-dato-fila">
+                <span className="reservar-dato-label">Hasta el:</span>
+                <span className="reservar-dato-valor">{formulario.fechaHasta}</span>
+              </div>
+            )}
+          </div>
+        </Tarjeta>
+ 
+        {/* Tarjeta: Práctica, espacio y horario */}
+        <Tarjeta
+          titulo="Práctica y Espacio"
+          accion={
+            <Boton variante="fantasma" tamaño="sm" icono={Edit3} onClick={onEditar}>
+              Editar
+            </Boton>
+          }
+        >
+          <div className="reservar-datos-lista">
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Práctica:</span>
+              <span className="reservar-dato-valor">
+                {practicaSeleccionada?.nombre || formulario.practicaId}
+              </span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Espacio:</span>
+              <span className="reservar-dato-valor">{espacioObj?.nombre || formulario.espacio}</span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Fecha inicial:</span>
+              <span className="reservar-dato-valor">{formulario.fecha}</span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Horario:</span>
+              <span className="reservar-dato-valor">
+                {formulario.horaInicio} a {formulario.horaFin}
+              </span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Montaje técnico:</span>
+              <span className="reservar-dato-valor">
+                {resultadoValidacion.inicioMontaje} a {formulario.horaInicio} (
+                {resultadoValidacion.montajeMin} min)
+              </span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Asistentes:</span>
+              <span className="reservar-dato-valor">
+                {formulario.estudiantes} estudiantes ({formulario.estaciones} estaciones)
+              </span>
+            </div>
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Apoyo técnico:</span>
+              <span className="reservar-dato-valor">{formulario.apoyoTecnico}</span>
+            </div>
+          </div>
+        </Tarjeta>
+ 
+        {/* Tarjeta: Equipos solicitados */}
+        <Tarjeta
+          titulo="Equipos e Instrumental"
+          accion={
+            <Boton variante="fantasma" tamaño="sm" icono={Edit3} onClick={onEditar}>
+              Editar
+            </Boton>
+          }
+        >
+          <div className="reservar-datos-lista">
+            {resultadoValidacion.equipos.map((eq) => (
+              <div key={eq.id} className="reservar-dato-fila">
+                <div>
+                  <span className="reservar-dato-label">{eq.nombre}</span>
+                  <span className="reservar-equipo-serial" style={{ display: "block" }}>
+                    Serial: {eq.serial}
+                  </span>
+                  {eq.adicional && (
+                    <span className="reservar-equipo-motivo" style={{ display: "block" }}>
+                      Motivo: {formulario.equiposAdicionales.find((a) => a.id === eq.id)?.motivo}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  {eq.adicional ? (
+                    <EtiquetaEstado estado="pendiente" textoPersonalizado="Por revisar" />
+                  ) : (
+                    <EtiquetaEstado estado={eq.estado} />
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Tarjeta>
+ 
+        {/* Tarjeta: Salida de bienes y observaciones */}
+        <Tarjeta
+          titulo="Salida de Bienes y Notas"
+          accion={
+            <Boton variante="fantasma" tamaño="sm" icono={Edit3} onClick={onEditar}>
+              Editar
+            </Boton>
+          }
+        >
+          <div className="reservar-datos-lista">
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Salida de bienes:</span>
+              <span className="reservar-dato-valor">
+                {formulario.salidaDeBienes ? "Sí, solicitada" : "No requiere"}
+              </span>
+            </div>
+            {formulario.salidaDeBienes && (
+              <>
+                <div className="reservar-dato-fila">
+                  <span className="reservar-dato-label">Fecha de regreso:</span>
+                  <span className="reservar-dato-valor">{formulario.fechaRegreso}</span>
+                </div>
+                <div className="reservar-dato-fila">
+                  <span className="reservar-dato-label">Destino:</span>
+                  <span className="reservar-dato-valor">{formulario.destino || "No especificado"}</span>
+                </div>
+                <div className="reservar-dato-fila">
+                  <span className="reservar-dato-label">Equipos a retirar:</span>
+                  <span className="reservar-dato-valor">
+                    {formulario.equiposSalida.length} equipos marcados
+                  </span>
+                </div>
+              </>
+            )}
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Observaciones:</span>
+              <span className="reservar-dato-valor">
+                {formulario.observaciones || "Sin observaciones adicionales"}
+              </span>
+            </div>
+          </div>
+        </Tarjeta>
+      </div>
+ 
+      {/* Acciones del Paso Resumen */}
+      <div className="reservar-resumen-acciones reservar-no-imprimir">
+        <Boton variante="peligro" tamaño="md" icono={Trash2} onClick={onDescartar}>
+          Descartar
+        </Boton>
+        <Boton variante="secundario" tamaño="md" icono={ArrowLeft} onClick={onEditar}>
+          Volver y editar
+        </Boton>
+        <Boton variante="secundario" tamaño="md" icono={Printer} onClick={onImprimir}>
+          Descargar resumen en PDF
+        </Boton>
+        <Boton variante="primario" tamaño="lg" icono={Check} onClick={onConfirmar}>
+          Confirmar reserva
+        </Boton>
+      </div>
+    </div>
+  );
+}
+ 
+/* ==========================================================================
+   Subcomponente Interno: PasoExito (Paso 3)
+   ========================================================================== */
+function PasoExito({
+  reserva,
+  practicas,
+  espacios,
+  equipos,
+  onHacerOtra,
+  onImprimir,
+  onIrCalendario
+}) {
+  const practicaObj = buscarPractica(practicas, reserva.practica);
+  const espacioObj = espacios.find((e) => e.id === reserva.espacio);
+  const idsEquipos = useMemo(() => {
+    return [
+      ...(practicaObj?.equipos || []),
+      ...(reserva.equiposAdicionales?.map((e) => e.id) || [])
+    ];
+  }, [practicaObj, reserva]);
+ 
+  return (
+    <div className="reservar-exito-contenedor">
+      <Tarjeta className="reservar-tarjeta-exito" destacada>
+        <div className="reservar-exito-icono">
+          <CheckCircle2 size={44} />
+        </div>
+        <h3 className="reservar-exito-titulo">¡Solicitud Registrada con Éxito!</h3>
+        <p className="reservar-exito-folio">
+          Identificador de la reserva: <strong>#{reserva.id}</strong> •{" "}
+          <EtiquetaEstado estado="pendiente" />
+        </p>
+ 
+        {/* Resumen del turno */}
+        <div className="reservar-exito-resumen-mini">
+          <div>
+            <strong>Práctica:</strong> {practicaObj?.nombre || reserva.practica}
+          </div>
+          <div>
+            <strong>Espacio:</strong> {espacioObj?.nombre || reserva.espacio}
+          </div>
+          <div>
+            <strong>Fecha y horario:</strong> {reserva.fecha} ({reserva.horaInicio} - {reserva.horaFin})
+          </div>
+          <div>
+            <strong>Docente:</strong> {reserva.docente}
+          </div>
+        </div>
+ 
+        {/* Equipos reservados */}
+        <div style={{ width: "100%", textAlign: "left" }}>
+          <h5 style={{ margin: "0 0 0.5rem 0", fontSize: "0.9rem", color: "var(--texto)" }}>
+            Equipos bloqueados para este turno:
+          </h5>
+          <div className="reservar-lista-equipos">
+            {idsEquipos.map((eqId) => {
+              const eq = equipos.find((e) => e.id === eqId);
+              if (!eq) return null;
+              return (
+                <div key={eqId} className="reservar-equipo-item">
+                  <div className="reservar-equipo-info">
+                    <span className="reservar-equipo-nombre">{eq.nombre}</span>
+                    <span className="reservar-equipo-serial">Serial: {eq.serial}</span>
+                  </div>
+                  <EtiquetaEstado estado="reservado" />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+ 
+        {/* Alerta de confirmación de asistencia simulada */}
+        <div style={{ width: "100%", textAlign: "left" }}>
+          <Alerta tipo="info" titulo="Recordatorio institucional">
+            {mensajeConfirmacionAsistencia(reserva, practicas)}
+          </Alerta>
+        </div>
+ 
+        {/* Botones de acción */}
+        <div className="reservar-exito-acciones reservar-no-imprimir">
+          <Boton variante="primario" onClick={onIrCalendario}>
+            Ver en el calendario
+          </Boton>
+          <Boton variante="secundario" onClick={onHacerOtra}>
+            Hacer otra reserva
+          </Boton>
+          <Boton variante="secundario" icono={Printer} onClick={onImprimir}>
+            Descargar comprobante en PDF
+          </Boton>
+        </div>
+      </Tarjeta>
+    </div>
+  );
+}
+ 
+/* ==========================================================================
+   Subcomponente Interno: MisReservas
+   ========================================================================== */
+function MisReservas({
+  reservas,
+  practicas,
+  espacios,
+  rolActual,
+  onEditar,
+  onSolicitarCancelar
+}) {
+  const hoy = hoyISO();
+ 
+  const columnas = [
+    {
+      header: "Fecha",
+      render: (r) => (
+        <div>
+          <span style={{ fontWeight: 600 }}>{r.fecha}</span>
+          {r.tipo === "semestre" && (
+            <div>
+              <span className="reservar-badge-semestre">Semestral</span>
+            </div>
+          )}
+        </div>
+      )
+    },
+    {
+      header: "Horario",
+      render: (r) => `${r.horaInicio} - ${r.horaFin}`
+    },
+    {
+      header: "Práctica",
+      render: (r) => buscarPractica(practicas, r.practica)?.nombre ?? r.practica
+    },
+    {
+      header: "Espacio",
+      render: (r) => espacios.find((e) => e.id === r.espacio)?.nombre ?? r.espacio
+    },
+    {
+      header: "Estado",
+      render: (r) => {
+        if (r.estado === "usada") {
+          return <EtiquetaEstado estado="confirmada" textoPersonalizado="Usada" />;
+        }
+        if (r.estado === "rechazada") {
+          return <EtiquetaEstado estado="cancelada" textoPersonalizado="Rechazada" />;
+        }
+        if (r.estado === "no_asistio") {
+          return <EtiquetaEstado estado="cancelada" textoPersonalizado="No asistió" />;
+        }
+        return <EtiquetaEstado estado={r.estado} />;
+      }
+    },
+    {
+      header: "Acciones",
+      align: "center",
+      render: (r) => {
+        const esActiva = r.estado === "pendiente" || r.estado === "confirmada";
+        const esFutura = r.fecha >= hoy;
+ 
+        if (!esActiva || !esFutura) {
+          return <span className="texto-suave" style={{ fontSize: "0.85rem" }}>—</span>;
+        }
+ 
+        return (
+          <div className="reservar-tabla-acciones">
+            <Boton
+              variante="secundario"
+              tamaño="sm"
+              icono={Edit3}
+              onClick={() => onEditar(r)}
+              title="Editar esta reserva"
+            >
+              Editar
+            </Boton>
+            <Boton
+              variante="peligro"
+              tamaño="sm"
+              icono={Trash2}
+              onClick={() => onSolicitarCancelar(r)}
+              title="Cancelar reserva"
+            >
+              Cancelar
+            </Boton>
+          </div>
+        );
+      }
+    }
+  ];
+ 
+  return (
+    <div className="reservar-mis-reservas-seccion">
+      <div className="reservar-banner-usuario">
+        <div>
+          <span>Viendo reservas de: </span>
+          <span className="reservar-usuario-tag">
+            {rolActual === "Docente" || rolActual === "Monitor"
+              ? NOMBRE_USUARIO_DEMO
+              : `Todas las reservas (${rolActual})`}
+          </span>
+        </div>
+        <span className="texto-suave" style={{ fontSize: "0.82rem" }}>
+          Solo es posible editar o cancelar reservas en estado pendiente o confirmada con fecha futura.
+        </span>
+      </div>
+ 
+      <Tarjeta padding="ninguno">
+        <Tabla
+          columnas={columnas}
+          datos={reservas}
+          mensajeVacio="No tienes reservas registradas en este momento."
+        />
+      </Tarjeta>
+    </div>
+  );
+}
+ 
+/* ==========================================================================
+   Subcomponente Interno: DocumentoImprimible
+   Plantilla formal UdeA para impresión y PDF nativo (@media print)
+   ========================================================================== */
+function DocumentoImprimible({
+  formulario,
+  esConfirmada,
+  folioId,
+  practicas,
+  espacios,
+  equipos,
+  resultadoValidacion
+}) {
+  const practicaObj = buscarPractica(practicas, formulario.practica || formulario.practicaId);
+  const espacioObj = espacios.find((e) => e.id === formulario.espacio);
+  const listaEquipos = resultadoValidacion.equipos || [];
+ 
+  return (
+    <div className="reservar-imprimible">
+      {/* Cabecera del Documento */}
+      <div className="reservar-print-cabecera">
+        <div>
+          <h2 className="reservar-print-logo-texto">UNIVERSIDAD DE ANTIOQUIA</h2>
+          <p className="reservar-print-sublogo">
+            Facultad de Medicina • Laboratorio de Simulación Médica
+          </p>
+          <span style={{ fontSize: "0.85rem", fontWeight: "bold" }}>
+            COMPROBANTE OFICIAL DE RESERVA DE ESPACIOS Y EQUIPOS
+          </span>
+        </div>
+        <div className="reservar-print-folio-box">
+          <div className="reservar-print-folio-titulo">Folio de Control</div>
+          <div className="reservar-print-folio-numero">#{folioId}</div>
+          <div style={{ fontSize: "0.75rem", color: "var(--texto-suave)" }}>
+            Expedición: {hoyISO()}
+          </div>
+        </div>
+      </div>
+ 
+      {/* Sección 1: Datos del Solicitante */}
+      <div className="reservar-print-seccion">
+        <div className="reservar-print-seccion-titulo">1. Información del Solicitante</div>
+        <div className="reservar-print-grid-2">
+          <div>
+            <strong>Docente Responsable:</strong> {formulario.docente}
+          </div>
+          <div>
+            <strong>Correo Institucional:</strong> {formulario.correo || "—"}
+          </div>
+          <div>
+            <strong>A Nombre De:</strong> {formulario.aNombreDe || formulario.docente}
+          </div>
+          <div>
+            <strong>Afiliación:</strong> {formulario.afiliacion || "Facultad de Medicina"}
+          </div>
+          <div>
+            <strong>Programa Académico:</strong> {formulario.programa} (Semestre {formulario.semestre})
+          </div>
+          <div>
+            <strong>Tipo de Reserva:</strong>{" "}
+            {formulario.tipo === "semestre" ? "Semestral (Recurrente)" : "Ocasional"}
+          </div>
+        </div>
+      </div>
+ 
+      {/* Sección 2: Práctica y Espacio */}
+      <div className="reservar-print-seccion">
+        <div className="reservar-print-seccion-titulo">2. Práctica, Espacio y Horario</div>
+        <div className="reservar-print-grid-2">
+          <div>
+            <strong>Práctica:</strong> {practicaObj?.nombre || formulario.practicaId}
+          </div>
+          <div>
+            <strong>Espacio Físico:</strong> {espacioObj?.nombre || formulario.espacio}
+          </div>
+          <div>
+            <strong>Fecha de la Sesión:</strong> {formulario.fecha}
+          </div>
+          <div>
+            <strong>Horario Programado:</strong> {formulario.horaInicio} - {formulario.horaFin}
+          </div>
+          <div>
+            <strong>Tiempo Técnico de Montaje:</strong> {resultadoValidacion.montajeMin} min (Desde las {resultadoValidacion.inicioMontaje})
+          </div>
+          <div>
+            <strong>Capacidad / Asistentes:</strong> {formulario.estudiantes} estudiantes ({formulario.estaciones} estaciones)
+          </div>
+          <div>
+            <strong>Apoyo Técnico Requerido:</strong> {formulario.apoyoTecnico}
+          </div>
+          <div>
+            <strong>Salida de Bienes:</strong> {formulario.salidaDeBienes ? "Sí, solicitada" : "No"}
+          </div>
+        </div>
+      </div>
+ 
+      {/* Sección 3: Equipos e Instrumental */}
+      <div className="reservar-print-seccion">
+        <div className="reservar-print-seccion-titulo">3. Equipos e Instrumental Asignados</div>
+        <table className="reservar-print-tabla">
+          <thead>
+            <tr>
+              <th>Equipo / Simulador</th>
+              <th>Serial</th>
+              <th>Tipo</th>
+              <th>Estado Asignado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {listaEquipos.map((eq) => (
+              <tr key={eq.id}>
+                <td>{eq.nombre}</td>
+                <td style={{ fontFamily: "monospace" }}>{eq.serial}</td>
+                <td>{eq.adicional ? "Adicional solicitado" : "Base de práctica"}</td>
+                <td>{esConfirmada ? "Reservado" : eq.adicional ? "Por revisar" : eq.estado}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+ 
+      {/* Sección 4: Firmas de Conformidad */}
+      <div className="reservar-print-firmas">
+        <div className="reservar-print-firma-linea">
+          <strong>Firma del Docente Solicitante</strong>
+          <br />
+          C.C. / T.P.
+        </div>
+        <div className="reservar-print-firma-linea">
+          <strong>Visto Bueno Técnico de Simulación</strong>
+          <br />
+          Laboratorio de Simulación Médica UdeA
+        </div>
+      </div>
+    </div>
+  );
+}
