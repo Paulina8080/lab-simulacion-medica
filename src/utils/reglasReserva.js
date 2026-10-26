@@ -1,0 +1,395 @@
+/**
+ * Reglas de negocio ampliadas para el formulario de reservas.
+ * Persona B (formulario de reservas). Archivo propio: no modifica utils/estado.js.
+ *
+ * Reutiliza de estado.js: horario oficial, conversión de horas y validarReserva
+ * (horario, fin > inicio y capacidad). Aquí se agregan las reglas que faltan:
+ *  - montaje propio de cada práctica (tiempoMontajeMin), antes y después
+ *  - cruce de ruido entre escenarios
+ *  - equipos fuera de servicio u ocupados en esa franja
+ *  - máximo de estudiantes de la práctica
+ *  - anticipación recomendada
+ *  - reservas por semestre (se revisa cada semana)
+ *  - equipos adicionales y salida de bienes (quedan "por revisar")
+ *  - alternativas de horario y de espacio
+ */
+import {
+  HORA_APERTURA,
+  HORA_CIERRE,
+  horaAMinutos,
+  minutosAHora,
+  validarReserva as validarBasico
+} from "./estado";
+ 
+/** Estados que bloquean espacio y equipos. */
+export const ESTADOS_ACTIVOS = ["pendiente", "confirmada", "usada"];
+ 
+/**
+ * ASUMIDO, CONFIRMAR CON EL LABORATORIO:
+ * espacios que necesitan silencio. Un escenario ruidoso (espacio.ruidoso)
+ * no puede coincidir en horario con uno de estos.
+ */
+export const ESPACIOS_SILENCIO = ["esp-maternidad", "esp-uci"];
+ 
+/** Montaje por defecto si la práctica no lo define. */
+export const MONTAJE_POR_DEFECTO_MIN = 15;
+/** Anticipación recomendada (días): 1 semana o 5 días según el cliente. */
+export const DIAS_ANTICIPACION_RECOMENDADA = 5;
+/** Máximo de semanas que se revisan en una reserva por semestre. */
+export const MAX_SEMANAS_SEMESTRE = 20;
+const PASO_ALTERNATIVAS_MIN = 30;
+ 
+/* ---------- utilidades de fecha ---------- */
+ 
+export function hoyISO(d = new Date()) {
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+ 
+export function diasEntre(desdeISO, hastaISO) {
+  const a = new Date(`${desdeISO}T00:00:00`);
+  const b = new Date(`${hastaISO}T00:00:00`);
+  return Math.round((b - a) / 86400000);
+}
+ 
+export function sumarDias(fechaISO, dias) {
+  const d = new Date(`${fechaISO}T00:00:00`);
+  d.setDate(d.getDate() + dias);
+  return hoyISO(d);
+}
+ 
+/** Fechas semanales desde fechaInicio hasta fechaHasta (incluida). */
+export function generarFechasSemestre(fechaInicio, fechaHasta, max = MAX_SEMANAS_SEMESTRE) {
+  if (!fechaInicio) return [];
+  const fechas = [fechaInicio];
+  if (!fechaHasta) return fechas;
+  let f = sumarDias(fechaInicio, 7);
+  while (f <= fechaHasta && fechas.length < max) {
+    fechas.push(f);
+    f = sumarDias(f, 7);
+  }
+  return fechas;
+}
+ 
+/** Fechas que ocupa una solicitud (una sola, o todas las semanas). */
+export function fechasSolicitadas(datos) {
+  if (datos.tipo === "semestre" && datos.fechaHasta) {
+    return generarFechasSemestre(datos.fecha, datos.fechaHasta);
+  }
+  return datos.fecha ? [datos.fecha] : [];
+}
+ 
+/** Fechas que ocupa una reserva ya guardada. */
+export function fechasDe(reserva) {
+  return reserva.fechasSemestre?.length ? reserva.fechasSemestre : [reserva.fecha];
+}
+ 
+/* ---------- búsquedas ---------- */
+ 
+/** La práctica puede venir como id (pr-001) o, en reservas viejas, como nombre. */
+export function buscarPractica(practicas, ref) {
+  if (!ref) return null;
+  return practicas.find((p) => p.id === ref || p.nombre === ref) || null;
+}
+ 
+function idsEquiposAdicionales(r) {
+  return (r.equiposAdicionales || []).map((e) => (typeof e === "string" ? e : e.id));
+}
+ 
+export function equiposDeReserva(reserva, practicas) {
+  const p = buscarPractica(practicas, reserva.practica || reserva.practicaId);
+  return [...new Set([...(p?.equipos || []), ...idsEquiposAdicionales(reserva)])];
+}
+ 
+function montajeDe(reserva, practicas) {
+  const p = buscarPractica(practicas, reserva.practica || reserva.practicaId);
+  return p?.tiempoMontajeMin ?? MONTAJE_POR_DEFECTO_MIN;
+}
+ 
+const solapa = (ini1, fin1, ini2, fin2) => ini1 < fin2 && ini2 < fin1;
+ 
+/* ---------- validación principal ---------- */
+ 
+/**
+ * @param {object} datos  { id?, practicaId, espacio, fecha, horaInicio, horaFin, estudiantes,
+ *                          tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
+ *                          equiposSalida?, fechaRegreso?, afiliacion? }
+ * @param {object} ctx    { reservas, espacios, practicas, equipos, hoy? }
+ * @returns {{ esValido, errores, advertencias, porCampo, equipos, montajeMin,
+ *             inicioMontaje, requiereRevision, fechas, alternativas }}
+ */
+export function validarReservaCompleta(datos, ctx, opciones = {}) {
+  const { reservas = [], espacios = [], practicas = [], equipos = [], hoy = hoyISO() } = ctx;
+  const errores = [];
+  const advertencias = [];
+  const porCampo = {};
+  const err = (campo, msg) => {
+    errores.push(msg);
+    if (campo && !porCampo[campo]) porCampo[campo] = msg;
+  };
+ 
+  const practica = practicas.find((p) => p.id === datos.practicaId) || null;
+  const espacio = espacios.find((e) => e.id === datos.espacio) || null;
+  const montaje = practica?.tiempoMontajeMin ?? MONTAJE_POR_DEFECTO_MIN;
+  const ini = horaAMinutos(datos.horaInicio);
+  const fin = horaAMinutos(datos.horaFin);
+  const fechas = fechasSolicitadas(datos);
+  const prefijo = (f) => (fechas.length > 1 ? `(${f}) ` : "");
+ 
+  /* 1. Práctica y fecha */
+  if (!datos.practicaId) err("practicaId", "Selecciona una práctica.");
+  if (!datos.fecha) err("fecha", "Indica la fecha de la práctica.");
+ 
+  /* 2. Reglas compartidas de estado.js (horario, fin > inicio, capacidad) */
+  const basico = validarBasico(
+    {
+      espacio: datos.espacio,
+      fecha: datos.fecha,
+      horaInicio: datos.horaInicio,
+      horaFin: datos.horaFin,
+      estudiantes: Number(datos.estudiantes)
+    },
+    [],
+    espacios
+  );
+  basico.errores.forEach((m) => {
+    const campo = m.includes("atención")
+      ? "horaInicio"
+      : m.includes("finalización")
+        ? "horaFin"
+        : m.includes("capacidad")
+          ? "estudiantes"
+          : null;
+    err(campo, m);
+  });
+  basico.advertencias.forEach((m) => advertencias.push(m));
+ 
+  /* 3. Máximo de estudiantes de la práctica */
+  if (practica && Number(datos.estudiantes) > practica.maxEstudiantes) {
+    err(
+      "estudiantes",
+      `La práctica admite máximo ${practica.maxEstudiantes} estudiantes y pusiste ${datos.estudiantes}.`
+    );
+  }
+  if (!(Number(datos.estudiantes) >= 1)) err("estudiantes", "Indica cuántos estudiantes asistirán.");
+ 
+  /* 4. Duración distinta a la de la práctica (solo aviso) */
+  if (practica && fin > ini && fin - ini !== practica.duracionMin) {
+    advertencias.push(
+      `La práctica dura normalmente ${practica.duracionMin} min y tu horario es de ${fin - ini} min.`
+    );
+  }
+ 
+  /* 5. Anticipación */
+  if (datos.fecha) {
+    const dias = diasEntre(hoy, datos.fecha);
+    if (dias < 0) {
+      err("fecha", "La fecha ya pasó. Elige una fecha desde hoy.");
+    } else if (dias === 0) {
+      advertencias.push(
+        "Es para hoy: el mismo día solo se asigna si el espacio y el técnico están disponibles."
+      );
+    } else if (dias < DIAS_ANTICIPACION_RECOMENDADA) {
+      advertencias.push(
+        `Se recomienda reservar con 1 semana o 5 días de antelación (faltan ${dias}). El técnico confirma si hay disponibilidad.`
+      );
+    }
+  }
+ 
+  /* 6. Reservas por semestre */
+  if (datos.tipo === "semestre") {
+    if (!datos.fechaHasta) err("fechaHasta", "Indica hasta qué fecha se repite la reserva.");
+    else if (datos.fechaHasta < datos.fecha) {
+      err("fechaHasta", "La fecha final debe ser posterior a la fecha inicial.");
+    }
+    if (fechas.length >= MAX_SEMANAS_SEMESTRE) {
+      advertencias.push(`Se revisaron las primeras ${MAX_SEMANAS_SEMESTRE} semanas.`);
+    }
+  }
+ 
+  /* 7. Equipos necesarios */
+  const idsAdicionales = idsEquiposAdicionales(datos);
+  const idsNecesarios = [...new Set([...(practica?.equipos || []), ...idsAdicionales])];
+  const estadoEquipo = new Map(); // id -> { estado, detalle }
+  idsNecesarios.forEach((id) => {
+    const eq = equipos.find((e) => e.id === id);
+    if (!eq) return;
+    if (eq.estado === "fuera_de_servicio") {
+      estadoEquipo.set(id, { estado: "fuera_de_servicio", detalle: "Fuera de servicio" });
+      err("practicaId", `${eq.nombre} (${eq.serial}) está fuera de servicio y no se puede reservar.`);
+    } else {
+      estadoEquipo.set(id, { estado: "disponible", detalle: "Libre en esa franja" });
+    }
+  });
+ 
+  /* 8. Cruces por fecha (espacio, montaje, ruido y equipos ocupados) */
+  if (fin > ini && datos.espacio) {
+    fechas.forEach((f) => {
+      const otras = reservas.filter(
+        (r) =>
+          r.id !== datos.id &&
+          ESTADOS_ACTIVOS.includes(r.estado) &&
+          fechasDe(r).includes(f)
+      );
+ 
+      otras.forEach((r) => {
+        const rIni = horaAMinutos(r.horaInicio);
+        const rFin = horaAMinutos(r.horaFin);
+        const rMontaje = montajeDe(r, practicas);
+        const rEspacio = espacios.find((e) => e.id === r.espacio);
+        const huella = `${r.horaInicio} a ${r.horaFin} (${r.id})`;
+ 
+        /* mismo espacio */
+        if (r.espacio === datos.espacio) {
+          if (solapa(ini, fin, rIni, rFin)) {
+            err(
+              "horaInicio",
+              `${prefijo(f)}${espacio?.nombre || "El espacio"} ya está reservado de ${huella}.`
+            );
+          } else if (rFin <= ini && ini - rFin < montaje) {
+            err(
+              "horaInicio",
+              `${prefijo(f)}Falta tiempo de montaje: la reserva anterior termina a las ${r.horaFin} y esta práctica necesita ${montaje} min. Puede empezar desde las ${minutosAHora(rFin + montaje)}.`
+            );
+          } else if (fin <= rIni && rIni - fin < rMontaje) {
+            err(
+              "horaFin",
+              `${prefijo(f)}Falta tiempo de montaje: la reserva siguiente empieza a las ${r.horaInicio} y necesita ${rMontaje} min. Debe terminar antes de las ${minutosAHora(rIni - rMontaje)}.`
+            );
+          }
+        }
+ 
+        /* cruce de ruido */
+        if (r.espacio !== datos.espacio && solapa(ini, fin, rIni, rFin)) {
+          if (espacio?.ruidoso && ESPACIOS_SILENCIO.includes(r.espacio)) {
+            err(
+              "espacio",
+              `${prefijo(f)}Cruce de ruido: ${espacio.nombre} es ruidoso y ${rEspacio?.nombre || r.espacio} necesita silencio de ${huella}.`
+            );
+          } else if (ESPACIOS_SILENCIO.includes(datos.espacio) && rEspacio?.ruidoso) {
+            err(
+              "espacio",
+              `${prefijo(f)}Cruce de ruido: ${rEspacio.nombre} es ruidoso y está reservado de ${huella}; ${espacio?.nombre || "este espacio"} necesita silencio.`
+            );
+          }
+        }
+ 
+        /* equipos ocupados */
+        if (solapa(ini, fin, rIni, rFin)) {
+          const usados = equiposDeReserva(r, practicas);
+          idsNecesarios.forEach((id) => {
+            if (!usados.includes(id)) return;
+            const eq = equipos.find((e) => e.id === id);
+            if (!eq || eq.estado === "fuera_de_servicio") return;
+            estadoEquipo.set(id, { estado: "ocupado", detalle: `Reservado de ${huella}` });
+            err(
+              "practicaId",
+              `${prefijo(f)}${eq.nombre} (${eq.serial}) ya está reservado de ${huella}.`
+            );
+          });
+        }
+      });
+    });
+  }
+ 
+  /* 9. Equipos adicionales y salida de bienes */
+  if (idsAdicionales.length > 0) {
+    advertencias.push(
+      "Pediste equipo adicional: el técnico revisará si es viable y la reserva quedará pendiente."
+    );
+  }
+  if (datos.salidaDeBienes) {
+    if (!(datos.equiposSalida || []).length) {
+      err("equiposSalida", "Marca qué equipos salen de la facultad.");
+    }
+    if (!datos.fechaRegreso) {
+      err("fechaRegreso", "Indica la fecha tentativa de regreso.");
+    } else if (datos.fecha && datos.fechaRegreso < datos.fecha) {
+      err("fechaRegreso", "La fecha de regreso no puede ser anterior a la práctica.");
+    }
+    advertencias.push("La salida de bienes requiere visto bueno antes de aprobar la reserva.");
+  }
+  if (datos.afiliacion && datos.afiliacion !== "Facultad de Medicina") {
+    advertencias.push(
+      "Tiene prioridad la Facultad de Medicina: tu solicitud queda pendiente de aprobación de coordinación."
+    );
+  }
+ 
+  /* 10. Resultado */
+  const listaEquipos = idsNecesarios
+    .map((id) => {
+      const eq = equipos.find((e) => e.id === id);
+      if (!eq) return null;
+      const st = estadoEquipo.get(id) || { estado: "disponible", detalle: "" };
+      return {
+        id,
+        nombre: eq.nombre,
+        serial: eq.serial,
+        adicional: idsAdicionales.includes(id) && !(practica?.equipos || []).includes(id),
+        estado: st.estado,
+        detalle: st.detalle
+      };
+    })
+    .filter(Boolean);
+ 
+  const resultado = {
+    esValido: errores.length === 0,
+    errores,
+    advertencias: [...new Set(advertencias)],
+    porCampo,
+    equipos: listaEquipos,
+    montajeMin: montaje,
+    inicioMontaje: ini >= montaje ? minutosAHora(ini - montaje) : datos.horaInicio,
+    requiereRevision: idsAdicionales.length > 0 || Boolean(datos.salidaDeBienes),
+    fechas,
+    alternativas: { horarios: [], espacios: [] }
+  };
+ 
+  if (!resultado.esValido && !opciones.sinAlternativas && fin > ini) {
+    resultado.alternativas = sugerirAlternativas(datos, ctx);
+  }
+  return resultado;
+}
+ 
+/* ---------- alternativas ---------- */
+ 
+/** Horarios libres en el mismo espacio y otros espacios libres a la misma hora. */
+export function sugerirAlternativas(datos, ctx, max = 3) {
+  const ini = horaAMinutos(datos.horaInicio);
+  const fin = horaAMinutos(datos.horaFin);
+  const dur = fin - ini;
+  const apertura = horaAMinutos(HORA_APERTURA);
+  const cierre = horaAMinutos(HORA_CIERRE);
+  const libre = (cand) =>
+    validarReservaCompleta(cand, ctx, { sinAlternativas: true }).errores.length === 0;
+ 
+  const horarios = [];
+  for (let s = apertura; s + dur <= cierre; s += PASO_ALTERNATIVAS_MIN) {
+    if (s === ini) continue;
+    const cand = { ...datos, horaInicio: minutosAHora(s), horaFin: minutosAHora(s + dur) };
+    if (libre(cand)) horarios.push({ horaInicio: cand.horaInicio, horaFin: cand.horaFin, cerca: Math.abs(s - ini) });
+  }
+  horarios.sort((a, b) => a.cerca - b.cerca);
+ 
+  const espacios = (ctx.espacios || [])
+    .filter((e) => e.id !== datos.espacio && e.estado !== "mantenimiento")
+    .filter((e) => libre({ ...datos, espacio: e.id }))
+    .map((e) => ({ id: e.id, nombre: e.nombre, capacidad: e.capacidad }));
+ 
+  return {
+    horarios: horarios.slice(0, max).map(({ horaInicio, horaFin }) => ({ horaInicio, horaFin })),
+    espacios: espacios.slice(0, max)
+  };
+}
+ 
+/* ---------- mensaje simulado de confirmación de asistencia ---------- */
+ 
+export function mensajeConfirmacionAsistencia(reserva, practicas = [], hoy = hoyISO()) {
+  const p = buscarPractica(practicas, reserva.practica);
+  const nombre = p?.nombre || reserva.practica;
+  const dias = diasEntre(hoy, reserva.fecha);
+  const cuando =
+    dias <= 2 ? "se envía de inmediato" : `se enviará el ${sumarDias(reserva.fecha, -2)}`;
+  return `Simulado: ${cuando} el mensaje «Confirma tu asistencia a ${nombre} el ${reserva.fecha} a las ${reserva.horaInicio}». Si no confirma, el técnico recibe una alerta. El correo real se integra con Sistemas en una segunda etapa.`;
+}
