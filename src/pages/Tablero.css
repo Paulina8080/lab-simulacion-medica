@@ -1,0 +1,181 @@
+.tablero-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tablero-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.tablero-header-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Grid de métricas */
+.tablero-metricas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.metrica-tarjeta {
+  border-top: 3px solid transparent;
+}
+
+.metrica-contenido {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.metrica-icono-caja {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radio-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icono-verde {
+  background-color: rgba(67, 182, 73, 0.15);
+  color: var(--color-primario);
+}
+
+.icono-azul {
+  background-color: rgba(19, 117, 152, 0.15);
+  color: var(--color-azul);
+}
+
+.icono-naranja {
+  background-color: rgba(249, 161, 44, 0.18);
+  color: #ad6004;
+}
+
+.icono-morado {
+  background-color: rgba(112, 32, 91, 0.15);
+  color: var(--color-morado);
+}
+
+.metrica-etiqueta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.metrica-valor {
+  font-family: var(--fuente-titulos);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--texto);
+  line-height: 1.1;
+  margin: 0.15rem 0;
+}
+
+.metrica-valor small {
+  font-size: 0.95rem;
+  color: var(--texto-suave);
+  font-weight: normal;
+}
+
+.metrica-detalle {
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+/* Layout de dos columnas */
+.tablero-filas-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+}
+
+.tablero-col-principal,
+.tablero-col-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Lista de equipos más usados */
+.lista-equipos-uso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.item-equipo-uso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radio-sm);
+  background-color: var(--fondo-suave);
+  border: 1px solid var(--borde);
+}
+
+.equipo-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.equipo-nombre {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.equipo-serial {
+  font-size: 0.76rem;
+  color: var(--texto-suave);
+}
+
+.equipo-usos-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-primario);
+  background-color: #ffffff;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radio-full);
+  border: 1px solid var(--borde);
+}
+
+.enlace-ver-mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Normas */
+.lista-normas {
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: var(--texto);
+  line-height: 1.45;
+}
+
+@media (max-width: 992px) {
+  .tablero-filas-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

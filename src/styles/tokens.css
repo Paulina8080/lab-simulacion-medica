@@ -1,0 +1,49 @@
+:root {
+  /* Marca - Manual Identidad UdeA (Pantone 349 C y complementarios) */
+  --color-primario: #026937;
+  --color-primario-hover: #35944b;
+  --color-verde-vivo: #43b649;
+  --color-verde-lima: #8dc63f;
+  --color-turquesa: #3ebdac;
+  --color-verde-azulado: #069a7e;
+  --color-petroleo: #0e7774;
+
+  /* Complementarios */
+  --color-naranja: #f9a12c;
+  --color-rojo: #ef434d;
+  --color-azul: #137598;
+  --color-morado: #70205b;
+
+  /* Estados */
+  --estado-disponible: var(--color-verde-vivo);
+  --estado-reservado: var(--color-naranja);
+  --estado-ocupado: var(--color-rojo);
+  --estado-mantenimiento: var(--color-azul);
+
+  /* Neutros */
+  --fondo: #ffffff;
+  --fondo-suave: #f4f7f5;
+  --borde: #d9e2dc;
+  --texto: #1f2a24;
+  --texto-suave: #5b6b62;
+
+  /* Tipografía */
+  --fuente-titulos: "Roboto Slab", "Times New Roman", serif;
+  --fuente-texto: "Roboto", Arial, sans-serif;
+
+  /* Elevaciones / Sombras */
+  --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.07);
+  --sombra-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+  --sombra-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+
+  /* Espaciado y Radios */
+  --radio-sm: 4px;
+  --radio-md: 8px;
+  --radio-lg: 12px;
+  --radio-full: 9999px;
+
+  /* Dimensiones del Layout */
+  --altura-cabecera: 64px;
+  --ancho-sidebar: 240px;
+}
+

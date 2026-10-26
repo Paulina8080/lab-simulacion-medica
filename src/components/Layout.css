@@ -1,0 +1,308 @@
+.layout-contenedor {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Cabecera institucional */
+.layout-cabecera {
+  height: var(--altura-cabecera);
+  background-color: var(--color-primario);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  box-shadow: var(--sombra-md);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.cabecera-izquierda {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.btn-toggle-menu {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: var(--radio-sm);
+}
+
+.cabecera-titulos {
+  display: flex;
+  flex-direction: column;
+}
+
+.cabecera-titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.cabecera-subtitulo {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 300;
+}
+
+.cabecera-derecha {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+/* Selector de rol */
+.selector-rol-contenedor {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radio-md);
+}
+
+.icono-rol {
+  color: var(--color-verde-lima);
+}
+
+.selector-rol {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+.selector-rol option {
+  background-color: #ffffff;
+  color: var(--texto);
+}
+
+/* Logo institucional según regla 3.6 (mínimo 130px) */
+.logo-udea-contenedor {
+  min-width: 145px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.logo-udea-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  border-left: 2px solid rgba(255, 255, 255, 0.35);
+  padding-left: 0.75rem;
+}
+
+.logo-texto-udea {
+  font-family: var(--fuente-titulos);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+}
+
+.logo-texto-facultad {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Cuerpo y Sidebar */
+.layout-cuerpo {
+  display: flex;
+  flex: 1;
+  position: relative;
+}
+
+.layout-sidebar {
+  width: var(--ancho-sidebar);
+  background-color: #ffffff;
+  border-right: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.75rem;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-height: calc(100vh - var(--altura-cabecera));
+}
+
+.sidebar-seccion-titulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  padding: 0.25rem 0.75rem 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.sidebar-enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radio-md);
+  color: var(--texto);
+  font-weight: 500;
+  font-size: 0.93rem;
+  transition: all 0.15s ease-in-out;
+}
+
+.sidebar-enlace:hover {
+  background-color: var(--fondo-suave);
+  color: var(--color-primario);
+}
+
+.sidebar-enlace.activo {
+  background-color: rgba(2, 105, 55, 0.1);
+  color: var(--color-primario);
+  font-weight: 600;
+  border-left: 3px solid var(--color-primario);
+}
+
+.sidebar-icono {
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--borde);
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sidebar-info-rol {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  padding: 0 0.5rem;
+}
+
+.info-rol-label {
+  color: var(--texto-suave);
+}
+
+.info-rol-nombre {
+  color: var(--color-primario);
+}
+
+.btn-reiniciar-datos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-md);
+  padding: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-reiniciar-datos:hover {
+  background-color: #fafcfb;
+  border-color: var(--color-primario);
+  color: var(--color-primario);
+}
+
+/* Contenido Principal */
+.layout-contenido {
+  flex: 1;
+  background-color: var(--fondo-suave);
+  padding: 1.75rem 2rem;
+  max-width: 1400px;
+  width: 100%;
+}
+
+.layout-notificacion-flotante {
+  margin-bottom: 1.25rem;
+  animation: slideDown 0.2s ease-out;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Responsividad */
+@media (max-width: 860px) {
+  .btn-toggle-menu {
+    display: flex;
+  }
+
+  .layout-cabecera {
+    padding: 0 1rem;
+  }
+
+  .cabecera-subtitulo {
+    display: none;
+  }
+
+  .layout-sidebar {
+    position: fixed;
+    top: var(--altura-cabecera);
+    left: 0;
+    bottom: 0;
+    z-index: 99;
+    box-shadow: var(--sombra-lg);
+    transform: translateX(-100%);
+    transition: transform 0.2s ease-in-out;
+  }
+
+  .layout-sidebar.sidebar-abierto {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: var(--altura-cabecera) 0 0 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: 98;
+  }
+
+  .layout-contenido {
+    padding: 1.25rem 1rem;
+  }
+}
+

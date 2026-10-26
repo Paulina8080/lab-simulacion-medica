@@ -1,0 +1,326 @@
+.calendario-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.calendario-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.calendario-controles-barra {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.selector-vista-grupo {
+  display: flex;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  overflow: hidden;
+}
+
+.btn-vista {
+  padding: 0.45rem 0.9rem;
+  border: none;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--texto);
+}
+
+.btn-vista.activo {
+  background-color: var(--color-primario);
+  color: #ffffff;
+}
+
+/* Navegación de fecha */
+.navegacion-fecha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  padding: 0.35rem 0.6rem;
+}
+
+.btn-fecha-flecha {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto);
+  padding: 0.2rem;
+  border-radius: var(--radio-sm);
+}
+
+.btn-fecha-flecha:hover {
+  background-color: var(--fondo-suave);
+}
+
+.fecha-actual-etiqueta {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-primario);
+  min-width: 170px;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+/* Filtro espacio */
+.filtro-espacio-caja {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  padding: 0.4rem 0.65rem;
+}
+
+.icono-filtro {
+  color: var(--texto-suave);
+}
+
+.select-filtro-espacio {
+  border: none;
+  background: transparent;
+  font-size: 0.85rem;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Leyenda */
+.calendario-leyenda {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  padding: 0.6rem 1rem;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+}
+
+.leyenda-titulo {
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.leyenda-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.leyenda-muestra {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.muestra-disponible {
+  background-color: var(--estado-disponible);
+}
+
+.muestra-reservado {
+  background-color: var(--estado-reservado);
+}
+
+.muestra-ocupado {
+  background-color: var(--estado-ocupado);
+}
+
+.muestra-mantenimiento {
+  background-color: var(--estado-mantenimiento);
+}
+
+/* Tabla del Calendario */
+.tarjeta-grilla-calendario {
+  overflow: hidden;
+}
+
+.calendario-grilla-contenedor {
+  overflow-x: auto;
+}
+
+.tabla-calendario {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 700px;
+}
+
+.col-hora-th {
+  width: 90px;
+  padding: 0.85rem 0.75rem;
+  background-color: #f7faf8;
+  border-bottom: 2px solid var(--borde);
+  border-right: 1px solid var(--borde);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+}
+
+.col-espacio-th {
+  padding: 0.85rem 1rem;
+  background-color: #f7faf8;
+  border-bottom: 2px solid var(--borde);
+  border-right: 1px solid var(--borde);
+  text-align: left;
+}
+
+.espacio-th-nombre {
+  font-family: var(--fuente-titulos);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.espacio-th-detalles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+  margin-top: 0.15rem;
+}
+
+.tag-ruidoso {
+  background-color: rgba(249, 161, 44, 0.2);
+  color: #ad6004;
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radio-sm);
+  font-weight: 600;
+}
+
+/* Filas y celdas */
+.fila-horario {
+  border-bottom: 1px solid var(--borde);
+}
+
+.celda-hora {
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  border-right: 1px solid var(--borde);
+  background-color: #fafcfb;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  vertical-align: top;
+}
+
+.celda-slot {
+  border-right: 1px solid var(--borde);
+  padding: 0.5rem 0.75rem;
+  height: 70px;
+  vertical-align: top;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.slot-libre:hover {
+  background-color: rgba(67, 182, 73, 0.08);
+}
+
+.indicador-libre {
+  display: none;
+  font-size: 0.75rem;
+  color: var(--color-primario);
+  font-weight: 500;
+}
+
+.slot-libre:hover .indicador-libre {
+  display: inline;
+}
+
+/* Bloques de reserva */
+.slot-confirmada,
+.slot-ocupado {
+  background-color: rgba(2, 105, 55, 0.08);
+}
+
+.slot-pendiente,
+.slot-reservado {
+  background-color: rgba(249, 161, 44, 0.1);
+}
+
+.bloque-reserva {
+  background-color: #ffffff;
+  border-left: 4px solid var(--color-primario);
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radio-sm);
+  box-shadow: var(--sombra-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.slot-pendiente .bloque-reserva {
+  border-left-color: var(--color-naranja);
+}
+
+.bloque-titulo {
+  font-size: 0.85rem;
+  color: var(--texto);
+  line-height: 1.2;
+}
+
+.bloque-profesor {
+  font-size: 0.76rem;
+  color: var(--texto-suave);
+}
+
+.bloque-horas {
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+}
+
+.bloque-continuacion {
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+  font-style: italic;
+  padding: 0.25rem;
+}
+
+/* Modal detalle */
+.modal-detalle-reserva {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.detalle-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.detalle-etiqueta {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.detalle-observacion {
+  background-color: var(--fondo-suave);
+  padding: 0.6rem;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--borde);
+  font-size: 0.88rem;
+}
+

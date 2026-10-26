@@ -1,0 +1,57 @@
+.tabla-contenedor-responsive {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background-color: var(--fondo);
+}
+
+.tabla-udea {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.tabla-th {
+  background-color: #f7faf8;
+  color: var(--texto);
+  font-weight: 600;
+  padding: 0.85rem 1rem;
+  border-bottom: 2px solid var(--borde);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.tabla-td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--borde);
+  color: var(--texto);
+  vertical-align: middle;
+}
+
+.tabla-fila {
+  transition: background-color 0.15s ease;
+}
+
+.tabla-fila:hover {
+  background-color: #f6f9f7;
+}
+
+.tabla-fila-clickeable {
+  cursor: pointer;
+}
+
+.tabla-fila:last-child .tabla-td {
+  border-bottom: none;
+}
+
+.tabla-td-vacio {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--texto-suave);
+  font-style: italic;
+}
+

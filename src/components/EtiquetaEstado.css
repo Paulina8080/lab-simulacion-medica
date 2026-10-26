@@ -1,0 +1,61 @@
+.etiqueta-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radio-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.etiqueta-icono {
+  flex-shrink: 0;
+}
+
+/* Disponible */
+.estado-disponible {
+  background-color: rgba(67, 182, 73, 0.14);
+  color: #1f7a26;
+  border: 1px solid rgba(67, 182, 73, 0.3);
+}
+
+/* Confirmada */
+.estado-confirmada {
+  background-color: rgba(2, 105, 55, 0.12);
+  color: var(--color-primario);
+  border: 1px solid rgba(2, 105, 55, 0.28);
+}
+
+/* Reservado / Pendiente */
+.estado-reservado,
+.estado-pendiente {
+  background-color: rgba(249, 161, 44, 0.16);
+  color: #ad6004;
+  border: 1px solid rgba(249, 161, 44, 0.35);
+}
+
+/* Ocupado / Cancelada */
+.estado-ocupado,
+.estado-cancelada {
+  background-color: rgba(239, 67, 77, 0.14);
+  color: #be1c26;
+  border: 1px solid rgba(239, 67, 77, 0.32);
+}
+
+/* Mantenimiento / Fuera de servicio */
+.estado-mantenimiento {
+  background-color: rgba(19, 117, 152, 0.14);
+  color: #0b506a;
+  border: 1px solid rgba(19, 117, 152, 0.32);
+}
+
+/* Por defecto */
+.estado-desconocido {
+  background-color: #eceff1;
+  color: var(--texto-suave);
+  border: 1px solid var(--borde);
+}
+

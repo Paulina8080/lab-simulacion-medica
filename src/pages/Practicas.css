@@ -1,0 +1,126 @@
+.practicas-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.practicas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.input-busqueda-practica {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  min-width: 260px;
+  outline: none;
+}
+
+.input-busqueda-practica:focus {
+  border-color: var(--color-primario);
+}
+
+.practicas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 1.25rem;
+}
+
+.tarjeta-practica {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.practica-descripcion {
+  font-size: 0.9rem;
+  color: var(--texto);
+  line-height: 1.45;
+  margin-bottom: 1rem;
+}
+
+.practica-parametros-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
+  background-color: var(--fondo-suave);
+  padding: 0.75rem;
+  border-radius: var(--radio-md);
+  border: 1px solid var(--borde);
+  margin-bottom: 1rem;
+}
+
+.parametro-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.icono-param {
+  color: var(--color-primario);
+  flex-shrink: 0;
+}
+
+.param-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+}
+
+.parametro-item strong {
+  font-size: 0.85rem;
+  color: var(--texto);
+}
+
+.practica-seccion-equipos {
+  margin-bottom: 1.25rem;
+}
+
+.seccion-subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.tags-equipos-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.badge-equipo-item {
+  background-color: rgba(2, 105, 55, 0.08);
+  color: var(--color-primario);
+  border: 1px solid rgba(2, 105, 55, 0.2);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radio-sm);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.badge-paquete-item {
+  background-color: rgba(112, 32, 91, 0.08);
+  color: var(--color-morado);
+  border: 1px solid rgba(112, 32, 91, 0.2);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radio-sm);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.practica-pie-acciones {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--borde);
+  padding-top: 1rem;
+}
+

@@ -1,0 +1,85 @@
+.btn-udea {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radio-md);
+  font-family: var(--fuente-texto);
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.18s ease-in-out;
+  white-space: nowrap;
+  outline: none;
+}
+
+.btn-udea:focus-visible {
+  box-shadow: 0 0 0 3px rgba(2, 105, 55, 0.25);
+}
+
+/* Tamaños */
+.btn-sm {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.btn-md {
+  padding: 0.55rem 1.15rem;
+  font-size: 0.95rem;
+}
+
+.btn-lg {
+  padding: 0.75rem 1.5rem;
+  font-size: 1.05rem;
+}
+
+/* Variante Primaria (Verde UdeA Pantone 349 C) */
+.btn-primario {
+  background-color: var(--color-primario);
+  color: #ffffff;
+}
+
+.btn-primario:hover:not(:disabled) {
+  background-color: var(--color-primario-hover);
+  box-shadow: var(--sombra-sm);
+}
+
+/* Variante Secundaria (Borde) */
+.btn-secundario {
+  background-color: transparent;
+  color: var(--color-primario);
+  border-color: var(--color-primario);
+}
+
+.btn-secundario:hover:not(:disabled) {
+  background-color: rgba(2, 105, 55, 0.08);
+}
+
+/* Variante Peligro (Rojo) */
+.btn-peligro {
+  background-color: var(--color-rojo);
+  color: #ffffff;
+}
+
+.btn-peligro:hover:not(:disabled) {
+  background-color: #d7333d;
+  box-shadow: var(--sombra-sm);
+}
+
+/* Variante Fantasma */
+.btn-fantasma {
+  background-color: transparent;
+  color: var(--texto);
+}
+
+.btn-fantasma:hover:not(:disabled) {
+  background-color: #e5ede8;
+}
+
+/* Estado deshabilitado */
+.btn-udea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+

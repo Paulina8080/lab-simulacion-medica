@@ -1,0 +1,74 @@
+.campo-formulario-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.campo-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.campo-requerido {
+  color: var(--color-rojo);
+}
+
+.campo-control {
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.95rem;
+  font-family: var(--fuente-texto);
+  color: var(--texto);
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.campo-control:hover:not(:disabled) {
+  border-color: #b5c7bc;
+}
+
+.campo-control:focus {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px rgba(2, 105, 55, 0.18);
+}
+
+.campo-control:disabled {
+  background-color: #f1f3f2;
+  color: var(--texto-suave);
+  cursor: not-allowed;
+}
+
+.campo-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.campo-select {
+  cursor: pointer;
+}
+
+/* Errores y ayuda */
+.con-error .campo-control {
+  border-color: var(--color-rojo);
+}
+
+.con-error .campo-control:focus {
+  box-shadow: 0 0 0 3px rgba(239, 67, 77, 0.2);
+}
+
+.campo-mensaje-error {
+  font-size: 0.8rem;
+  color: var(--color-rojo);
+  font-weight: 500;
+}
+
+.campo-mensaje-ayuda {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
