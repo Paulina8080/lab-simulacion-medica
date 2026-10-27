@@ -1,214 +1,105 @@
 import React, { useState } from "react";
-import {
-  Stethoscope,
-  Search,
-  Filter,
-  Package,
-  FileText,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  TrendingUp
-} from "lucide-react";
+import { Stethoscope, Package, Truck, Boxes, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import Tarjeta from "../components/Tarjeta";
-import Boton from "../components/Boton";
-import EtiquetaEstado from "../components/EtiquetaEstado";
-import Tabla from "../components/Tabla";
-import Alerta from "../components/Alerta";
-import Modal from "../components/Modal";
+import { salidasIniciales } from "../data/salidas";
+import PanelEquipos from "./equipos/PanelEquipos";
+import PanelPaquetes from "./equipos/PanelPaquetes";
+import PanelSalidas from "./equipos/PanelSalidas";
 import "./Equipos.css";
 
 export default function Equipos() {
-  const { equipos, paquetes, espacios } = useApp();
+  const { equipos, paquetes } = useApp();
 
-  const [pestaña, setPestaña] = useState("equipos"); // 'equipos' | 'paquetes' | 'salida'
-  const [busqueda, setBusqueda] = useState("");
+  const [pestana, setPestana] = useState("equipos");
   const [filtroEstado, setFiltroEstado] = useState("todos");
-  const [paqueteSeleccionado, setPaqueteSeleccionado] = useState(null);
+  // Cambios de estado hechos en la demo; no se persisten ni afectan otras pantallas
+  const [estadosLocales, setEstadosLocales] = useState({});
+  const [salidas, setSalidas] = useState(salidasIniciales);
 
-  // Filtros de equipos
-  const equiposFiltrados = equipos.filter((eq) => {
-    const coincideTexto =
-      eq.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-      eq.serial.toLowerCase().includes(busqueda.toLowerCase());
-    const coincideEstado = filtroEstado === "todos" || eq.estado === filtroEstado;
-    return coincideTexto && coincideEstado;
-  });
+  const inventario = equipos.map((eq) =>
+    estadosLocales[eq.id] ? { ...eq, estado: estadosLocales[eq.id] } : eq
+  );
 
-  const columnasEquipos = [
-    {
-      header: "Equipo",
-      render: (fila) => (
-        <div>
-          <strong>{fila.nombre}</strong>
-          <div style={{ fontSize: "0.78rem", color: "var(--texto-suave)" }}>
-            Categoría: {fila.categoria || "General"}
-          </div>
-        </div>
-      )
-    },
-    {
-      header: "Serial / Placa",
-      render: (fila) => <code className="serial-badge">{fila.serial}</code>
-    },
-    {
-      header: "Ubicación Habitual",
-      render: (fila) => {
-        const esp = espacios.find((e) => e.id === fila.ubicacion);
-        return <span>{esp ? esp.nombre : fila.ubicacion}</span>;
-      }
-    },
-    {
-      header: "Usos Registrados",
-      render: (fila) => (
-        <span style={{ fontWeight: 600, color: "var(--color-primario)" }}>
-          {fila.usos} prácticas
-        </span>
-      )
-    },
-    {
-      header: "Estado",
-      render: (fila) => <EtiquetaEstado estado={fila.estado} />
-    }
+  const unidades = (lista) => lista.reduce((suma, eq) => suma + (eq.cantidadTotal || 1), 0);
+  const porEstado = (estado) => inventario.filter((eq) => eq.estado === estado);
+
+  const indicadores = [
+    { id: "todos", etiqueta: "Unidades en inventario", valor: unidades(inventario), detalle: `${inventario.length} referencias`, icono: Boxes, clase: "kpi-total" },
+    { id: "disponible", etiqueta: "Disponibles", valor: porEstado("disponible").length, detalle: `${unidades(porEstado("disponible"))} unidades`, icono: CheckCircle2, clase: "kpi-disponible" },
+    { id: "reservado", etiqueta: "Reservados", valor: porEstado("reservado").length, detalle: `${unidades(porEstado("reservado"))} unidades`, icono: Clock, clase: "kpi-reservado" },
+    { id: "fuera_de_servicio", etiqueta: "Fuera de servicio", valor: porEstado("fuera_de_servicio").length, detalle: "requieren revisión", icono: Wrench, clase: "kpi-fuera" }
   ];
+
+  const salidasActivas = salidas.filter((s) => s.estado === "en_prestamo" || s.estado === "pendiente").length;
+
+  const pestanas = [
+    { id: "equipos", texto: "Equipos", icono: Stethoscope, conteo: inventario.length },
+    { id: "paquetes", texto: "Instrumental", icono: Package, conteo: paquetes.length },
+    { id: "salida", texto: "Salida de bienes", icono: Truck, conteo: salidasActivas }
+  ];
+
+  const irAEstado = (estado) => {
+    setFiltroEstado(estado);
+    setPestana("equipos");
+  };
 
   return (
     <div className="equipos-pagina">
       <div className="equipos-header">
         <div>
           <h2>Equipos e Inventario</h2>
-          <p className="texto-suave">
-            Frente de trabajo Persona D • Control de simuladores, instrumental y salida de bienes
-          </p>
+          <p className="texto-suave">Simuladores, instrumental del quirófano y préstamos fuera de la facultad</p>
         </div>
 
-        {/* Pestañas de sección */}
-        <div className="pestanas-control">
-          <button
-            type="button"
-            className={`btn-pestana ${pestaña === "equipos" ? "activo" : ""}`}
-            onClick={() => setPestaña("equipos")}
-          >
-            <Stethoscope size={16} /> Equipos ({equipos.length})
-          </button>
-          <button
-            type="button"
-            className={`btn-pestana ${pestaña === "paquetes" ? "activo" : ""}`}
-            onClick={() => setPestaña("paquetes")}
-          >
-            <Package size={16} /> Paquetes de Instrumental ({paquetes.length})
-          </button>
-          <button
-            type="button"
-            className={`btn-pestana ${pestaña === "salida" ? "activo" : ""}`}
-            onClick={() => setPestaña("salida")}
-          >
-            <FileText size={16} /> Salida de Bienes
-          </button>
+        <div className="pestanas-control" role="tablist">
+          {pestanas.map(({ id, texto, icono: Icono, conteo }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={pestana === id}
+              className={`btn-pestana ${pestana === id ? "activo" : ""}`}
+              onClick={() => setPestana(id)}
+            >
+              <Icono size={16} /> {texto}
+              <span className="pestana-conteo">{conteo}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {pestaña === "equipos" && (
-        <div className="seccion-equipos-vista">
-          {/* Barra de filtros */}
-          <div className="barra-filtros-equipos">
-            <div className="busqueda-caja">
-              <Search size={16} className="icono-busqueda" />
-              <input
-                type="search"
-                placeholder="Buscar por nombre o número de serie..."
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                className="input-filtro-equipos"
-              />
-            </div>
+      <div className="kpis-equipos">
+        {indicadores.map(({ id, etiqueta, valor, detalle, icono: Icono, clase }) => (
+          <button
+            key={id}
+            type="button"
+            className={`kpi-equipo ${clase} ${pestana === "equipos" && filtroEstado === id ? "seleccionado" : ""}`}
+            onClick={() => irAEstado(id)}
+          >
+            <span className="kpi-icono"><Icono size={20} /></span>
+            <span className="kpi-textos">
+              <span className="kpi-etiqueta">{etiqueta}</span>
+              <span className="kpi-valor">{valor}</span>
+              <span className="kpi-detalle">{detalle}</span>
+            </span>
+          </button>
+        ))}
+      </div>
 
-            <div className="filtro-select-caja">
-              <Filter size={16} />
-              <select
-                value={filtroEstado}
-                onChange={(e) => setFiltroEstado(e.target.value)}
-                className="select-filtro-estado"
-              >
-                <option value="todos">Todos los estados</option>
-                <option value="disponible">Disponible</option>
-                <option value="reservado">Reservado</option>
-                <option value="fuera_de_servicio">Fuera de servicio</option>
-              </select>
-            </div>
-          </div>
-
-          <Tarjeta padding="ninguno">
-            <Tabla
-              columnas={columnasEquipos}
-              datos={equiposFiltrados}
-              mensajeVacio="No se encontraron equipos con los criterios especificados."
-            />
-          </Tarjeta>
-        </div>
+      {pestana === "equipos" && (
+        <PanelEquipos
+          inventario={inventario}
+          filtroEstado={filtroEstado}
+          setFiltroEstado={setFiltroEstado}
+          onCambiarEstado={(id, estado) => setEstadosLocales((prev) => ({ ...prev, [id]: estado }))}
+        />
       )}
 
-      {pestaña === "paquetes" && (
-        <div className="seccion-paquetes-vista">
-          <Alerta tipo="info" titulo="Trazabilidad de instrumental quirúrgico">
-            Cada paquete de instrumental de quirófano cuenta con lista de verificación (checklist)
-            para evitar pérdidas de piezas al finalizar la práctica.
-          </Alerta>
+      {pestana === "paquetes" && <PanelPaquetes />}
 
-          <div className="paquetes-grid">
-            {paquetes.map((paq) => (
-              <Tarjeta
-                key={paq.id}
-                titulo={paq.nombre}
-                subtitulo={`Código: #${paq.id} • ${paq.piezas.length} piezas`}
-                accion={<EtiquetaEstado estado={paq.estado} />}
-              >
-                <p style={{ fontSize: "0.85rem", color: "var(--texto-suave)", marginBottom: "0.75rem" }}>
-                  Piezas incluidas en la caja:
-                </p>
-                <ul className="lista-piezas-instrumental">
-                  {paq.piezas.map((pieza, idx) => (
-                    <li key={idx}>{pieza}</li>
-                  ))}
-                </ul>
-              </Tarjeta>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {pestaña === "salida" && (
-        <div className="seccion-salida-vista">
-          <Alerta tipo="aviso" titulo="Reglamento de Salida de Bienes">
-            Todo préstamo de equipo fuera de las instalaciones de la Facultad de Medicina requiere
-            un visto bueno de Coordinación y el registro formal del serial y fecha de retorno.
-          </Alerta>
-
-          <Tarjeta titulo="Solicitudes de Traslado de Equipos Externos" destacada>
-            <div className="salida-bienes-ejemplo">
-              <div className="salida-item">
-                <div>
-                  <strong>Monitor de Signos Vitales (SN-0001)</strong>
-                  <div className="texto-suave">Destino: Jornada de Extensión Universitaria Salud Rural</div>
-                  <div className="texto-suave">Retorno pactado: 2026-11-02</div>
-                </div>
-                <EtiquetaEstado estado="confirmada" textoPersonalizado="Aprobada" />
-              </div>
-
-              <div className="salida-item">
-                <div>
-                  <strong>Desfibrilador de Entrenamiento DEA (SN-0003)</strong>
-                  <div className="texto-suave">Destino: Simulación Masiva Cruz Roja Seccional</div>
-                  <div className="texto-suave">Retorno pactado: 2026-10-31</div>
-                </div>
-                <EtiquetaEstado estado="pendiente" textoPersonalizado="En revisión técnica" />
-              </div>
-            </div>
-          </Tarjeta>
-        </div>
+      {pestana === "salida" && (
+        <PanelSalidas salidas={salidas} setSalidas={setSalidas} inventario={inventario} />
       )}
     </div>
   );
 }
-
