@@ -207,7 +207,7 @@ export default function Calendario() {
                             esInicioReserva ? (
                               <div className="bloque-reserva">
                                 <div className="bloque-titulo">
-                                  <strong>{reserva.practica}</strong>
+                                  <strong>{practicas.find((p) => p.id === reserva.practica)?.nombre || reserva.practica}</strong>
                                 </div>
                                 <div className="bloque-profesor">{reserva.docente}</div>
                                 <div className="bloque-horas">
@@ -249,7 +249,7 @@ export default function Calendario() {
           <div className="modal-detalle-reserva">
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Práctica:</span>
-              <strong>{reservaModal.practica}</strong>
+              <strong>{practicas.find((p) => p.id === reservaModal.practica)?.nombre || reservaModal.practica}</strong>
             </div>
 
             <div className="detalle-campo">

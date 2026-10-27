@@ -14,6 +14,7 @@ import {
 import { useApp } from "../context/AppContext";
 import Alerta from "./Alerta";
 import "./Layout.css";
+import logoUdeA from "../assets/logo-udea-medicina.png";
 
 const MENU_ITEMS = [
   { nombre: "Tablero", ruta: "/", icono: LayoutDashboard },
@@ -72,11 +73,12 @@ export default function Layout({ children }) {
           </div>
 
           {/* Logo institucional UdeA (mínimo 130px de ancho según regla 3.6) */}
-          <div className="logo-udea-contenedor" title="Universidad de Antioquia">
-            <div className="logo-udea-badge">
-              <span className="logo-texto-udea">UNIVERSIDAD DE ANTIOQUIA</span>
-              <span className="logo-texto-facultad">1803 • Facultad de Medicina</span>
-            </div>
+          <div className="logo-udea-contenedor" title="Universidad de Antioquia - Facultad de Medicina">
+            <img
+              src={logoUdeA}
+              alt="Universidad de Antioquia - Facultad de Medicina"
+              className="logo-udea-img"
+            />
           </div>
         </div>
       </header>

@@ -21,7 +21,7 @@ import { formatearFecha } from "../utils/estado";
 import "./Tablero.css";
 
 export default function Tablero() {
-  const { rolActual, reservas, espacios, equipos, actualizarEstadoReserva } = useApp();
+  const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
 
   // Fecha de referencia del mockup (2026-10-27)
   const hoyStr = "2026-10-27";
@@ -44,7 +44,7 @@ export default function Tablero() {
         <div>
           <strong style={{ color: "var(--color-primario)" }}>#{fila.id}</strong>
           <div style={{ fontSize: "0.85rem", color: "var(--texto-suave)" }}>
-            {fila.practica}
+            {practicas.find((p) => p.id === fila.practica)?.nombre || fila.practica}
           </div>
         </div>
       )

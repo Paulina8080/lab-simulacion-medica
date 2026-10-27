@@ -93,31 +93,18 @@
 
 /* Logo institucional según regla 3.6 (mínimo 130px) */
 .logo-udea-contenedor {
-  min-width: 145px;
+  min-width: 135px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
 }
 
-.logo-udea-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  border-left: 2px solid rgba(255, 255, 255, 0.35);
-  padding-left: 0.75rem;
-}
-
-.logo-texto-udea {
-  font-family: var(--fuente-titulos);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: #ffffff;
-}
-
-.logo-texto-facultad {
-  font-size: 0.68rem;
-  color: rgba(255, 255, 255, 0.8);
+.logo-udea-img {
+  height: 42px;
+  width: auto;
+  max-width: 170px;
+  object-fit: contain;
+  display: block;
 }
 
 /* Cuerpo y Sidebar */
@@ -306,3 +293,10 @@
   }
 }
 
+
+@media (max-width: 600px) {
+  .logo-udea-img {
+    height: 34px;
+    max-width: 130px;
+  }
+}

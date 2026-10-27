@@ -1,126 +1,472 @@
+/* ==========================================================================
+   Practicas.css - Estilos de la pantalla de Estandarización de Prácticas
+   Frente Persona C • Identidad Visual UdeA (tokens.css)
+   ========================================================================== */
+
 .practicas-pagina {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
+/* 1. Encabezado */
 .practicas-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
 }
 
-.input-busqueda-practica {
-  padding: 0.55rem 0.9rem;
+.practicas-header h2 {
+  font-family: var(--fuente-titulos);
+  color: var(--color-primario);
+  margin-bottom: 0.25rem;
+}
+
+/* 2. Barra de Filtros */
+.practicas-barra-filtros {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  align-items: flex-end;
+  gap: 1rem;
+  background-color: var(--fondo);
+  padding: 1.25rem;
+  border-radius: var(--radio-lg);
   border: 1px solid var(--borde);
-  border-radius: var(--radio-md);
-  min-width: 260px;
-  outline: none;
+  box-shadow: var(--sombra-sm);
 }
 
-.input-busqueda-practica:focus {
-  border-color: var(--color-primario);
+.filtro-campo-busqueda,
+.filtro-campo-categoria {
+  width: 100%;
 }
 
+.filtro-boton-limpiar {
+  padding-bottom: 0.2rem;
+}
+
+/* 3. Cuadrícula de Prácticas (Responsive: 3 col -> 2 col -> 1 col) */
 .practicas-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
 }
 
+/* Tarjeta individual */
 .tarjeta-practica {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--borde);
+  transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.tarjeta-practica:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sombra-md);
+  border-color: var(--color-primario-hover);
+}
+
+.practica-tarjeta-top {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.practica-tag-categoria {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-primario);
+  background-color: var(--fondo-suave);
+  border: 1px solid var(--borde);
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radio-full);
+}
+
+/* Etiqueta accesible de escenario ruidoso con icono y texto */
+.etiqueta-ruidoso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-naranja);
+  background-color: var(--fondo-suave);
+  border: 1px solid var(--color-naranja);
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radio-full);
+}
+
+.practica-tarjeta-titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  color: var(--texto);
+  margin-bottom: 0.5rem;
+  line-height: 1.35;
 }
 
 .practica-descripcion {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--texto);
-  line-height: 1.45;
-  margin-bottom: 1rem;
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
+/* Cuadrícula de parámetros clave */
 .practica-parametros-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
   background-color: var(--fondo-suave);
-  padding: 0.75rem;
+  padding: 0.85rem;
   border-radius: var(--radio-md);
   border: 1px solid var(--borde);
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .parametro-item {
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 
 .icono-param {
   color: var(--color-primario);
   flex-shrink: 0;
+  margin-top: 0.15rem;
 }
 
 .param-label {
   display: block;
   font-size: 0.72rem;
   color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .parametro-item strong {
+  display: block;
   font-size: 0.85rem;
+  color: var(--texto);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Resumen de dotación */
+.practica-resumen-dotacion {
+  margin-top: auto;
+  margin-bottom: 1.25rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radio-md);
+  background-color: var(--fondo-suave);
+  border-left: 3px solid var(--color-primario);
+}
+
+.dotacion-conteo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
   color: var(--texto);
 }
 
-.practica-seccion-equipos {
-  margin-bottom: 1.25rem;
-}
-
-.seccion-subtitulo {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--texto-suave);
-  text-transform: uppercase;
-  margin-bottom: 0.5rem;
-}
-
-.tags-equipos-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.badge-equipo-item {
-  background-color: rgba(2, 105, 55, 0.08);
-  color: var(--color-primario);
-  border: 1px solid rgba(2, 105, 55, 0.2);
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--radio-sm);
-  font-size: 0.76rem;
-  font-weight: 500;
-}
-
-.badge-paquete-item {
-  background-color: rgba(112, 32, 91, 0.08);
-  color: var(--color-morado);
-  border: 1px solid rgba(112, 32, 91, 0.2);
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--radio-sm);
-  font-size: 0.76rem;
-  font-weight: 500;
-}
-
+/* Pie de acciones de la tarjeta */
 .practica-pie-acciones {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 0.75rem;
   border-top: 1px solid var(--borde);
   padding-top: 1rem;
 }
 
+/* 4. Estado vacío */
+.practicas-vacio {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: center;
+  background-color: var(--fondo);
+  padding: 2.5rem 1.5rem;
+  border-radius: var(--radio-lg);
+  border: 1px solid var(--borde);
+}
+
+.practicas-vacio-accion {
+  display: flex;
+  justify-content: center;
+}
+
+/* 5. Contenido del Modal de Detalle */
+.practica-modal-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.modal-seccion-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.modal-codigo-id {
+  font-size: 0.75rem;
+  font-family: monospace;
+  color: var(--texto-suave);
+  background-color: var(--fondo-suave);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--borde);
+}
+
+.modal-descripcion-texto {
+  font-size: 0.95rem;
+  color: var(--texto);
+  line-height: 1.6;
+}
+
+/* Ficha técnica general */
+.modal-ficha-general {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  background-color: var(--fondo-suave);
+  padding: 1.25rem;
+  border-radius: var(--radio-md);
+  border: 1px solid var(--borde);
+}
+
+.ficha-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ficha-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ficha-valor {
+  font-size: 0.95rem;
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.ficha-subvalor {
+  font-size: 0.78rem;
+}
+
+/* Bloques de sección en el modal */
+.modal-seccion-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.modal-seccion-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  color: var(--color-primario);
+}
+
+/* Lista de estaciones */
+.modal-lista-estaciones {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.6rem;
+  padding: 0;
+  margin: 0;
+}
+
+.estacion-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  background-color: var(--fondo);
+  border: 1px solid var(--borde);
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radio-md);
+  font-size: 0.88rem;
+  color: var(--texto);
+}
+
+.estacion-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radio-full);
+  background-color: var(--color-primario);
+  color: var(--fondo);
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Calculadora interactiva */
+.modal-calculadora-control {
+  max-width: 320px;
+}
+
+.modal-tabla-recursos-wrapper {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  overflow: hidden;
+  background-color: var(--fondo);
+}
+
+.recurso-tabla-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.recurso-tipo-slug {
+  font-size: 0.72rem;
+  font-family: monospace;
+  color: var(--texto-suave);
+}
+
+.badge-categoria-recurso {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radio-sm);
+  text-transform: capitalize;
+}
+
+.badge-cat-equipo {
+  background-color: var(--fondo-suave);
+  color: var(--color-primario);
+  border: 1px solid var(--color-primario);
+}
+
+.badge-cat-instrumental {
+  background-color: var(--fondo-suave);
+  color: var(--color-morado);
+  border: 1px solid var(--color-morado);
+}
+
+.badge-cat-insumo {
+  background-color: var(--fondo-suave);
+  color: var(--color-azul);
+  border: 1px solid var(--color-azul);
+}
+
+.recurso-cantidad-resaltada {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 0.4rem;
+  background-color: var(--color-primario);
+  color: var(--fondo);
+  border-radius: var(--radio-sm);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.texto-criterio {
+  font-size: 0.8rem;
+}
+
+/* Lista de supuestos y trazabilidad */
+.modal-lista-supuestos {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.modal-fuente-trazabilidad {
+  margin-top: 0.65rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--borde);
+  font-size: 0.82rem;
+  color: var(--texto);
+}
+
+.modal-acciones-practica {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+/* ==========================================================================
+   Media Queries Responsive
+   ========================================================================== */
+
+/* Tablets (1024px o menos): 2 columnas */
+@media (max-width: 1024px) {
+  .practicas-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .practicas-barra-filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filtro-boton-limpiar {
+    grid-column: span 2;
+    justify-self: flex-start;
+  }
+}
+
+/* Móviles (640px o menos): 1 columna */
+@media (max-width: 640px) {
+  .practicas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practicas-barra-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .filtro-boton-limpiar {
+    grid-column: span 1;
+  }
+
+  .practica-parametros-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-lista-estaciones {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-acciones-practica {
+    flex-direction: column-reverse;
+  }
+
+  .modal-acciones-practica button,
+  .modal-acciones-practica a {
+    width: 100%;
+  }
+}

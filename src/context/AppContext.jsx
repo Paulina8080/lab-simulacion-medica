@@ -25,7 +25,11 @@ export function AppProvider({ children }) {
     const guardadas = localStorage.getItem(STORAGE_KEYS.RESERVAS);
     if (guardadas) {
       try {
-        return JSON.parse(guardadas);
+        const parsed = JSON.parse(guardadas);
+        if (parsed.length > 0 && parsed[0].espacio === "esp-quirofano") {
+          return reservasIniciales;
+        }
+        return parsed;
       } catch (e) {
         console.error("Error al cargar reservas de localStorage", e);
       }
