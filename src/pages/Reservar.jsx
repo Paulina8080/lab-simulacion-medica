@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useMemo, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Calendar,
   Clock,
@@ -38,12 +38,15 @@ import {
   hoyISO,
   sumarDias
 } from "../utils/reglasReserva";
+import { horaAMinutos, minutosAHora } from "../utils/estado";
+import { calcularRecursos } from "../data/practicas";
 import "./Reservar.css";
  
 export const NOMBRE_USUARIO_DEMO = "Dra. Carmen Salazar";
  
 export default function Reservar() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const {
     espacios,
     practicas,
@@ -71,11 +74,11 @@ export default function Reservar() {
   const [motivoCancelacion, setMotivoCancelacion] = useState("");
  
   const [formulario, setFormulario] = useState({
-    practicaId: "pr-002",
-    espacio: "esp-maternidad",
+    practicaId: "pr-001",
+    espacio: "esp-aph",
     fecha: sumarDias(hoyISO(), 7),
     horaInicio: "08:00",
-    horaFin: "09:30",
+    horaFin: "13:30",
     docente: NOMBRE_USUARIO_DEMO,
     correo: "carmen.salazar@udea.edu.co",
     aNombreDe: NOMBRE_USUARIO_DEMO,
@@ -84,7 +87,7 @@ export default function Reservar() {
     semestre: 5,
     tipo: "ocasional",
     fechaHasta: "",
-    estudiantes: 8,
+    estudiantes: 14,
     estaciones: 1,
     apoyoTecnico: "Montaje y desmontaje",
     observaciones: "",
@@ -95,6 +98,35 @@ export default function Reservar() {
     destino: ""
   });
  
+  // Sincronizar automáticamente si llega o cambia el parámetro ?practica= en la URL
+  useEffect(() => {
+    const paramPractica = searchParams.get("practica");
+    if (paramPractica && practicas.some((p) => p.id === paramPractica)) {
+      const pObj = practicas.find((p) => p.id === paramPractica);
+      setFormulario((prev) => {
+        if (prev.practicaId === paramPractica && prev.espacio === pObj?.espacio) return prev;
+        const pEquipos = pObj?.equipos || [];
+        const adicionalesLimpios = prev.equiposAdicionales.filter(
+          (ad) => !pEquipos.includes(ad.id)
+        );
+        const iniMin = horaAMinutos(prev.horaInicio || "08:00");
+        const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 330)));
+
+        return {
+          ...prev,
+          practicaId: pObj.id,
+          espacio: pObj.espacio || prev.espacio,
+          horaFin: finCalculada,
+          estudiantes: pObj.grupoReferencia || pObj.maxEstudiantes || prev.estudiantes,
+          equiposAdicionales: adicionalesLimpios,
+          equiposSalida: []
+        };
+      });
+      setPestanaActiva("nueva");
+      setPaso(1);
+    }
+  }, [searchParams, practicas]);
+
   // Campos temporales para agregar equipo adicional
   const [equipoAdicionalId, setEquipoAdicionalId] = useState("");
   const [equipoAdicionalMotivo, setEquipoAdicionalMotivo] = useState("");
@@ -161,16 +193,19 @@ export default function Reservar() {
         (ad) => !pEquipos.includes(ad.id)
       );
       const nuevosEstudiantes = pObj
-        ? Math.min(Number(prev.estudiantes) || 1, pObj.maxEstudiantes || 12)
+        ? (pObj.grupoReferencia || Math.min(Number(prev.estudiantes) || 1, pObj.maxEstudiantes || 14))
         : prev.estudiantes;
- 
+      const iniMin = horaAMinutos(prev.horaInicio || "08:00");
+      const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 330)));
+
       return {
         ...prev,
         practicaId: pId,
         espacio: pObj?.espacio || prev.espacio,
+        horaFin: finCalculada,
         estudiantes: nuevosEstudiantes,
         equiposAdicionales: adicionalesLimpios,
-        equiposSalida: [] // Se reinicia para que el usuario seleccione sobre los nuevos equipos
+        equiposSalida: []
       };
     });
   };
@@ -280,11 +315,11 @@ export default function Reservar() {
   // Reiniciar formulario a valores por defecto
   const reiniciarFormulario = () => {
     setFormulario({
-      practicaId: "pr-002",
-      espacio: "esp-maternidad",
+      practicaId: "pr-001",
+      espacio: "esp-aph",
       fecha: sumarDias(hoyISO(), 7),
       horaInicio: "08:00",
-      horaFin: "09:30",
+      horaFin: "13:30",
       docente: NOMBRE_USUARIO_DEMO,
       correo: "carmen.salazar@udea.edu.co",
       aNombreDe: NOMBRE_USUARIO_DEMO,
@@ -293,7 +328,7 @@ export default function Reservar() {
       semestre: 5,
       tipo: "ocasional",
       fechaHasta: "",
-      estudiantes: 8,
+      estudiantes: 14,
       estaciones: 1,
       apoyoTecnico: "Montaje y desmontaje",
       observaciones: "",
@@ -1313,6 +1348,22 @@ function PasoResumen({
               </div>
             ))}
           </div>
+
+          {practicaSeleccionada?.recursos?.length > 0 && (
+            <div style={{ marginTop: "1rem", paddingTop: "0.75rem", borderTop: "1px dashed var(--borde)" }}>
+              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--color-primario)", display: "block", marginBottom: "0.5rem" }}>
+                Dotación estandarizada calculada ({formulario.estudiantes} estudiantes):
+              </span>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem", fontSize: "0.8rem" }}>
+                {calcularRecursos(practicaSeleccionada, formulario.estudiantes).map((rec, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", background: "var(--fondo-suave)", padding: "0.3rem 0.5rem", borderRadius: "var(--radio-sm)" }}>
+                    <span>{rec.nombre}</span>
+                    <strong style={{ color: "var(--color-primario)" }}>{rec.cantidad}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </Tarjeta>
  
         {/* Tarjeta: Salida de bienes y observaciones */}

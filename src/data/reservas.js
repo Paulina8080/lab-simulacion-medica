@@ -11,16 +11,19 @@
  *   salidaDeBienes: boolean,
  *   observaciones?: string
  * }
+ *
+ * Las prácticas (pr-001 a pr-005) son las 5 estandarizadas de practicas.js.
+ * Duraciones: pr-001/003/004/005 = 330 min, pr-002 = 285 min.
  */
 
 export const reservasIniciales = [
   {
     id: "res-001",
-    espacio: "esp-quirofano",
+    espacio: "esp-aph",
     practica: "pr-001",
     fecha: "2026-10-27",
-    horaInicio: "08:00",
-    horaFin: "10:00",
+    horaInicio: "06:30",
+    horaFin: "12:00",
     docente: "Dra. Carmen Salazar",
     aNombreDe: "Dra. Carmen Salazar",
     estudiantes: 10,
@@ -28,15 +31,15 @@ export const reservasIniciales = [
     tipo: "ocasional",
     estado: "confirmada",
     salidaDeBienes: false,
-    observaciones: "Requiere apoyo técnico para calibrar torre de laparoscopia."
+    observaciones: "Rotación de RCP básica y triage."
   },
   {
     id: "res-002",
     espacio: "esp-maternidad",
-    practica: "pr-002",
+    practica: "pr-003",
     fecha: "2026-10-27",
-    horaInicio: "10:30",
-    horaFin: "12:00",
+    horaInicio: "13:30",
+    horaFin: "19:00",
     docente: "Dr. Jorge Restrepo",
     aNombreDe: "Dr. Jorge Restrepo",
     estudiantes: 8,
@@ -48,11 +51,11 @@ export const reservasIniciales = [
   },
   {
     id: "res-003",
-    espacio: "esp-uci",
-    practica: "pr-003",
-    fecha: "2026-10-27",
-    horaInicio: "14:00",
-    horaFin: "16:00",
+    espacio: "esp-aph",
+    practica: "pr-002",
+    fecha: "2026-10-28",
+    horaInicio: "06:30",
+    horaFin: "11:15",
     docente: "Dra. Lina Botero",
     aNombreDe: "Dra. Lina Botero",
     estudiantes: 8,
@@ -65,13 +68,13 @@ export const reservasIniciales = [
   {
     id: "res-004",
     espacio: "esp-aph",
-    practica: "pr-004",
+    practica: "pr-005",
     fecha: "2026-10-28",
-    horaInicio: "09:00",
-    horaFin: "11:00",
+    horaInicio: "12:00",
+    horaFin: "17:30",
     docente: "Paramédico Andrés Gómez",
     aNombreDe: "Paramédico Andrés Gómez",
-    estudiantes: 14,
+    estudiantes: 12,
     programa: "Tecnología en APH",
     tipo: "semestre",
     estado: "pendiente",
@@ -80,21 +83,20 @@ export const reservasIniciales = [
   },
   {
     id: "res-005",
-    espacio: "esp-consulta",
-    practica: "pr-005",
-    fecha: "2026-10-28",
-    horaInicio: "15:00",
-    horaFin: "16:30",
+    espacio: "esp-aph",
+    practica: "pr-004",
+    fecha: "2026-10-29",
+    horaInicio: "06:30",
+    horaFin: "12:00",
     docente: "Dr. Mateo Henao",
     aNombreDe: "Dr. Mateo Henao",
-    estudiantes: 6,
+    estudiantes: 8,
     programa: "Medicina",
     tipo: "ocasional",
     estado: "confirmada",
     salidaDeBienes: false,
-    observaciones: "Práctica de sutura en almohadillas sintéticas."
+    observaciones: "Reanimación neonatal con simuladores NeoSim."
   }
 ];
 
 export default reservasIniciales;
-
