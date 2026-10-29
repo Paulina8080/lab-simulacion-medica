@@ -20,6 +20,7 @@ import {
   minutosAHora,
   validarReserva as validarBasico
 } from "./estado";
+import { calcularRecursos } from "../data/practicas";
  
 /** Estados que bloquean espacio y equipos. */
 export const ESTADOS_ACTIVOS = ["pendiente", "confirmada", "usada"];
@@ -111,6 +112,13 @@ const solapa = (ini1, fin1, ini2, fin2) => ini1 < fin2 && ini2 < fin1;
  
 /* ---------- validación principal ---------- */
  
+/** Unidades de un equipo que necesita una práctica según el número de estudiantes. */
+export function unidadesNecesarias(practica, estudiantes, eq) {
+  if (!eq?.tipo || !practica?.recursos?.length) return 1;
+  const rec = calcularRecursos(practica, estudiantes).find((r) => r.tipo === eq.tipo);
+  return rec ? rec.cantidad : 1;
+}
+
 /**
  * @param {object} datos  { id?, practicaId, espacio, fecha, horaInicio, horaFin, estudiantes,
  *                          tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
@@ -224,8 +232,10 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
   });
  
   /* 8. Cruces por fecha (espacio, montaje, ruido y equipos ocupados) */
+  const usoMaximo = new Map(); // id -> { usadas, huellas }
   if (fin > ini && datos.espacio) {
     fechas.forEach((f) => {
+      const usoDia = new Map();
       const otras = reservas.filter(
         (r) =>
           r.id !== datos.id &&
@@ -275,24 +285,54 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
           }
         }
  
-        /* equipos ocupados */
+        /* unidades de equipo ocupadas por reservas que se cruzan */
         if (solapa(ini, fin, rIni, rFin)) {
           const usados = equiposDeReserva(r, practicas);
+          const rPractica = buscarPractica(practicas, r.practica);
           idsNecesarios.forEach((id) => {
             if (!usados.includes(id)) return;
             const eq = equipos.find((e) => e.id === id);
-            if (!eq || eq.estado === "fuera_de_servicio") return;
-            estadoEquipo.set(id, { estado: "ocupado", detalle: `Reservado de ${huella}` });
-            err(
-              "practicaId",
-              `${prefijo(f)}${eq.nombre} (${eq.serial}) ya está reservado de ${huella}.`
-            );
+            const prev = usoDia.get(id) || { usadas: 0, huellas: [] };
+            usoDia.set(id, {
+              usadas: prev.usadas + unidadesNecesarias(rPractica, r.estudiantes, eq),
+              huellas: [...prev.huellas, huella]
+            });
           });
         }
+      });
+      usoDia.forEach((uso, id) => {
+        if (uso.usadas > (usoMaximo.get(id)?.usadas || 0)) usoMaximo.set(id, { ...uso, fecha: f });
       });
     });
   }
  
+  /* 8b. ¿Alcanzan las unidades para el número de estudiantes? */
+  const cantidades = new Map();
+  idsNecesarios.forEach((id) => {
+    const eq = equipos.find((e) => e.id === id);
+    if (!eq) return;
+    const totales = eq.estado === "fuera_de_servicio" ? 0 : eq.cantidadTotal || 1;
+    const uso = usoMaximo.get(id);
+    const libres = Math.max(0, totales - (uso?.usadas || 0));
+    const necesarias = idsAdicionales.includes(id) && !(practica?.equipos || []).includes(id)
+      ? 1
+      : unidadesNecesarias(practica, datos.estudiantes, eq);
+    cantidades.set(id, { necesarias, libres, totales: eq.cantidadTotal || 1, suficiente: necesarias <= libres });
+    if (eq.estado === "fuera_de_servicio") return;
+    if (necesarias > libres) {
+      estadoEquipo.set(id, {
+        estado: "ocupado",
+        detalle: uso ? `Ocupadas ${uso.usadas} de ${totales} en esa franja` : `El laboratorio tiene ${totales}`
+      });
+      err(
+        "estudiantes",
+        `${eq.nombre}: se necesitan ${necesarias} para ${datos.estudiantes} estudiantes y solo hay ${libres} disponible(s)${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
+      );
+    } else if (uso) {
+      estadoEquipo.set(id, { estado: "disponible", detalle: `Alcanza: ${libres} libres en esa franja` });
+    }
+  });
+
   /* 9. Equipos adicionales y salida de bienes */
   if (idsAdicionales.length > 0) {
     advertencias.push(
@@ -328,7 +368,8 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
         serial: eq.serial,
         adicional: idsAdicionales.includes(id) && !(practica?.equipos || []).includes(id),
         estado: st.estado,
-        detalle: st.detalle
+        detalle: st.detalle,
+        ...(cantidades.get(id) || {})
       };
     })
     .filter(Boolean);
@@ -391,5 +432,5 @@ export function mensajeConfirmacionAsistencia(reserva, practicas = [], hoy = hoy
   const dias = diasEntre(hoy, reserva.fecha);
   const cuando =
     dias <= 2 ? "se envía de inmediato" : `se enviará el ${sumarDias(reserva.fecha, -2)}`;
-  return `Simulado: ${cuando} el mensaje «Confirma tu asistencia a ${nombre} el ${reserva.fecha} a las ${reserva.horaInicio}». Si no confirma, el técnico recibe una alerta. El correo real se integra con Sistemas en una segunda etapa.`;
+  return `Recordatorio: ${cuando} el mensaje «Confirma tu asistencia a ${nombre} el ${reserva.fecha} a las ${reserva.horaInicio}». Si no confirma, el técnico recibe una alerta.`;
 }

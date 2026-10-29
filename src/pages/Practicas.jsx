@@ -495,26 +495,6 @@ export default function Practicas() {
               </div>
             </div>
 
-            {/* Datos por confirmar con el laboratorio (supuestos) */}
-            {practicaModal.supuestos?.length > 0 && (
-              <div className="modal-seccion-bloque">
-                <Alerta tipo="info" titulo="Datos por confirmar con el laboratorio (Mockup)">
-                  <p style={{ marginBottom: "0.5rem" }}>
-                    Los siguientes parámetros fueron inferidos a partir de los documentos del curso y deberán validarse en la etapa de puesta en marcha:
-                  </p>
-                  <ul className="modal-lista-supuestos">
-                    {practicaModal.supuestos.map((supuesto, idx) => (
-                      <li key={idx}>{supuesto}</li>
-                    ))}
-                  </ul>
-                  {practicaModal.fuente && (
-                    <div className="modal-fuente-trazabilidad">
-                      <strong>Documento fuente:</strong> {practicaModal.fuente}
-                    </div>
-                  )}
-                </Alerta>
-              </div>
-            )}
           </div>
         </Modal>
       )}

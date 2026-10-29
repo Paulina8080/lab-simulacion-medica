@@ -40,9 +40,22 @@ import {
 } from "../utils/reglasReserva";
 import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
+import { formatoFechaHora } from "../utils/fechas";
 import "./Reservar.css";
  
 export const NOMBRE_USUARIO_DEMO = "Dra. Carmen Salazar";
+
+// Datos del solicitante tomados de la cuenta en sesión
+const PROGRAMAS_ACADEMICOS = ["Medicina", "Enfermería", "Instrumentación Quirúrgica", "Tecnología en APH", "Posgrados Médico-Quirúrgicos"];
+function datosDeCuenta(u) {
+  return {
+    docente: u?.nombre || "",
+    correo: u?.correo || "",
+    aNombreDe: u?.nombre || "",
+    afiliacion: u?.afiliacion || "Facultad de Medicina",
+    programa: PROGRAMAS_ACADEMICOS.includes(u?.programa) ? u.programa : "Medicina"
+  };
+}
  
 export default function Reservar() {
   const navigate = useNavigate();
@@ -54,7 +67,8 @@ export default function Reservar() {
     reservas,
     agregarReserva,
     actualizarEstadoReserva,
-    rolActual
+    rolActual,
+    usuarioActual
   } = useApp();
  
   // Selector de pestañas principales: 'nueva' | 'mis-reservas'
@@ -79,11 +93,7 @@ export default function Reservar() {
     fecha: sumarDias(hoyISO(), 7),
     horaInicio: "08:00",
     horaFin: "13:30",
-    docente: NOMBRE_USUARIO_DEMO,
-    correo: "carmen.salazar@udea.edu.co",
-    aNombreDe: NOMBRE_USUARIO_DEMO,
-    afiliacion: "Facultad de Medicina",
-    programa: "Medicina",
+    ...datosDeCuenta(usuarioActual),
     semestre: 5,
     tipo: "ocasional",
     fechaHasta: "",
@@ -303,7 +313,7 @@ export default function Reservar() {
       fechaHasta: formulario.fechaHasta,
       fechasSemestre:
         formulario.tipo === "semestre" ? resultadoValidacion.fechas : undefined,
-      creadaPor: reservaEnEdicion?.creadaPor || NOMBRE_USUARIO_DEMO
+      historial: reservaEnEdicion?.historial
     };
  
     const nueva = agregarReserva(payload);
@@ -320,11 +330,7 @@ export default function Reservar() {
       fecha: sumarDias(hoyISO(), 7),
       horaInicio: "08:00",
       horaFin: "13:30",
-      docente: NOMBRE_USUARIO_DEMO,
-      correo: "carmen.salazar@udea.edu.co",
-      aNombreDe: NOMBRE_USUARIO_DEMO,
-      afiliacion: "Facultad de Medicina",
-      programa: "Medicina",
+      ...datosDeCuenta(usuarioActual),
       semestre: 5,
       tipo: "ocasional",
       fechaHasta: "",
@@ -366,8 +372,8 @@ export default function Reservar() {
       fecha: reserva.fecha,
       horaInicio: reserva.horaInicio,
       horaFin: reserva.horaFin,
-      docente: reserva.docente || NOMBRE_USUARIO_DEMO,
-      correo: reserva.correo || "carmen.salazar@udea.edu.co",
+      docente: reserva.docente || usuarioActual?.nombre,
+      correo: reserva.correo || usuarioActual?.correo,
       aNombreDe: reserva.aNombreDe || reserva.docente,
       afiliacion: reserva.afiliacion || "Facultad de Medicina",
       programa: reserva.programa || "Medicina",
@@ -392,7 +398,7 @@ export default function Reservar() {
   // Cancelar reserva desde Mis Reservas
   const ejecutarCancelacion = () => {
     if (!reservaACancelar || !motivoCancelacion.trim()) return;
-    actualizarEstadoReserva(reservaACancelar.id, "cancelada");
+    actualizarEstadoReserva(reservaACancelar.id, "cancelada", motivoCancelacion.trim());
     setReservaACancelar(null);
     setMotivoCancelacion("");
   };
@@ -402,11 +408,11 @@ export default function Reservar() {
     if (rolActual === "Docente" || rolActual === "Monitor") {
       return reservas.filter(
         (r) =>
-          r.docente === NOMBRE_USUARIO_DEMO || r.creadaPor === NOMBRE_USUARIO_DEMO
+          r.docente === usuarioActual?.nombre || r.creadaPor === usuarioActual?.nombre
       );
     }
     return reservas;
-  }, [reservas, rolActual]);
+  }, [reservas, rolActual, usuarioActual]);
  
   return (
     <div className="reservar-pagina">
@@ -651,6 +657,8 @@ function PasoFormulario({
 }) {
   const { porCampo, errores, advertencias, esValido, alternativas } =
     resultadoValidacion;
+  const { rolActual } = useApp();
+  const datosBloqueados = rolActual === "Docente";
  
   // Equipos disponibles para solicitar como adicional:
   // Excluye: los que están fuera_de_servicio, los de la práctica actual y los ya agregados
@@ -699,6 +707,7 @@ function PasoFormulario({
         <Tarjeta
           titulo="1. Quién reserva"
           subtitulo="Información académica y de contacto del docente o responsable"
+          accion={<span className="reservar-tag-cuenta">Datos de tu cuenta</span>}
         >
           <div className="reservar-fila-doble">
             <CampoFormulario
@@ -709,6 +718,8 @@ function PasoFormulario({
               error={porCampo.docente}
               requerido
               placeholder="Nombre completo del docente"
+              deshabilitado={datosBloqueados}
+              ayuda={datosBloqueados ? "Tomado de tu cuenta" : "Puedes registrar la reserva para otro docente"}
             />
             <CampoFormulario
               label="Correo institucional"
@@ -718,6 +729,7 @@ function PasoFormulario({
               onChange={manejarCambio}
               placeholder="usuario@udea.edu.co"
               requerido
+              deshabilitado={datosBloqueados}
             />
           </div>
  
@@ -1044,6 +1056,7 @@ function PasoFormulario({
                   <div className="reservar-equipo-info">
                     <span className="reservar-equipo-nombre">{eq.nombre}</span>
                     <span className="reservar-equipo-serial">Serial: {eq.serial}</span>
+                    {eq.necesarias !== undefined && !eq.adicional && <IndicadorUnidades eq={eq} />}
                     {eq.adicional && (
                       <span className="reservar-equipo-motivo">
                         Motivo: {formulario.equiposAdicionales.find((a) => a.id === eq.id)?.motivo}
@@ -1069,7 +1082,7 @@ function PasoFormulario({
                         </button>
                       </>
                     ) : (
-                      <EtiquetaEstado estado={eq.estado} />
+                      <EtiquetaEstado estado={eq.estado} textoPersonalizado={eq.estado === "ocupado" ? "No alcanza" : undefined} />
                     )}
                   </div>
                 </div>
@@ -1332,6 +1345,7 @@ function PasoResumen({
                   <span className="reservar-equipo-serial" style={{ display: "block" }}>
                     Serial: {eq.serial}
                   </span>
+                  {eq.necesarias !== undefined && !eq.adicional && <IndicadorUnidades eq={eq} />}
                   {eq.adicional && (
                     <span className="reservar-equipo-motivo" style={{ display: "block" }}>
                       Motivo: {formulario.equiposAdicionales.find((a) => a.id === eq.id)?.motivo}
@@ -1476,6 +1490,9 @@ function PasoExito({
           <div>
             <strong>Docente:</strong> {reserva.docente}
           </div>
+          <div>
+            <strong>Registrada por:</strong> {reserva.creadaPor} • {formatoFechaHora(reserva.fechaSolicitud)}
+          </div>
         </div>
  
         {/* Equipos reservados */}
@@ -1536,6 +1553,7 @@ function MisReservas({
   onSolicitarCancelar
 }) {
   const hoy = hoyISO();
+  const { usuarioActual } = useApp();
  
   const columnas = [
     {
@@ -1562,6 +1580,18 @@ function MisReservas({
     {
       header: "Espacio",
       render: (r) => espacios.find((e) => e.id === r.espacio)?.nombre ?? r.espacio
+    },
+    {
+      header: "Registro",
+      render: (r) => (
+        <div className="reservar-registro">
+          <span>Solicitada {formatoFechaHora(r.fechaSolicitud)}</span>
+          <span className="texto-suave">por {r.creadaPor || r.docente}</span>
+          {r.fechaAprobacion && (
+            <span className="reservar-registro-aprobada">Aprobada {formatoFechaHora(r.fechaAprobacion)}</span>
+          )}
+        </div>
+      )
     },
     {
       header: "Estado",
@@ -1622,7 +1652,7 @@ function MisReservas({
           <span>Viendo reservas de: </span>
           <span className="reservar-usuario-tag">
             {rolActual === "Docente" || rolActual === "Monitor"
-              ? NOMBRE_USUARIO_DEMO
+              ? usuarioActual?.nombre
               : `Todas las reservas (${rolActual})`}
           </span>
         </div>
@@ -1777,5 +1807,13 @@ function DocumentoImprimible({
         </div>
       </div>
     </div>
+  );
+}
+function IndicadorUnidades({ eq }) {
+  const clase = eq.suficiente ? "ok" : "falta";
+  return (
+    <span className={`reservar-unidades ${clase}`}>
+      Necesitas {eq.necesarias} · {eq.libres} libre{eq.libres === 1 ? "" : "s"} de {eq.totales}
+    </span>
   );
 }

@@ -355,3 +355,31 @@
   .form-salida, .detalle-datos { grid-template-columns: 1fr; }
   .resumen-boton { margin-left: 0; width: 100%; }
 }
+
+/* Alta de equipos */
+.alta-equipos { display: flex; gap: 0.5rem; margin-left: auto; }
+.equipos-header .pestanas-control { order: 3; }
+.formato-tabla-wrap { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--borde); border-radius: var(--radio-md); }
+.formato-tabla { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.formato-tabla th { text-align: left; background: var(--fondo-suave); padding: 0.5rem 0.75rem; font-weight: 600; }
+.formato-tabla td { padding: 0.45rem 0.75rem; border-top: 1px solid var(--borde); }
+.formato-tabla code { color: var(--color-petroleo); }
+.zona-archivo {
+  width: 100%;
+  margin: 1rem 0;
+  padding: 1.5rem;
+  border: 2px dashed var(--borde);
+  border-radius: var(--radio-lg);
+  background: var(--fondo-suave);
+  color: var(--texto-suave);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.zona-archivo:hover { border-color: var(--color-primario-hover); color: var(--color-primario); }
+.zona-archivo.con-archivo { border-color: var(--color-verde-vivo); color: var(--color-primario); background: rgba(67, 182, 73, 0.08); }
+div.texto-mini { display: flex; }

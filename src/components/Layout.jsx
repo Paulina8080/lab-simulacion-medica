@@ -1,15 +1,17 @@
 import React, { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Calendar,
   PlusCircle,
   BookOpen,
   Stethoscope,
-  UserCheck,
   Menu,
   X,
-  RotateCcw
+  RotateCcw,
+  UserCircle,
+  UsersRound,
+  LogOut
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Alerta from "./Alerta";
@@ -24,10 +26,24 @@ const MENU_ITEMS = [
   { nombre: "Equipos", ruta: "/equipos", icono: Stethoscope }
 ];
 
-const ROLES = ["Docente", "Monitor", "Técnico", "Coordinación"];
+const MENU_CUENTA = [
+  { nombre: "Mi cuenta", ruta: "/mi-cuenta", icono: UserCircle },
+  { nombre: "Usuarios", ruta: "/usuarios", icono: UsersRound, soloCoordinacion: true }
+];
+
+const iniciales = (nombre = "") =>
+  nombre.replace(/^(Dra?\.|Tec\.|Paramédico|Enf\.)\s*/i, "").split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
 export default function Layout({ children }) {
-  const { rolActual, setRolActual, notificacion, reiniciarDatos } = useApp();
+  const { usuarioActual, rolActual, cerrarSesion, notificacion, reiniciarDatos } = useApp();
+  const navigate = useNavigate();
+
+  const salir = () => {
+    cerrarSesion();
+    navigate("/login", { replace: true });
+  };
+
+  const menuCuenta = MENU_CUENTA.filter((item) => !item.soloCoordinacion || rolActual === "Coordinación");
   const [sidebarAbierto, setSidebarAbierto] = useState(false);
 
   const toggleSidebar = () => setSidebarAbierto(!sidebarAbierto);
@@ -53,26 +69,18 @@ export default function Layout({ children }) {
         </div>
 
         <div className="cabecera-derecha">
-          {/* Selector de rol simulado */}
-          <div className="selector-rol-contenedor">
-            <UserCheck size={16} className="icono-rol" />
-            <label htmlFor="selector-rol" className="sr-only">Rol de usuario</label>
-            <select
-              id="selector-rol"
-              value={rolActual}
-              onChange={(e) => setRolActual(e.target.value)}
-              className="selector-rol"
-              title="Cambiar rol simulado para ver vistas específicas"
-            >
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  Rol: {r}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Link to="/mi-cuenta" className="usuario-cabecera" title="Ver mi cuenta">
+            <span className="usuario-avatar">{iniciales(usuarioActual?.nombre)}</span>
+            <span className="usuario-textos">
+              <strong>{usuarioActual?.nombre}</strong>
+              <span>{rolActual}</span>
+            </span>
+          </Link>
+          <button type="button" className="btn-cerrar-sesion" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
+            <LogOut size={18} />
+          </button>
 
-          {/* Logo institucional UdeA (mínimo 130px de ancho según regla 3.6) */}
+          
           <div className="logo-udea-contenedor" title="Universidad de Antioquia - Facultad de Medicina">
             <img
               src={logoUdeA}
@@ -107,19 +115,37 @@ export default function Layout({ children }) {
             })}
           </nav>
 
+          <div className="sidebar-seccion-titulo">Cuenta</div>
+          <nav className="sidebar-nav">
+            {menuCuenta.map((item) => {
+              const Icono = item.icono;
+              return (
+                <NavLink
+                  key={item.ruta}
+                  to={item.ruta}
+                  className={({ isActive }) => `sidebar-enlace ${isActive ? "activo" : ""}`}
+                  onClick={cerrarSidebar}
+                >
+                  <Icono size={18} className="sidebar-icono" />
+                  <span>{item.nombre}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
+
           <div className="sidebar-footer">
             <div className="sidebar-info-rol">
-              <span className="info-rol-label">Vista activa:</span>
+              <span className="info-rol-label">Perfil:</span>
               <strong className="info-rol-nombre">{rolActual}</strong>
             </div>
             <button
               type="button"
               className="btn-reiniciar-datos"
               onClick={reiniciarDatos}
-              title="Restablece las reservas y datos de prueba a su estado original"
+              title="Restablece reservas, equipos y usuarios a su estado inicial"
             >
               <RotateCcw size={14} />
-              <span>Restablecer mockup</span>
+              <span>Restablecer datos de demostración</span>
             </button>
           </div>
         </aside>
