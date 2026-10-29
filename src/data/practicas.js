@@ -305,8 +305,9 @@ export function calcularRecursos(practica, estudiantes) {
   const n = Number(estudiantes) || 0;
   return practica.recursos.map((r) => ({
     ...r,
+    // Escala con el número de estudiantes; la disponibilidad se valida en reglasReserva
     cantidad: r.estudiantesPorUnidad
-      ? Math.min(r.cantidadBase, Math.max(1, Math.ceil(n / r.estudiantesPorUnidad)))
+      ? Math.max(1, Math.ceil(n / r.estudiantesPorUnidad))
       : r.cantidadBase,
   }));
 }

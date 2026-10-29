@@ -19,6 +19,7 @@ import Tabla from "../components/Tabla";
 import Alerta from "../components/Alerta";
 import { formatearFecha } from "../utils/estado";
 import "./Tablero.css";
+import { formatoFechaHora } from "../utils/fechas";
 
 export default function Tablero() {
   const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
@@ -72,6 +73,15 @@ export default function Tablero() {
           <span style={{ fontSize: "0.78rem", color: "var(--texto-suave)" }}>
             {fila.programa} ({fila.estudiantes} est.)
           </span>
+          <div style={{ fontSize: "0.74rem", color: "var(--texto-suave)" }}>
+            Solicitada {formatoFechaHora(fila.fechaSolicitud)}
+            {fila.creadaPor && fila.creadaPor !== fila.docente ? ` por ${fila.creadaPor}` : ""}
+          </div>
+          {fila.fechaAprobacion && (
+            <div style={{ fontSize: "0.74rem", color: "var(--color-primario)" }}>
+              Aprobada {formatoFechaHora(fila.fechaAprobacion)} por {fila.aprobadaPor}
+            </div>
+          )}
         </div>
       )
     },
