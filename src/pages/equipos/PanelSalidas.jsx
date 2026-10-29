@@ -39,7 +39,7 @@ function EstadoSalida({ salida, hoy }) {
 }
 
 export default function PanelSalidas({ salidas, setSalidas, inventario }) {
-  const { rolActual, mostrarNotificacion } = useApp();
+  const { rolActual, usuarioActual, mostrarNotificacion } = useApp();
   const hoy = hoyISO();
 
   const [filtro, setFiltro] = useState("todas");
@@ -69,7 +69,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
   };
 
   const abrirFormulario = () => {
-    setForm({ ...FORM_VACIO, solicitante: rolActual === "Docente" ? "Docente Ejemplo" : "" });
+    setForm({ ...FORM_VACIO, solicitante: usuarioActual?.nombre || "" });
     setErrores({});
     setFormAbierto(true);
   };

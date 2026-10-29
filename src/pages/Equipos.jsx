@@ -5,10 +5,12 @@ import { salidasIniciales } from "../data/salidas";
 import PanelEquipos from "./equipos/PanelEquipos";
 import PanelPaquetes from "./equipos/PanelPaquetes";
 import PanelSalidas from "./equipos/PanelSalidas";
+import AltaEquipos from "./equipos/AltaEquipos";
+import { puedeGestionar } from "./equipos/utilidades";
 import "./Equipos.css";
 
 export default function Equipos() {
-  const { equipos, paquetes } = useApp();
+  const { equipos, paquetes, rolActual } = useApp();
 
   const [pestana, setPestana] = useState("equipos");
   const [filtroEstado, setFiltroEstado] = useState("todos");
@@ -50,6 +52,8 @@ export default function Equipos() {
           <h2>Equipos e Inventario</h2>
           <p className="texto-suave">Simuladores, instrumental del quirófano y préstamos fuera de la facultad</p>
         </div>
+
+        {puedeGestionar(rolActual) && <AltaEquipos />}
 
         <div className="pestanas-control" role="tablist">
           {pestanas.map(({ id, texto, icono: Icono, conteo }) => (
