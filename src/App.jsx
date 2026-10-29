@@ -10,6 +10,7 @@ import Practicas from "./pages/Practicas";
 import Equipos from "./pages/Equipos";
 import Login from "./pages/Login";
 import AccesoDirecto from "./pages/AccesoDirecto";
+import PantallaCalendario from "./pages/PantallaCalendario";
 import MiCuenta from "./pages/MiCuenta";
 import Usuarios from "./pages/Usuarios";
 
@@ -24,6 +25,14 @@ function RutasPrivadas() {
   );
 }
 
+// Docente y Monitor solo ven Calendario, Reservar, Prácticas y Mi cuenta
+export const esGestion = (rol) => rol === "Técnico" || rol === "Coordinación";
+
+function SoloGestion({ children }) {
+  const { rolActual } = useApp();
+  return esGestion(rolActual) ? children : <Navigate to="/reservar" replace />;
+}
+
 function SoloCoordinacion({ children }) {
   const { rolActual } = useApp();
   return rolActual === "Coordinación" ? children : <Navigate to="/" replace />;
@@ -36,12 +45,13 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/acceso/:perfil" element={<AccesoDirecto />} />
+          <Route path="/pantalla/calendario" element={<PantallaCalendario />} />
           <Route element={<RutasPrivadas />}>
-            <Route path="/" element={<Tablero />} />
+            <Route path="/" element={<SoloGestion><Tablero /></SoloGestion>} />
             <Route path="/calendario" element={<Calendario />} />
             <Route path="/reservar" element={<Reservar />} />
             <Route path="/practicas" element={<Practicas />} />
-            <Route path="/equipos" element={<Equipos />} />
+            <Route path="/equipos" element={<SoloGestion><Equipos /></SoloGestion>} />
             <Route path="/mi-cuenta" element={<MiCuenta />} />
             <Route path="/usuarios" element={<SoloCoordinacion><Usuarios /></SoloCoordinacion>} />
           </Route>
