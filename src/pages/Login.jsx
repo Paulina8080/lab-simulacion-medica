@@ -62,15 +62,29 @@ export default function Login() {
   return (
     <div className="login-pagina">
       <section className="login-marca">
-        <img src={logoUdeA} alt="Universidad de Antioquia - Facultad de Medicina" className="login-logo" />
-        <div>
-          <h1>Laboratorio de Simulación Médica</h1>
-          <p>Reserva de espacios, equipos e instrumental en un solo lugar.</p>
+        <div className="login-marca-decoracion" aria-hidden="true">
+          <span className="circulo circulo-1" />
+          <span className="circulo circulo-2" />
         </div>
+
+        <div className="login-marca-contenido">
+          <img src={logoUdeA} alt="Universidad de Antioquia - Facultad de Medicina" className="login-logo" />
+          <span className="login-acento" />
+          <h1>Laboratorio de Simulación</h1>
+          <p className="login-subtitulo">Facultad de Medicina</p>
+          <p className="login-lema">Reserva de espacios, equipos e instrumental en un solo lugar.</p>
+        </div>
+
+        <svg className="login-pulso" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="0,50 150,50 180,50 195,20 210,70 225,10 245,62 260,50 360,50 380,50 392,32 404,58 416,50 600,50" />
+        </svg>
+
+        <p className="login-pie">Universidad de Antioquia • Medellín, Colombia</p>
       </section>
 
       <section className="login-formulario-area">
         <form className="login-tarjeta" onSubmit={entrar} noValidate>
+          <span className="login-saludo">Bienvenido</span>
           <h2>Iniciar sesión</h2>
           <p className="texto-suave">Ingresa con tu cuenta institucional del laboratorio.</p>
 
