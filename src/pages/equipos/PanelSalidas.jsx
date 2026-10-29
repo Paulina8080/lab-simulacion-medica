@@ -141,15 +141,19 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
 
       <div className="lista-salidas">
         {visibles.map((s) => {
-          const eq = equipo(s.equipo);
+          const items = s.elementos || [{ id: s.equipo, cantidad: 1 }];
+          const eq = items.length === 1 ? equipo(items[0].id) : null;
           const paso = PASO_POR_ESTADO[s.estado];
           const dias = diasTexto(s);
           return (
             <Tarjeta key={s.id} className={`salida-tarjeta ${estaVencida(s, hoy) ? "salida-vencida" : ""}`} padding="compacto">
               <div className="salida-cabecera">
                 <div>
-                  <strong>{eq?.nombre || s.equipo}</strong>
+                  <strong>
+                    {items.map((it) => `${equipo(it.id)?.nombre || it.id}${it.cantidad > 1 ? ` ×${it.cantidad}` : ""}`).join(", ")}
+                  </strong>
                   {eq && <code className="serial-badge">{eq.serial}</code>}
+                  {s.tipo === "prestamo" && <span className="tag-prestamo">Préstamo solicitado por docente</span>}
                   <span className="texto-mini"> #{s.id} • {s.motivo}</span>
                 </div>
                 <EstadoSalida salida={s} hoy={hoy} />
