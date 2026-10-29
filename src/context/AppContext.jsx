@@ -5,19 +5,21 @@ import { paquetesIniciales } from "../data/paquetes";
 import { practicasIniciales } from "../data/practicas";
 import { reservasIniciales } from "../data/reservas";
 import { usuariosIniciales } from "../data/usuarios";
+import { salidasIniciales } from "../data/salidas";
 import { ahoraISO, desplazarDias } from "../utils/fechas";
 
 const AppContext = createContext();
 
 const STORAGE_KEYS = {
   SESION: "sim_lab_sesion",
-  USUARIOS: "sim_lab_usuarios",
+  USUARIOS: "sim_lab_usuarios_v2",
+  SALIDAS: "sim_lab_salidas",
   RESERVAS: "sim_lab_reservas_v2",
   EQUIPOS: "sim_lab_equipos",
   ESPACIOS: "sim_lab_espacios"
 };
 
-const COORDINACION_DEMO = "Dra. Patricia Zapata";
+const COORDINACION_DEMO = "Adrian Gil";
 
 function leer(clave, porDefecto) {
   try {
@@ -81,6 +83,7 @@ export function AppProvider({ children }) {
   );
   const [equipos, setEquipos] = useState(() => leer(STORAGE_KEYS.EQUIPOS, equiposIniciales));
   const [espacios, setEspacios] = useState(() => leer(STORAGE_KEYS.ESPACIOS, espaciosIniciales));
+  const [salidas, setSalidas] = useState(() => leer(STORAGE_KEYS.SALIDAS, salidasIniciales));
 
   const [practicas] = useState(practicasIniciales);
   const [paquetes] = useState(paquetesIniciales);
@@ -100,6 +103,27 @@ export function AppProvider({ children }) {
   useEffect(() => guardar(STORAGE_KEYS.RESERVAS, reservas), [reservas]);
   useEffect(() => guardar(STORAGE_KEYS.EQUIPOS, equipos), [equipos]);
   useEffect(() => guardar(STORAGE_KEYS.ESPACIOS, espacios), [espacios]);
+  useEffect(() => guardar(STORAGE_KEYS.SALIDAS, salidas), [salidas]);
+
+  // Mantiene sincronizadas otras pestañas abiertas (p. ej. el calendario en pantalla aparte)
+  useEffect(() => {
+    const setters = {
+      [STORAGE_KEYS.RESERVAS]: (v) => setReservas(v.map(conTrazabilidad)),
+      [STORAGE_KEYS.EQUIPOS]: setEquipos,
+      [STORAGE_KEYS.SALIDAS]: setSalidas,
+      [STORAGE_KEYS.USUARIOS]: setUsuarios
+    };
+    const alCambiar = (e) => {
+      if (!setters[e.key] || !e.newValue) return;
+      try {
+        setters[e.key](JSON.parse(e.newValue));
+      } catch (err) {
+        /* valor inválido */
+      }
+    };
+    window.addEventListener("storage", alCambiar);
+    return () => window.removeEventListener("storage", alCambiar);
+  }, []);
 
   const mostrarNotificacion = (mensaje, tipo = "exito") => {
     setNotificacion({ mensaje, tipo, id: Date.now() });
@@ -209,6 +233,20 @@ export function AppProvider({ children }) {
     mostrarNotificacion(`Reserva #${id} actualizada a estado: ${nuevoEstado}`, "info");
   };
 
+  /* ---------- préstamos / salida de bienes ---------- */
+
+  const agregarSalida = (datos) => {
+    const nueva = {
+      ...datos,
+      id: `sal-${Date.now().toString().slice(-4)}`,
+      estado: "pendiente",
+      solicitanteId: usuarioActual?.id || null,
+      fechaSolicitud: ahoraISO()
+    };
+    setSalidas((prev) => [nueva, ...prev]);
+    return nueva;
+  };
+
   const reiniciarDatos = () => {
     try {
       Object.values(STORAGE_KEYS)
@@ -221,6 +259,7 @@ export function AppProvider({ children }) {
     setReservas(reservasIniciales.map(conTrazabilidad));
     setEquipos(equiposIniciales);
     setEspacios(espaciosIniciales);
+    setSalidas(salidasIniciales);
     mostrarNotificacion("Datos de demostración restablecidos.", "aviso");
   };
 
@@ -242,6 +281,9 @@ export function AppProvider({ children }) {
         paquetes,
         practicas,
         agregarEquipo,
+        salidas,
+        setSalidas,
+        agregarSalida,
         agregarReserva,
         actualizarEstadoReserva,
         reiniciarDatos,

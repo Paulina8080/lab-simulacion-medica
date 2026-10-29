@@ -8,11 +8,11 @@ export const ROLES = ["Docente", "Monitor", "Técnico", "Coordinación"];
 export const usuariosIniciales = [
   {
     id: "usr-001",
-    nombre: "Dra. Patricia Zapata",
+    nombre: "Adrian Gil",
     usuario: "coordinacion",
     contrasena: "coord123",
     rol: "Coordinación",
-    correo: "patricia.zapata@udea.edu.co",
+    correo: "adrian.gil@udea.edu.co",
     programa: "Coordinación Laboratorio de Simulación",
     afiliacion: "Facultad de Medicina",
     telefono: "604 219 6000 ext. 1201",

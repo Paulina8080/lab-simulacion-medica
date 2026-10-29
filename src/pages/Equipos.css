@@ -383,3 +383,4 @@
 .zona-archivo:hover { border-color: var(--color-primario-hover); color: var(--color-primario); }
 .zona-archivo.con-archivo { border-color: var(--color-verde-vivo); color: var(--color-primario); background: rgba(67, 182, 73, 0.08); }
 div.texto-mini { display: flex; }
+.tag-prestamo { margin-left: 0.4rem; font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: var(--radio-full); background: rgba(19, 117, 152, 0.12); color: var(--color-azul); }

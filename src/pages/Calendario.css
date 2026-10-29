@@ -324,3 +324,94 @@
   font-size: 0.88rem;
 }
 
+
+/* Bloques continuos (rowSpan) */
+.celda-con-bloque { padding: 0.35rem; height: auto; }
+.celda-con-bloque .bloque-reserva { height: 100%; min-height: 100%; }
+.slot-mantenimiento { background: repeating-linear-gradient(45deg, rgba(19, 117, 152, 0.06), rgba(19, 117, 152, 0.06) 6px, transparent 6px, transparent 12px); cursor: default; }
+.slot-usada .bloque-reserva { border-left-color: var(--color-petroleo); }
+
+.btn-hoy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-primario);
+  cursor: pointer;
+}
+.btn-hoy:hover { border-color: var(--color-primario); }
+
+/* Vista semanal: un bloque por día */
+.semana-bloques { display: flex; flex-direction: column; gap: 1rem; }
+.bloque-dia {
+  background: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-sm);
+  overflow: hidden;
+}
+.bloque-dia.es-hoy { border-color: var(--color-primario); box-shadow: 0 0 0 2px rgba(2, 105, 55, 0.12); }
+.bloque-dia-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  background: var(--fondo-suave);
+}
+.bloque-dia:has(.calendario-grilla-contenedor) .bloque-dia-cabecera { border-bottom: 1px solid var(--borde); }
+.bloque-dia-fecha { display: flex; align-items: center; gap: 0.75rem; }
+.bloque-dia-fecha strong { display: block; text-transform: capitalize; font-family: var(--fuente-titulos); }
+.bloque-dia-fecha span { font-size: 0.8rem; color: var(--texto-suave); }
+.bloque-dia-num {
+  width: 42px; height: 42px;
+  border-radius: var(--radio-md);
+  background: var(--color-primario);
+  color: #ffffff !important;
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem !important;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.tag-hoy {
+  background: var(--color-verde-lima);
+  color: var(--color-primario) !important;
+  font-weight: 700;
+  font-size: 0.72rem !important;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radio-full);
+}
+.bloque-dia-resumen { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; }
+.resumen-pendientes { color: #ad6004; }
+.enlace-ver-dia { border: none; background: none; color: var(--color-primario); font-weight: 600; cursor: pointer; text-decoration: underline; font-size: 0.85rem; }
+.tabla-calendario.compacta .celda-slot { height: 38px; padding: 0.25rem 0.5rem; }
+.tabla-calendario.compacta .celda-con-bloque { padding: 0.3rem; }
+.tabla-calendario.compacta .celda-hora { padding: 0.4rem 0.5rem; }
+
+/* Pantalla aparte */
+.pantalla-calendario { min-height: 100vh; background: var(--fondo-suave); display: flex; flex-direction: column; }
+.pantalla-cabecera {
+  background: var(--color-primario);
+  color: #ffffff;
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.pantalla-cabecera h1 { color: #ffffff; font-size: 1.35rem; margin: 0; }
+.pantalla-cabecera span { font-size: 0.82rem; color: rgba(255, 255, 255, 0.8); }
+.pantalla-derecha { display: flex; align-items: center; gap: 1.25rem; }
+.pantalla-derecha img { height: 44px; }
+.pantalla-hora { font-family: var(--fuente-titulos); font-size: 1.4rem !important; font-weight: 700; color: #ffffff !important; }
+.pantalla-contenido { padding: 1.25rem 1.5rem; flex: 1; }
+.modo-pantalla .calendario-header { justify-content: flex-end; }
+.modo-pantalla .celda-slot { height: 56px; }
+
+.fecha-actual-etiqueta.sin-mayusculas { text-transform: none; }

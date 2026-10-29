@@ -19,11 +19,11 @@ import "./Layout.css";
 import logoUdeA from "../assets/logo-udea-medicina.png";
 
 const MENU_ITEMS = [
-  { nombre: "Tablero", ruta: "/", icono: LayoutDashboard },
+  { nombre: "Tablero", ruta: "/", icono: LayoutDashboard, soloGestion: true },
   { nombre: "Calendario", ruta: "/calendario", icono: Calendar },
   { nombre: "Reservar", ruta: "/reservar", icono: PlusCircle },
   { nombre: "Prácticas", ruta: "/practicas", icono: BookOpen },
-  { nombre: "Equipos", ruta: "/equipos", icono: Stethoscope }
+  { nombre: "Equipos", ruta: "/equipos", icono: Stethoscope, soloGestion: true }
 ];
 
 const MENU_CUENTA = [
@@ -43,6 +43,8 @@ export default function Layout({ children }) {
     navigate("/login", { replace: true });
   };
 
+  const gestion = rolActual === "Técnico" || rolActual === "Coordinación";
+  const menuPrincipal = MENU_ITEMS.filter((item) => !item.soloGestion || gestion);
   const menuCuenta = MENU_CUENTA.filter((item) => !item.soloCoordinacion || rolActual === "Coordinación");
   const [sidebarAbierto, setSidebarAbierto] = useState(false);
 
@@ -96,7 +98,7 @@ export default function Layout({ children }) {
         <aside className={`layout-sidebar ${sidebarAbierto ? "sidebar-abierto" : ""}`}>
           <div className="sidebar-seccion-titulo">Navegación</div>
           <nav className="sidebar-nav">
-            {MENU_ITEMS.map((item) => {
+            {menuPrincipal.map((item) => {
               const Icono = item.icono;
               return (
                 <NavLink
