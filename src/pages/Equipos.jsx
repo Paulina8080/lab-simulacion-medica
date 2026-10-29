@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Stethoscope, Package, Truck, Boxes, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { salidasIniciales } from "../data/salidas";
 import PanelEquipos from "./equipos/PanelEquipos";
 import PanelPaquetes from "./equipos/PanelPaquetes";
 import PanelSalidas from "./equipos/PanelSalidas";
@@ -10,13 +9,12 @@ import { puedeGestionar } from "./equipos/utilidades";
 import "./Equipos.css";
 
 export default function Equipos() {
-  const { equipos, paquetes, rolActual } = useApp();
+  const { equipos, paquetes, rolActual, salidas, setSalidas } = useApp();
 
   const [pestana, setPestana] = useState("equipos");
   const [filtroEstado, setFiltroEstado] = useState("todos");
   // Cambios de estado hechos en la demo; no se persisten ni afectan otras pantallas
   const [estadosLocales, setEstadosLocales] = useState({});
-  const [salidas, setSalidas] = useState(salidasIniciales);
 
   const inventario = equipos.map((eq) =>
     estadosLocales[eq.id] ? { ...eq, estado: estadosLocales[eq.id] } : eq

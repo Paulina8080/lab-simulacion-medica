@@ -41,6 +41,7 @@ import {
 import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
 import { formatoFechaHora } from "../utils/fechas";
+import { FormularioPrestamo, MisPrestamos } from "./reservar/Prestamo";
 import "./Reservar.css";
  
 export const NOMBRE_USUARIO_DEMO = "Dra. Carmen Salazar";
@@ -73,6 +74,8 @@ export default function Reservar() {
  
   // Selector de pestañas principales: 'nueva' | 'mis-reservas'
   const [pestanaActiva, setPestanaActiva] = useState("nueva");
+  // 'espacio' = reserva de práctica con espacio | 'prestamo' = solo sacar elementos
+  const [tipoSolicitud, setTipoSolicitud] = useState("espacio");
  
   // Pasos del flujo de reserva: 1: Formulario, 2: Resumen, 3: Éxito
   const [paso, setPaso] = useState(1);
@@ -441,7 +444,7 @@ export default function Reservar() {
             onClick={() => setPestanaActiva("nueva")}
           >
             <PlusCircle size={18} />
-            <span>Nueva reserva</span>
+            <span>Nueva solicitud</span>
           </button>
           <button
             type="button"
@@ -451,14 +454,37 @@ export default function Reservar() {
             onClick={() => setPestanaActiva("mis-reservas")}
           >
             <List size={18} />
-            <span>Mis reservas</span>
+            <span>Mis solicitudes</span>
             <span className="reservar-pestana-badge">{misReservas.length}</span>
           </button>
         </nav>
       </div>
  
       {/* Pestaña: Nueva Reserva (en 3 pasos) */}
-      {pestanaActiva === "nueva" && (
+      {pestanaActiva === "nueva" && paso === 1 && !reservaEnEdicion && (
+        <div className="tipo-solicitud reservar-no-imprimir" role="radiogroup" aria-label="Tipo de solicitud">
+          <button type="button" role="radio" aria-checked={tipoSolicitud === "espacio"} className={`tipo-solicitud-opcion ${tipoSolicitud === "espacio" ? "activa" : ""}`} onClick={() => setTipoSolicitud("espacio")}>
+            <Building size={22} />
+            <span>
+              <strong>Reservar un espacio</strong>
+              <small>Práctica en el laboratorio con sus equipos e instrumental</small>
+            </span>
+          </button>
+          <button type="button" role="radio" aria-checked={tipoSolicitud === "prestamo"} className={`tipo-solicitud-opcion ${tipoSolicitud === "prestamo" ? "activa" : ""}`} onClick={() => setTipoSolicitud("prestamo")}>
+            <Package size={22} />
+            <span>
+              <strong>Solicitar préstamo de elementos</strong>
+              <small>Solo sacar equipos para usarlos fuera, sin reservar espacio</small>
+            </span>
+          </button>
+        </div>
+      )}
+
+      {pestanaActiva === "nueva" && tipoSolicitud === "prestamo" && !reservaEnEdicion && (
+        <FormularioPrestamo onVerMisPrestamos={() => setPestanaActiva("mis-reservas")} />
+      )}
+
+      {pestanaActiva === "nueva" && (tipoSolicitud === "espacio" || reservaEnEdicion) && (
         <div className="reservar-nueva-flujo">
           {/* Indicador de pasos (Stepper) */}
           <div className="reservar-stepper reservar-no-imprimir">
@@ -554,6 +580,7 @@ export default function Reservar() {
           onSolicitarCancelar={(r) => setReservaACancelar(r)}
         />
       )}
+      {pestanaActiva === "mis-reservas" && <MisPrestamos />}
  
       {/* Modal accesible de cancelación */}
       <Modal
