@@ -21,7 +21,8 @@ import {
   Package,
   BookOpen,
   Send,
-  List
+  List,
+  Copy
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Tarjeta from "../components/Tarjeta";
@@ -36,7 +37,10 @@ import {
   buscarPractica,
   mensajeConfirmacionAsistencia,
   hoyISO,
-  sumarDias
+  sumarDias,
+  DIAS_SEMANA,
+  diasEfectivos,
+  describirRecurrencia
 } from "../utils/reglasReserva";
 import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
@@ -45,9 +49,12 @@ import { FormularioPrestamo, MisPrestamos } from "./reservar/Prestamo";
 import "./Reservar.css";
  
 export const NOMBRE_USUARIO_DEMO = "Dra. Carmen Salazar";
-
+ 
 // Datos del solicitante tomados de la cuenta en sesión
 const PROGRAMAS_ACADEMICOS = ["Medicina", "Enfermería", "Instrumentación Quirúrgica", "Tecnología en APH", "Posgrados Médico-Quirúrgicos"];
+const fechaCorta = (f) =>
+  new Date(`${f}T00:00:00`).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
+ 
 function datosDeCuenta(u) {
   return {
     docente: u?.nombre || "",
@@ -83,6 +90,9 @@ export default function Reservar() {
   // Reserva en edición (cuando se carga desde Mis Reservas)
   const [reservaEnEdicion, setReservaEnEdicion] = useState(null);
  
+  // Reserva anterior que se está reutilizando como base (clonar)
+  const [reutilizandoDe, setReutilizandoDe] = useState(null);
+ 
   // Reserva recién creada para mostrar en el comprobante de éxito
   const [reservaCreada, setReservaCreada] = useState(null);
  
@@ -100,6 +110,9 @@ export default function Reservar() {
     semestre: 5,
     tipo: "ocasional",
     fechaHasta: "",
+    frecuencia: "semanal",
+    diasSemana: [], // 0-6 (Date.getDay); vacío = día de la fecha inicial
+    fechasElegidas: [],
     estudiantes: 14,
     estaciones: 1,
     apoyoTecnico: "Montaje y desmontaje",
@@ -124,7 +137,7 @@ export default function Reservar() {
         );
         const iniMin = horaAMinutos(prev.horaInicio || "08:00");
         const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 330)));
-
+ 
         return {
           ...prev,
           practicaId: pObj.id,
@@ -139,7 +152,7 @@ export default function Reservar() {
       setPaso(1);
     }
   }, [searchParams, practicas]);
-
+ 
   // Campos temporales para agregar equipo adicional
   const [equipoAdicionalId, setEquipoAdicionalId] = useState("");
   const [equipoAdicionalMotivo, setEquipoAdicionalMotivo] = useState("");
@@ -163,6 +176,9 @@ export default function Reservar() {
         estudiantes: formulario.estudiantes,
         tipo: formulario.tipo,
         fechaHasta: formulario.fechaHasta,
+        frecuencia: formulario.frecuencia,
+        diasSemana: formulario.diasSemana,
+        fechasElegidas: formulario.fechasElegidas,
         equiposAdicionales: formulario.equiposAdicionales,
         salidaDeBienes: formulario.salidaDeBienes,
         equiposSalida: formulario.equiposSalida,
@@ -210,7 +226,7 @@ export default function Reservar() {
         : prev.estudiantes;
       const iniMin = horaAMinutos(prev.horaInicio || "08:00");
       const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 330)));
-
+ 
       return {
         ...prev,
         practicaId: pId,
@@ -314,6 +330,9 @@ export default function Reservar() {
       fechaRegreso: formulario.fechaRegreso,
       destino: formulario.destino,
       fechaHasta: formulario.fechaHasta,
+      frecuencia: formulario.frecuencia,
+      diasSemana: formulario.diasSemana,
+      fechasElegidas: formulario.fechasElegidas,
       fechasSemestre:
         formulario.tipo === "semestre" ? resultadoValidacion.fechas : undefined,
       historial: reservaEnEdicion?.historial
@@ -322,6 +341,7 @@ export default function Reservar() {
     const nueva = agregarReserva(payload);
     setReservaCreada(nueva);
     setReservaEnEdicion(null);
+    setReutilizandoDe(null);
     setPaso(3);
   };
  
@@ -337,6 +357,9 @@ export default function Reservar() {
       semestre: 5,
       tipo: "ocasional",
       fechaHasta: "",
+      frecuencia: "semanal",
+      diasSemana: [],
+      fechasElegidas: [],
       estudiantes: 14,
       estaciones: 1,
       apoyoTecnico: "Montaje y desmontaje",
@@ -348,6 +371,7 @@ export default function Reservar() {
       destino: ""
     });
     setReservaEnEdicion(null);
+    setReutilizandoDe(null);
     setReservaCreada(null);
     setPaso(1);
   };
@@ -383,17 +407,59 @@ export default function Reservar() {
       semestre: reserva.semestre || 5,
       tipo: reserva.tipo || "ocasional",
       fechaHasta: reserva.fechaHasta || "",
+      frecuencia: reserva.frecuencia || "semanal",
+      diasSemana: reserva.diasSemana || [],
+      fechasElegidas: reserva.fechasElegidas || [],
       estudiantes: reserva.estudiantes || 10,
       estaciones: reserva.estaciones || 1,
       apoyoTecnico: reserva.apoyoTecnico || "Montaje y desmontaje",
       observaciones: reserva.observaciones || "",
-      salidaDeBienes: Boolean(reserva.salidaDeBienes),
+      salidaDeBienes: false,
       equiposAdicionales: reserva.equiposAdicionales || [],
-      equiposSalida: reserva.equiposSalida || [],
-      fechaRegreso: reserva.fechaRegreso || "",
-      destino: reserva.destino || ""
+      equiposSalida: [],
+      fechaRegreso: "",
+      destino: ""
     });
     setReservaEnEdicion(reserva);
+    setPaso(1);
+    setPestanaActiva("nueva");
+  };
+ 
+  // Reutilizar una reserva anterior: precarga práctica, espacio, horario y equipos;
+  // solo falta elegir la nueva fecha.
+  const reutilizarReserva = (reserva) => {
+    const p = buscarPractica(practicas, reserva.practica);
+    setFormulario({
+      practicaId: p ? p.id : reserva.practica,
+      espacio: reserva.espacio,
+      fecha: "",
+      horaInicio: reserva.horaInicio,
+      horaFin: reserva.horaFin,
+      docente: reserva.docente || usuarioActual?.nombre,
+      correo: reserva.correo || usuarioActual?.correo,
+      aNombreDe: reserva.aNombreDe || reserva.docente,
+      afiliacion: reserva.afiliacion || "Facultad de Medicina",
+      programa: reserva.programa || "Medicina",
+      semestre: reserva.semestre || 5,
+      tipo: reserva.tipo || "ocasional",
+      fechaHasta: "",
+      frecuencia: reserva.frecuencia || "semanal",
+      diasSemana: reserva.diasSemana || [],
+      fechasElegidas: [],
+      estudiantes: reserva.estudiantes || 10,
+      estaciones: reserva.estaciones || 1,
+      apoyoTecnico: reserva.apoyoTecnico || "Montaje y desmontaje",
+      observaciones: reserva.observaciones || "",
+      salidaDeBienes: false,
+      equiposAdicionales: reserva.equiposAdicionales || [],
+      equiposSalida: [],
+      fechaRegreso: "",
+      destino: ""
+    });
+    setReservaEnEdicion(null);
+    setReservaCreada(null);
+    setReutilizandoDe(reserva.id);
+    setTipoSolicitud("espacio");
     setPaso(1);
     setPestanaActiva("nueva");
   };
@@ -428,6 +494,11 @@ export default function Reservar() {
               Laboratorio de Simulación Médica • Solicitud, validación de turnos y control de bienes
             </p>
           </div>
+          {reutilizandoDe && !reservaEnEdicion && pestanaActiva === "nueva" && paso === 1 && (
+            <Alerta tipo="info" titulo="Reutilizando una reserva anterior">
+              Cargamos la práctica, el espacio, el horario y los equipos de la reserva <strong>#{reutilizandoDe}</strong>. Solo falta elegir la nueva fecha.
+            </Alerta>
+          )}
           {reservaEnEdicion && pestanaActiva === "nueva" && (
             <Alerta tipo="aviso" titulo="Modo edición activo">
               Modificando la reserva <strong>#{reservaEnEdicion.id}</strong>. Al confirmar, la anterior se cancelará y se generará el nuevo turno actualizado.
@@ -479,11 +550,11 @@ export default function Reservar() {
           </button>
         </div>
       )}
-
+ 
       {pestanaActiva === "nueva" && tipoSolicitud === "prestamo" && !reservaEnEdicion && (
         <FormularioPrestamo onVerMisPrestamos={() => setPestanaActiva("mis-reservas")} />
       )}
-
+ 
       {pestanaActiva === "nueva" && (tipoSolicitud === "espacio" || reservaEnEdicion) && (
         <div className="reservar-nueva-flujo">
           {/* Indicador de pasos (Stepper) */}
@@ -517,6 +588,7 @@ export default function Reservar() {
             <PasoFormulario
               formulario={formulario}
               manejarCambio={manejarCambio}
+              setFormulario={setFormulario}
               manejarCambioPractica={manejarCambioPractica}
               practicaSeleccionada={practicaSeleccionada}
               practicas={practicas}
@@ -562,8 +634,9 @@ export default function Reservar() {
               espacios={espacios}
               equipos={equipos}
               onHacerOtra={reiniciarFormulario}
+              onReutilizar={() => reutilizarReserva(reservaCreada)}
               onImprimir={imprimirPDF}
-              onIrCalendario={() => navigate("/calendario")}
+              onIrCalendario={() => navigate(`/calendario?fecha=${reservaCreada?.fecha || ""}`)}
             />
           )}
         </div>
@@ -577,6 +650,7 @@ export default function Reservar() {
           espacios={espacios}
           rolActual={rolActual}
           onEditar={iniciarEdicion}
+          onReutilizar={reutilizarReserva}
           onSolicitarCancelar={(r) => setReservaACancelar(r)}
         />
       )}
@@ -662,6 +736,7 @@ export default function Reservar() {
 function PasoFormulario({
   formulario,
   manejarCambio,
+  setFormulario,
   manejarCambioPractica,
   practicaSeleccionada,
   practicas,
@@ -686,6 +761,34 @@ function PasoFormulario({
     resultadoValidacion;
   const { rolActual } = useApp();
   const datosBloqueados = rolActual === "Docente";
+ 
+  // Espacio elegido y, si es un módulo, el aula a la que pertenece
+  const espacioSeleccionado = espacios.find((e) => e.id === formulario.espacio) || null;
+  const aulaDelModulo = espacioSeleccionado?.padre
+    ? espacios.find((e) => e.id === espacioSeleccionado.padre)
+    : null;
+ 
+  // Reservas recurrentes: días de la semana y fechas específicas
+  const [fechaNueva, setFechaNueva] = useState("");
+  const diasMarcados = diasEfectivos(formulario);
+  const alternarDia = (n) =>
+    setFormulario((prev) => {
+      const actuales = diasEfectivos(prev);
+      if (actuales.includes(n) && actuales.length === 1) return prev; // al menos un día
+      const nuevos = actuales.includes(n) ? actuales.filter((d) => d !== n) : [...actuales, n];
+      return { ...prev, diasSemana: nuevos };
+    });
+  const agregarFechaElegida = () => {
+    if (!fechaNueva) return;
+    setFormulario((prev) =>
+      fechaNueva === prev.fecha || prev.fechasElegidas.includes(fechaNueva)
+        ? prev
+        : { ...prev, fechasElegidas: [...prev.fechasElegidas, fechaNueva].sort() }
+    );
+    setFechaNueva("");
+  };
+  const quitarFechaElegida = (f) =>
+    setFormulario((prev) => ({ ...prev, fechasElegidas: prev.fechasElegidas.filter((x) => x !== f) }));
  
   // Equipos disponibles para solicitar como adicional:
   // Excluye: los que están fuera_de_servicio, los de la práctica actual y los ya agregados
@@ -816,29 +919,110 @@ function PasoFormulario({
               onChange={manejarCambio}
               opciones={[
                 { valor: "ocasional", texto: "Ocasional (1 sola sesión)" },
-                { valor: "semestre", texto: "Semestre (Semanal recurrente)" }
+                { valor: "semestre", texto: "Recurrente (varias sesiones)" }
               ]}
             />
           </div>
  
           {formulario.tipo === "semestre" && (
-            <div className="reservar-fila-doble" style={{ marginTop: "0.5rem" }}>
-              <CampoFormulario
-                label="Fecha final del semestre"
-                nombre="fechaHasta"
-                tipo="date"
-                min={formulario.fecha || hoyISO()}
-                valor={formulario.fechaHasta}
-                onChange={manejarCambio}
-                error={porCampo.fechaHasta}
-                requerido
-                ayuda="Se repite cada semana en el mismo horario"
-              />
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <Alerta tipo="info">
-                  Esta reserva se repetirá semanalmente cada 7 días hasta la fecha seleccionada.
-                </Alerta>
+            <div className="reservar-recurrencia-caja">
+              <div className="reservar-fila-doble">
+                <CampoFormulario
+                  label="Frecuencia"
+                  nombre="frecuencia"
+                  tipo="select"
+                  valor={formulario.frecuencia}
+                  onChange={manejarCambio}
+                  opciones={[
+                    { valor: "semanal", texto: "Semanal" },
+                    { valor: "quincenal", texto: "Quincenal (cada 2 semanas)" },
+                    { valor: "fechas", texto: "Fechas específicas" }
+                  ]}
+                  ayuda="La fecha de la práctica (tarjeta 2) es la primera sesión"
+                />
+                {formulario.frecuencia !== "fechas" && (
+                  <CampoFormulario
+                    label="Repetir hasta"
+                    nombre="fechaHasta"
+                    tipo="date"
+                    min={formulario.fecha || hoyISO()}
+                    valor={formulario.fechaHasta}
+                    onChange={manejarCambio}
+                    error={porCampo.fechaHasta}
+                    requerido
+                    ayuda="Último día posible; mismo horario en todas las sesiones"
+                  />
+                )}
               </div>
+ 
+              {formulario.frecuencia !== "fechas" ? (
+                <div className="reservar-dias-semana">
+                  <span className="reservar-dias-etiqueta">Días de la semana</span>
+                  <div className="reservar-dias-lista">
+                    {DIAS_SEMANA.map((d) => (
+                      <button
+                        key={d.n}
+                        type="button"
+                        title={d.nombre}
+                        aria-label={d.nombre}
+                        aria-pressed={diasMarcados.includes(d.n)}
+                        className={`reservar-dia-btn ${diasMarcados.includes(d.n) ? "activo" : ""}`}
+                        onClick={() => alternarDia(d.n)}
+                      >
+                        {d.corto}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="texto-suave" style={{ fontSize: "0.8rem" }}>
+                    Ej.: marca M y J para todos los martes y jueves hasta la fecha final.
+                  </span>
+                </div>
+              ) : (
+                <div className="reservar-fechas-especificas">
+                  <div className="reservar-fechas-agregar">
+                    <CampoFormulario
+                      label="Agregar otra fecha"
+                      nombre="fechaNueva"
+                      tipo="date"
+                      min={hoyISO()}
+                      valor={fechaNueva}
+                      onChange={(e) => setFechaNueva(e.target.value)}
+                      error={porCampo.fechasElegidas}
+                    />
+                    <Boton
+                      variante="secundario"
+                      tamaño="sm"
+                      icono={PlusCircle}
+                      onClick={agregarFechaElegida}
+                      disabled={!fechaNueva}
+                    >
+                      Agregar fecha
+                    </Boton>
+                  </div>
+                  {formulario.fechasElegidas.length > 0 && (
+                    <div className="reservar-chips-fechas">
+                      {formulario.fechasElegidas.map((f) => (
+                        <span key={f} className="reservar-chip-fecha">
+                          {fechaCorta(f)}
+                          <button
+                            type="button"
+                            aria-label={`Quitar ${f}`}
+                            onClick={() => quitarFechaElegida(f)}
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+ 
+              {resultadoValidacion.fechas.length > 0 && (
+                <Alerta tipo="info" titulo={describirRecurrencia(formulario, resultadoValidacion.fechas)}>
+                  {resultadoValidacion.fechas.map(fechaCorta).join(" · ")}
+                </Alerta>
+              )}
             </div>
           )}
         </Tarjeta>
@@ -882,9 +1066,16 @@ function PasoFormulario({
             onChange={manejarCambio}
             error={porCampo.espacio}
             requerido
+            ayuda={
+              espacioSeleccionado
+                ? `Capacidad máxima: ${espacioSeleccionado.capacidad} estudiantes${
+                    aulaDelModulo ? ` · módulo de ${aulaDelModulo.nombre}` : ""
+                  }`
+                : undefined
+            }
             opciones={espacios.map((e) => ({
               valor: e.id,
-              texto: `${e.nombre} (Capacidad: ${e.capacidad} est.)${e.ruidoso ? " [Ruidoso]" : ""}`
+              texto: `${e.padre ? "   ↳ " : ""}${e.nombre} (Capacidad: ${e.capacidad} est.)${e.ruidoso ? " [Ruidoso]" : ""}`
             }))}
           />
  
@@ -926,16 +1117,12 @@ function PasoFormulario({
               nombre="estudiantes"
               tipo="number"
               min={1}
-              max={practicaSeleccionada ? practicaSeleccionada.maxEstudiantes : 30}
+              max={Math.min(practicaSeleccionada?.maxEstudiantes ?? 30, espacioSeleccionado?.capacidad ?? 30)}
               valor={formulario.estudiantes}
               onChange={manejarCambio}
               error={porCampo.estudiantes}
               requerido
-              ayuda={
-                practicaSeleccionada
-                  ? `Máximo permitido: ${practicaSeleccionada.maxEstudiantes}`
-                  : "Cupo de asistentes"
-              }
+              ayuda={`Máximo: ${practicaSeleccionada?.maxEstudiantes ?? "—"} por práctica · ${espacioSeleccionado?.capacidad ?? "—"} por espacio`}
             />
             <CampoFormulario
               label="Estaciones en paralelo"
@@ -970,72 +1157,6 @@ function PasoFormulario({
             placeholder="Especificaciones de calibración, simuladores especiales o condiciones requeridas..."
             filas={2}
           />
- 
-          {/* Salida de bienes */}
-          <div className="reservar-checkbox-salida">
-            <label className="reservar-label-checkbox">
-              <input
-                type="checkbox"
-                name="salidaDeBienes"
-                checked={formulario.salidaDeBienes}
-                onChange={manejarCambio}
-              />
-              <span>
-                Requiere solicitud de <strong>Salida de Bienes</strong> (traslado de equipos e instrumental fuera de las instalaciones).
-              </span>
-            </label>
- 
-            {formulario.salidaDeBienes && (
-              <div className="reservar-salida-detalles">
-                <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--texto)" }}>
-                  Equipos de esta reserva a retirar:
-                </span>
-                {porCampo.equiposSalida && (
-                  <span className="campo-mensaje-error">{porCampo.equiposSalida}</span>
-                )}
-                <div className="reservar-salida-equipos-lista">
-                  {resultadoValidacion.equipos.length === 0 ? (
-                    <span className="texto-suave" style={{ fontSize: "0.85rem" }}>
-                      Selecciona una práctica para cargar los equipos disponibles.
-                    </span>
-                  ) : (
-                    resultadoValidacion.equipos.map((eq) => (
-                      <label key={eq.id} className="reservar-salida-equipo-check">
-                        <input
-                          type="checkbox"
-                          checked={formulario.equiposSalida.includes(eq.id)}
-                          onChange={() => alternarEquipoSalida(eq.id)}
-                        />
-                        <span>
-                          <strong>{eq.nombre}</strong> (Serial: {eq.serial})
-                        </span>
-                      </label>
-                    ))
-                  )}
-                </div>
- 
-                <div className="reservar-fila-doble">
-                  <CampoFormulario
-                    label="Fecha tentativa de regreso"
-                    nombre="fechaRegreso"
-                    tipo="date"
-                    min={formulario.fecha || hoyISO()}
-                    valor={formulario.fechaRegreso}
-                    onChange={manejarCambio}
-                    error={porCampo.fechaRegreso}
-                    requerido
-                  />
-                  <CampoFormulario
-                    label="Destino o sede externa"
-                    nombre="destino"
-                    valor={formulario.destino}
-                    onChange={manejarCambio}
-                    placeholder="Ej. Hospital San Vicente, Sede Robledo..."
-                  />
-                </div>
-              </div>
-            )}
-          </div>
         </Tarjeta>
  
         {/* Botones de acción del formulario */}
@@ -1291,15 +1412,13 @@ function PasoResumen({
             <div className="reservar-dato-fila">
               <span className="reservar-dato-label">Tipo de sesión:</span>
               <span className="reservar-dato-valor" style={{ textTransform: "capitalize" }}>
-                {formulario.tipo === "semestre"
-                  ? `Semestral (${resultadoValidacion.fechas.length} sesiones)`
-                  : "Ocasional"}
+                {describirRecurrencia(formulario, resultadoValidacion.fechas)}
               </span>
             </div>
             {formulario.tipo === "semestre" && (
               <div className="reservar-dato-fila">
-                <span className="reservar-dato-label">Hasta el:</span>
-                <span className="reservar-dato-valor">{formulario.fechaHasta}</span>
+                <span className="reservar-dato-label">Fechas:</span>
+                <span className="reservar-dato-valor">{resultadoValidacion.fechas.join(", ")}</span>
               </div>
             )}
           </div>
@@ -1389,7 +1508,7 @@ function PasoResumen({
               </div>
             ))}
           </div>
-
+ 
           {practicaSeleccionada?.recursos?.length > 0 && (
             <div style={{ marginTop: "1rem", paddingTop: "0.75rem", borderTop: "1px dashed var(--borde)" }}>
               <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--color-primario)", display: "block", marginBottom: "0.5rem" }}>
@@ -1407,9 +1526,9 @@ function PasoResumen({
           )}
         </Tarjeta>
  
-        {/* Tarjeta: Salida de bienes y observaciones */}
+        {/* Tarjeta: Observaciones */}
         <Tarjeta
-          titulo="Salida de Bienes y Notas"
+          titulo="Observaciones"
           accion={
             <Boton variante="fantasma" tamaño="sm" icono={Edit3} onClick={onEditar}>
               Editar
@@ -1417,30 +1536,6 @@ function PasoResumen({
           }
         >
           <div className="reservar-datos-lista">
-            <div className="reservar-dato-fila">
-              <span className="reservar-dato-label">Salida de bienes:</span>
-              <span className="reservar-dato-valor">
-                {formulario.salidaDeBienes ? "Sí, solicitada" : "No requiere"}
-              </span>
-            </div>
-            {formulario.salidaDeBienes && (
-              <>
-                <div className="reservar-dato-fila">
-                  <span className="reservar-dato-label">Fecha de regreso:</span>
-                  <span className="reservar-dato-valor">{formulario.fechaRegreso}</span>
-                </div>
-                <div className="reservar-dato-fila">
-                  <span className="reservar-dato-label">Destino:</span>
-                  <span className="reservar-dato-valor">{formulario.destino || "No especificado"}</span>
-                </div>
-                <div className="reservar-dato-fila">
-                  <span className="reservar-dato-label">Equipos a retirar:</span>
-                  <span className="reservar-dato-valor">
-                    {formulario.equiposSalida.length} equipos marcados
-                  </span>
-                </div>
-              </>
-            )}
             <div className="reservar-dato-fila">
               <span className="reservar-dato-label">Observaciones:</span>
               <span className="reservar-dato-valor">
@@ -1479,6 +1574,7 @@ function PasoExito({
   espacios,
   equipos,
   onHacerOtra,
+  onReutilizar,
   onImprimir,
   onIrCalendario
 }) {
@@ -1559,6 +1655,9 @@ function PasoExito({
           <Boton variante="secundario" onClick={onHacerOtra}>
             Hacer otra reserva
           </Boton>
+          <Boton variante="secundario" icono={Copy} onClick={onReutilizar}>
+            Reutilizar para otra fecha
+          </Boton>
           <Boton variante="secundario" icono={Printer} onClick={onImprimir}>
             Descargar comprobante en PDF
           </Boton>
@@ -1577,6 +1676,7 @@ function MisReservas({
   espacios,
   rolActual,
   onEditar,
+  onReutilizar,
   onSolicitarCancelar
 }) {
   const hoy = hoyISO();
@@ -1590,7 +1690,9 @@ function MisReservas({
           <span style={{ fontWeight: 600 }}>{r.fecha}</span>
           {r.tipo === "semestre" && (
             <div>
-              <span className="reservar-badge-semestre">Semestral</span>
+              <span className="reservar-badge-semestre">
+                Recurrente{r.fechasSemestre?.length > 1 ? ` · ${r.fechasSemestre.length} sesiones` : ""}
+              </span>
             </div>
           )}
         </div>
@@ -1642,12 +1744,11 @@ function MisReservas({
         const esActiva = r.estado === "pendiente" || r.estado === "confirmada";
         const esFutura = r.fecha >= hoy;
  
-        if (!esActiva || !esFutura) {
-          return <span className="texto-suave" style={{ fontSize: "0.85rem" }}>—</span>;
-        }
+        const puedeModificar = esActiva && esFutura;
  
         return (
           <div className="reservar-tabla-acciones">
+            {puedeModificar && (<>
             <Boton
               variante="secundario"
               tamaño="sm"
@@ -1665,6 +1766,16 @@ function MisReservas({
               title="Cancelar reserva"
             >
               Cancelar
+            </Boton>
+            </>)}
+            <Boton
+              variante="fantasma"
+              tamaño="sm"
+              icono={Copy}
+              onClick={() => onReutilizar(r)}
+              title="Crear una reserva nueva con estos mismos datos"
+            >
+              Reutilizar
             </Boton>
           </div>
         );
@@ -1759,7 +1870,7 @@ function DocumentoImprimible({
           </div>
           <div>
             <strong>Tipo de Reserva:</strong>{" "}
-            {formulario.tipo === "semestre" ? "Semestral (Recurrente)" : "Ocasional"}
+            {describirRecurrencia(formulario, formulario.fechasSemestre || resultadoValidacion.fechas)}
           </div>
         </div>
       </div>
@@ -1788,9 +1899,6 @@ function DocumentoImprimible({
           </div>
           <div>
             <strong>Apoyo Técnico Requerido:</strong> {formulario.apoyoTecnico}
-          </div>
-          <div>
-            <strong>Salida de Bienes:</strong> {formulario.salidaDeBienes ? "Sí, solicitada" : "No"}
           </div>
         </div>
       </div>
@@ -1844,3 +1952,5 @@ function IndicadorUnidades({ eq }) {
     </span>
   );
 }
+ 
+ 

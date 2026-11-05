@@ -36,8 +36,8 @@ export const ESPACIOS_SILENCIO = ["esp-maternidad", "esp-uci"];
 export const MONTAJE_POR_DEFECTO_MIN = 15;
 /** Anticipación recomendada (días): 1 semana o 5 días según el cliente. */
 export const DIAS_ANTICIPACION_RECOMENDADA = 5;
-/** Máximo de semanas que se revisan en una reserva por semestre. */
-export const MAX_SEMANAS_SEMESTRE = 20;
+/** Máximo de sesiones que se generan en una reserva recurrente. */
+export const MAX_SESIONES_RECURRENTE = 40;
 const PASO_ALTERNATIVAS_MIN = 30;
  
 /* ---------- utilidades de fecha ---------- */
@@ -60,25 +60,91 @@ export function sumarDias(fechaISO, dias) {
   return hoyISO(d);
 }
  
-/** Fechas semanales desde fechaInicio hasta fechaHasta (incluida). */
-export function generarFechasSemestre(fechaInicio, fechaHasta, max = MAX_SEMANAS_SEMESTRE) {
-  if (!fechaInicio) return [];
-  const fechas = [fechaInicio];
+export const NOMBRES_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+ 
+/** Días que se pueden elegir en una reserva recurrente (n = Date.getDay()). */
+export const DIAS_SEMANA = [
+  { n: 1, corto: "L", nombre: "Lunes" },
+  { n: 2, corto: "M", nombre: "Martes" },
+  { n: 3, corto: "X", nombre: "Miércoles" },
+  { n: 4, corto: "J", nombre: "Jueves" },
+  { n: 5, corto: "V", nombre: "Viernes" },
+  { n: 6, corto: "S", nombre: "Sábado" }
+];
+ 
+export function diaDeSemana(fechaISO) {
+  return new Date(`${fechaISO}T00:00:00`).getDay();
+}
+ 
+/** Días de la semana elegidos; si no hay ninguno, el día de la fecha inicial. */
+export function diasEfectivos(datos) {
+  const elegidos = (datos.diasSemana || []).map(Number);
+  if (elegidos.length) return elegidos;
+  return datos.fecha ? [diaDeSemana(datos.fecha)] : [];
+}
+ 
+/**
+ * Fechas de una reserva recurrente. La fecha inicial siempre es la primera sesión.
+ *  - frecuencia "semanal":   cada semana en los días elegidos, hasta fechaHasta
+ *  - frecuencia "quincenal": una semana sí y otra no, en los días elegidos
+ *  - frecuencia "fechas":    la fecha inicial más las fechas elegidas una a una
+ */
+export function generarFechasRecurrentes(datos, max = MAX_SESIONES_RECURRENTE) {
+  const { fecha, fechaHasta, frecuencia = "semanal", fechasElegidas = [] } = datos;
+  if (!fecha) return [];
+  if (frecuencia === "fechas") {
+    return [...new Set([fecha, ...fechasElegidas.filter(Boolean)])].sort().slice(0, max);
+  }
+  const fechas = [fecha];
   if (!fechaHasta) return fechas;
-  let f = sumarDias(fechaInicio, 7);
-  while (f <= fechaHasta && fechas.length < max) {
-    fechas.push(f);
-    f = sumarDias(f, 7);
+  const dias = diasEfectivos(datos);
+  const intervalo = frecuencia === "quincenal" ? 2 : 1;
+  const lunesInicial = sumarDias(fecha, -((diaDeSemana(fecha) + 6) % 7));
+  let f = sumarDias(fecha, 1);
+  let vueltas = 0;
+  while (f <= fechaHasta && fechas.length < max && vueltas < 800) {
+    const semana = Math.floor(diasEntre(lunesInicial, f) / 7);
+    if (semana % intervalo === 0 && dias.includes(diaDeSemana(f))) fechas.push(f);
+    f = sumarDias(f, 1);
+    vueltas++;
   }
   return fechas;
 }
  
-/** Fechas que ocupa una solicitud (una sola, o todas las semanas). */
+/** Se mantiene por compatibilidad: fechas semanales desde fechaInicio hasta fechaHasta. */
+export function generarFechasSemestre(fechaInicio, fechaHasta, max = MAX_SESIONES_RECURRENTE) {
+  return generarFechasRecurrentes({ fecha: fechaInicio, fechaHasta, frecuencia: "semanal" }, max);
+}
+ 
+/** Fechas que ocupa una solicitud (una sola, o todas las sesiones recurrentes). */
 export function fechasSolicitadas(datos) {
-  if (datos.tipo === "semestre" && datos.fechaHasta) {
-    return generarFechasSemestre(datos.fecha, datos.fechaHasta);
-  }
-  return datos.fecha ? [datos.fecha] : [];
+  if (datos.tipo !== "semestre") return datos.fecha ? [datos.fecha] : [];
+  return generarFechasRecurrentes(datos);
+}
+ 
+/** Texto corto para resumen, tabla y PDF. */
+export function describirRecurrencia(datos, fechas = fechasSolicitadas(datos)) {
+  if (datos.tipo !== "semestre") return "Ocasional (1 sesión)";
+  const n = fechas.length;
+  if (datos.frecuencia === "fechas") return `Fechas específicas (${n} sesiones)`;
+  const dias = diasEfectivos(datos)
+    .slice()
+    .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+    .map((d) => NOMBRES_DIA[d])
+    .join(", ");
+  const frecuencia = datos.frecuencia === "quincenal" ? "Quincenal" : "Semanal";
+  return `${frecuencia}: ${dias} (${n} sesiones)`;
+}
+ 
+/** Espacios que se bloquean entre sí: el mismo, su aula (padre) y sus módulos (hijos). */
+export function espaciosRelacionados(espacioId, espacios = []) {
+  const ids = new Set([espacioId]);
+  const e = espacios.find((x) => x.id === espacioId);
+  if (e?.padre) ids.add(e.padre);
+  espacios.forEach((x) => {
+    if (x.padre === espacioId) ids.add(x.id);
+  });
+  return ids;
 }
  
 /** Fechas que ocupa una reserva ya guardada. */
@@ -118,7 +184,7 @@ export function unidadesNecesarias(practica, estudiantes, eq) {
   const rec = calcularRecursos(practica, estudiantes).find((r) => r.tipo === eq.tipo);
   return rec ? rec.cantidad : 1;
 }
-
+ 
 /**
  * @param {object} datos  { id?, practicaId, espacio, fecha, horaInicio, horaFin, estudiantes,
  *                          tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
@@ -139,6 +205,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
  
   const practica = practicas.find((p) => p.id === datos.practicaId) || null;
   const espacio = espacios.find((e) => e.id === datos.espacio) || null;
+  const relacionados = espaciosRelacionados(datos.espacio, espacios);
   const montaje = practica?.tiempoMontajeMin ?? MONTAJE_POR_DEFECTO_MIN;
   const ini = horaAMinutos(datos.horaInicio);
   const fin = horaAMinutos(datos.horaFin);
@@ -205,14 +272,25 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     }
   }
  
-  /* 6. Reservas por semestre */
+  /* 6. Reservas recurrentes (semanal, quincenal o fechas específicas) */
   if (datos.tipo === "semestre") {
-    if (!datos.fechaHasta) err("fechaHasta", "Indica hasta qué fecha se repite la reserva.");
-    else if (datos.fechaHasta < datos.fecha) {
+    const frecuencia = datos.frecuencia || "semanal";
+    if (frecuencia === "fechas") {
+      const elegidas = datos.fechasElegidas || [];
+      if (!elegidas.length) {
+        err("fechasElegidas", "Agrega al menos una fecha además de la inicial.");
+      } else if (elegidas.some((f) => f < hoy)) {
+        err("fechasElegidas", "Hay fechas elegidas que ya pasaron.");
+      }
+    } else if (!datos.fechaHasta) {
+      err("fechaHasta", "Indica hasta qué fecha se repite la reserva.");
+    } else if (datos.fechaHasta < datos.fecha) {
       err("fechaHasta", "La fecha final debe ser posterior a la fecha inicial.");
+    } else if (diasEfectivos(datos).length === 0) {
+      err("fechaHasta", "Elige al menos un día de la semana.");
     }
-    if (fechas.length >= MAX_SEMANAS_SEMESTRE) {
-      advertencias.push(`Se revisaron las primeras ${MAX_SEMANAS_SEMESTRE} semanas.`);
+    if (fechas.length >= MAX_SESIONES_RECURRENTE) {
+      advertencias.push(`Se revisaron las primeras ${MAX_SESIONES_RECURRENTE} sesiones.`);
     }
   }
  
@@ -251,11 +329,15 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
         const huella = `${r.horaInicio} a ${r.horaFin} (${r.id})`;
  
         /* mismo espacio */
-        if (r.espacio === datos.espacio) {
+        if (relacionados.has(r.espacio)) {
+          const quien =
+            r.espacio === datos.espacio
+              ? espacio?.nombre || "El espacio"
+              : `${rEspacio?.nombre || r.espacio} (comparte espacio con ${espacio?.nombre || "este"})`;
           if (solapa(ini, fin, rIni, rFin)) {
             err(
               "horaInicio",
-              `${prefijo(f)}${espacio?.nombre || "El espacio"} ya está reservado de ${huella}.`
+              `${prefijo(f)}${quien} ya está reservado de ${huella}.`
             );
           } else if (rFin <= ini && ini - rFin < montaje) {
             err(
@@ -271,7 +353,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
         }
  
         /* cruce de ruido */
-        if (r.espacio !== datos.espacio && solapa(ini, fin, rIni, rFin)) {
+        if (!relacionados.has(r.espacio) && solapa(ini, fin, rIni, rFin)) {
           if (espacio?.ruidoso && ESPACIOS_SILENCIO.includes(r.espacio)) {
             err(
               "espacio",
@@ -332,7 +414,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
       estadoEquipo.set(id, { estado: "disponible", detalle: `Alcanza: ${libres} libres en esa franja` });
     }
   });
-
+ 
   /* 9. Equipos adicionales y salida de bienes */
   if (idsAdicionales.length > 0) {
     advertencias.push(
@@ -387,7 +469,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     alternativas: { horarios: [], espacios: [] }
   };
  
-  if (!resultado.esValido && !opciones.sinAlternativas && fin > ini) {
+  if (!resultado.esValido && !opciones.sinAlternativas && fin > ini && datos.fecha) {
     resultado.alternativas = sugerirAlternativas(datos, ctx);
   }
   return resultado;

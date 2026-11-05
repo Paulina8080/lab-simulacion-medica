@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Filter, ExternalLink, CalendarCheck2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import Tarjeta from "../../components/Tarjeta";
@@ -7,6 +8,7 @@ import EtiquetaEstado from "../../components/EtiquetaEstado";
 import Modal from "../../components/Modal";
 import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
+import { fechasDe } from "../../utils/reglasReserva";
 
 export const FECHA_REFERENCIA = "2026-10-27";
 
@@ -36,14 +38,16 @@ const textoCorto = (s, opciones) => aFecha(s).toLocaleDateString("es-CO", opcion
 export default function VistaCalendario({ pantallaCompleta = false }) {
   const { espacios, reservas, practicas } = useApp();
 
-  const [fecha, setFecha] = useState(FECHA_REFERENCIA);
+  const [searchParams] = useSearchParams();
+  const fechaParam = searchParams.get("fecha");
+  const [fecha, setFecha] = useState(/^\d{4}-\d{2}-\d{2}$/.test(fechaParam || "") ? fechaParam : FECHA_REFERENCIA);
   const [vista, setVista] = useState(pantallaCompleta ? "semana" : "dia");
   const [espacioFiltro, setEspacioFiltro] = useState("todos");
   const [reservaModal, setReservaModal] = useState(null);
 
   const espaciosVisibles = espacioFiltro === "todos" ? espacios : espacios.filter((e) => e.id === espacioFiltro);
   const activas = reservas.filter((r) => !INACTIVAS.includes(r.estado));
-  const delDia = (dia) => activas.filter((r) => r.fecha === dia && espaciosVisibles.some((e) => e.id === r.espacio));
+  const delDia = (dia) => activas.filter((r) => fechasDe(r).includes(dia) && espaciosVisibles.some((e) => e.id === r.espacio));
 
   const semana = diasSemana(fecha);
   const paso = vista === "semana" ? 7 : 1;
