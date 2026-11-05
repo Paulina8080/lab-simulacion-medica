@@ -105,7 +105,7 @@ export default function Reservar() {
     espacio: "esp-aph",
     fecha: sumarDias(hoyISO(), 7),
     horaInicio: "08:00",
-    horaFin: "13:30",
+    horaFin: "11:00",
     ...datosDeCuenta(usuarioActual),
     semestre: 5,
     tipo: "ocasional",
@@ -121,7 +121,13 @@ export default function Reservar() {
     equiposAdicionales: [], // [{ id, motivo }]
     equiposSalida: [],      // [id]
     fechaRegreso: "",
-    destino: ""
+    destino: "",
+    // Nuevos campos: pacientes simulados, especificaciones y duración editable
+    pacientesSimulados: false,
+    cantidadPacientes: 1,
+    guionCaso: "",
+    especSimuladores: "",
+    duracionMinPersonalizada: ""
   });
  
   // Sincronizar automáticamente si llega o cambia el parámetro ?practica= en la URL
@@ -136,7 +142,7 @@ export default function Reservar() {
           (ad) => !pEquipos.includes(ad.id)
         );
         const iniMin = horaAMinutos(prev.horaInicio || "08:00");
-        const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 330)));
+        const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 180)));
  
         return {
           ...prev,
@@ -205,6 +211,38 @@ export default function Reservar() {
   // Manejo de cambios estándar en inputs del formulario
   const manejarCambio = (e) => {
     const { name, value, type, checked } = e.target;
+
+    if (name === "duracionMinPersonalizada") {
+      const dur = Number(value);
+      setFormulario((prev) => {
+        let nuevoFin = prev.horaFin;
+        if (dur > 0) {
+          const iniMin = horaAMinutos(prev.horaInicio || "08:00");
+          nuevoFin = minutosAHora(Math.min(1140, iniMin + dur));
+        }
+        return {
+          ...prev,
+          duracionMinPersonalizada: value,
+          horaFin: nuevoFin
+        };
+      });
+      return;
+    }
+
+    if (name === "horaInicio") {
+      setFormulario((prev) => {
+        const dur = Number(prev.duracionMinPersonalizada) || practicaSeleccionada?.duracionMin || 180;
+        const iniMin = horaAMinutos(value || "08:00");
+        const finCalculada = minutosAHora(Math.min(1140, iniMin + dur));
+        return {
+          ...prev,
+          horaInicio: value,
+          horaFin: finCalculada
+        };
+      });
+      return;
+    }
+
     setFormulario((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value
@@ -225,7 +263,7 @@ export default function Reservar() {
         ? (pObj.grupoReferencia || Math.min(Number(prev.estudiantes) || 1, pObj.maxEstudiantes || 14))
         : prev.estudiantes;
       const iniMin = horaAMinutos(prev.horaInicio || "08:00");
-      const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 330)));
+      const finCalculada = minutosAHora(Math.min(1140, iniMin + (pObj?.duracionMin || 180)));
  
       return {
         ...prev,
@@ -335,7 +373,13 @@ export default function Reservar() {
       fechasElegidas: formulario.fechasElegidas,
       fechasSemestre:
         formulario.tipo === "semestre" ? resultadoValidacion.fechas : undefined,
-      historial: reservaEnEdicion?.historial
+      historial: reservaEnEdicion?.historial,
+      // Nuevos campos
+      pacientesSimulados: Boolean(formulario.pacientesSimulados),
+      cantidadPacientes: formulario.pacientesSimulados ? Number(formulario.cantidadPacientes) : 0,
+      guionCaso: formulario.pacientesSimulados ? formulario.guionCaso : "",
+      especSimuladores: formulario.especSimuladores || "",
+      duracionMinPersonalizada: formulario.duracionMinPersonalizada ? Number(formulario.duracionMinPersonalizada) : undefined
     };
  
     const nueva = agregarReserva(payload);
@@ -352,7 +396,7 @@ export default function Reservar() {
       espacio: "esp-aph",
       fecha: sumarDias(hoyISO(), 7),
       horaInicio: "08:00",
-      horaFin: "13:30",
+      horaFin: "11:00",
       ...datosDeCuenta(usuarioActual),
       semestre: 5,
       tipo: "ocasional",
@@ -368,7 +412,12 @@ export default function Reservar() {
       equiposAdicionales: [],
       equiposSalida: [],
       fechaRegreso: "",
-      destino: ""
+      destino: "",
+      pacientesSimulados: false,
+      cantidadPacientes: 1,
+      guionCaso: "",
+      especSimuladores: "",
+      duracionMinPersonalizada: ""
     });
     setReservaEnEdicion(null);
     setReutilizandoDe(null);
@@ -418,7 +467,12 @@ export default function Reservar() {
       equiposAdicionales: reserva.equiposAdicionales || [],
       equiposSalida: [],
       fechaRegreso: "",
-      destino: ""
+      destino: "",
+      pacientesSimulados: reserva.pacientesSimulados || false,
+      cantidadPacientes: reserva.cantidadPacientes || 1,
+      guionCaso: reserva.guionCaso || "",
+      especSimuladores: reserva.especSimuladores || "",
+      duracionMinPersonalizada: reserva.duracionMinPersonalizada ? String(reserva.duracionMinPersonalizada) : ""
     });
     setReservaEnEdicion(reserva);
     setPaso(1);
@@ -454,7 +508,12 @@ export default function Reservar() {
       equiposAdicionales: reserva.equiposAdicionales || [],
       equiposSalida: [],
       fechaRegreso: "",
-      destino: ""
+      destino: "",
+      pacientesSimulados: reserva.pacientesSimulados || false,
+      cantidadPacientes: reserva.cantidadPacientes || 1,
+      guionCaso: reserva.guionCaso || "",
+      especSimuladores: reserva.especSimuladores || "",
+      duracionMinPersonalizada: reserva.duracionMinPersonalizada ? String(reserva.duracionMinPersonalizada) : ""
     });
     setReservaEnEdicion(null);
     setReservaCreada(null);
@@ -1043,17 +1102,37 @@ function PasoFormulario({
             requerido
             opciones={practicas.map((p) => ({
               valor: p.id,
-              texto: `${p.nombre} (${p.duracionMin} min - máx. ${p.maxEstudiantes} est.)`
+              texto: `${p.nombre} (~${p.duracionMin} min ref. · máx. ${p.maxEstudiantes} est.)`
             }))}
           />
  
           {practicaSeleccionada && (
             <div className="reservar-practica-info">
-              <span style={{ fontWeight: 600 }}>Parámetros de la práctica seleccionada:</span>
+              <span style={{ fontWeight: 600 }}>Parámetros de referencia de la práctica seleccionada:</span>
               <div className="reservar-practica-metricas">
                 <span>Montaje: <strong>{practicaSeleccionada.tiempoMontajeMin} min</strong></span>
-                <span>Duración estándar: <strong>{practicaSeleccionada.duracionMin} min</strong></span>
+                <span>
+                  Duración de referencia: <strong>{practicaSeleccionada.duracionMin} min</strong>
+                  <span className="reservar-ref-nota"> (ajustable abajo)</span>
+                </span>
                 <span>Cupo máximo: <strong>{practicaSeleccionada.maxEstudiantes} estudiantes</strong></span>
+              </div>
+              <div className="reservar-duracion-editable">
+                <label className="reservar-duracion-label" htmlFor="duracionMinPersonalizada">
+                  Duración real de tu sesión (min)
+                  <span className="reservar-ref-nota"> — el valor de referencia es {practicaSeleccionada.duracionMin} min, ajústalo si necesitas más o menos tiempo</span>
+                </label>
+                <input
+                  id="duracionMinPersonalizada"
+                  type="number"
+                  name="duracionMinPersonalizada"
+                  className="reservar-duracion-input"
+                  min={30}
+                  max={600}
+                  placeholder={`${practicaSeleccionada.duracionMin}`}
+                  value={formulario.duracionMinPersonalizada}
+                  onChange={manejarCambio}
+                />
               </div>
             </div>
           )}
@@ -1156,6 +1235,56 @@ function PasoFormulario({
             onChange={manejarCambio}
             placeholder="Especificaciones de calibración, simuladores especiales o condiciones requeridas..."
             filas={2}
+          />
+
+          {/* Sección: Pacientes Simulados */}
+          <div className="reservar-seccion-simulados">
+            <label className="reservar-toggle-label">
+              <input
+                type="checkbox"
+                name="pacientesSimulados"
+                checked={formulario.pacientesSimulados}
+                onChange={manejarCambio}
+              />
+              <span>Solicitar pacientes simulados (actores / voluntarios para el caso clínico)</span>
+            </label>
+            {formulario.pacientesSimulados && (
+              <div className="reservar-simulados-detalle">
+                <CampoFormulario
+                  label="Cantidad de pacientes simulados"
+                  nombre="cantidadPacientes"
+                  tipo="number"
+                  min={1}
+                  max={20}
+                  valor={formulario.cantidadPacientes}
+                  onChange={manejarCambio}
+                  requerido
+                  ayuda="Número de actores o voluntarios necesarios para la sesión"
+                />
+                <CampoFormulario
+                  label="Guión / descripción del caso clínico"
+                  nombre="guionCaso"
+                  tipo="textarea"
+                  valor={formulario.guionCaso}
+                  onChange={manejarCambio}
+                  placeholder="Describe el caso clínico, contexto del paciente simulado, síntomas a representar, instrucciones para el actor..."
+                  filas={4}
+                  ayuda="El técnico usará este guión para preparar la escena y hacer el briefing del paciente simulado"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Sección: Especificaciones especiales de simuladores */}
+          <CampoFormulario
+            label="Especificaciones especiales de simuladores"
+            nombre="especSimuladores"
+            tipo="textarea"
+            valor={formulario.especSimuladores}
+            onChange={manejarCambio}
+            placeholder="Ej: SimMan con quemadura en brazo derecho · Feto en posición podálica · Paro cardíaco al minuto 5 · Simulador de trauma con herida penetrante en abdomen..."
+            filas={2}
+            ayuda="Configuraciones o escenarios específicos que el técnico debe preparar en los simuladores"
           />
         </Tarjeta>
  
@@ -1471,6 +1600,14 @@ function PasoResumen({
               <span className="reservar-dato-label">Apoyo técnico:</span>
               <span className="reservar-dato-valor">{formulario.apoyoTecnico}</span>
             </div>
+            {formulario.duracionMinPersonalizada && (
+              <div className="reservar-dato-fila">
+                <span className="reservar-dato-label">Duración ajustada:</span>
+                <span className="reservar-dato-valor">
+                  {formulario.duracionMinPersonalizada} min (ref. {practicaSeleccionada?.duracionMin || 330} min)
+                </span>
+              </div>
+            )}
           </div>
         </Tarjeta>
  
@@ -1526,9 +1663,9 @@ function PasoResumen({
           )}
         </Tarjeta>
  
-        {/* Tarjeta: Observaciones */}
+        {/* Tarjeta: Requerimientos especiales y Observaciones */}
         <Tarjeta
-          titulo="Observaciones"
+          titulo="Requerimientos de Simulación y Observaciones"
           accion={
             <Boton variante="fantasma" tamaño="sm" icono={Edit3} onClick={onEditar}>
               Editar
@@ -1537,7 +1674,31 @@ function PasoResumen({
         >
           <div className="reservar-datos-lista">
             <div className="reservar-dato-fila">
-              <span className="reservar-dato-label">Observaciones:</span>
+              <span className="reservar-dato-label">Pacientes simulados:</span>
+              <span className="reservar-dato-valor">
+                {formulario.pacientesSimulados
+                  ? `Sí (${formulario.cantidadPacientes} paciente${formulario.cantidadPacientes > 1 ? "s" : ""})`
+                  : "No solicitados"}
+              </span>
+            </div>
+            {formulario.pacientesSimulados && formulario.guionCaso && (
+              <div className="reservar-dato-fila" style={{ flexDirection: "column", alignItems: "flex-start", gap: "0.25rem" }}>
+                <span className="reservar-dato-label">Guión del caso clínico:</span>
+                <p className="reservar-dato-valor" style={{ margin: 0, whiteSpace: "pre-wrap", background: "var(--fondo-suave)", padding: "0.5rem", borderRadius: "var(--radio-sm)", width: "100%" }}>
+                  {formulario.guionCaso}
+                </p>
+              </div>
+            )}
+            {formulario.especSimuladores && (
+              <div className="reservar-dato-fila" style={{ flexDirection: "column", alignItems: "flex-start", gap: "0.25rem" }}>
+                <span className="reservar-dato-label">Especificaciones de simuladores:</span>
+                <p className="reservar-dato-valor" style={{ margin: 0, whiteSpace: "pre-wrap", background: "var(--fondo-suave)", padding: "0.5rem", borderRadius: "var(--radio-sm)", width: "100%" }}>
+                  {formulario.especSimuladores}
+                </p>
+              </div>
+            )}
+            <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Observaciones generales:</span>
               <span className="reservar-dato-valor">
                 {formulario.observaciones || "Sin observaciones adicionales"}
               </span>
@@ -1616,6 +1777,16 @@ function PasoExito({
           <div>
             <strong>Registrada por:</strong> {reserva.creadaPor} • {formatoFechaHora(reserva.fechaSolicitud)}
           </div>
+          {reserva.pacientesSimulados && (
+            <div>
+              <strong>Pacientes simulados:</strong> {reserva.cantidadPacientes} paciente{reserva.cantidadPacientes > 1 ? "s" : ""}
+            </div>
+          )}
+          {reserva.especSimuladores && (
+            <div>
+              <strong>Especificaciones de simuladores:</strong> {reserva.especSimuladores}
+            </div>
+          )}
         </div>
  
         {/* Equipos reservados */}
@@ -1928,7 +2099,43 @@ function DocumentoImprimible({
         </table>
       </div>
  
-      {/* Sección 4: Firmas de Conformidad */}
+      {/* Sección 4: Requerimientos Especiales de Simulación y Observaciones */}
+      <div className="reservar-print-seccion">
+        <div className="reservar-print-seccion-titulo">4. Requerimientos Especiales de Simulación y Observaciones</div>
+        <div className="reservar-print-grid-2">
+          <div>
+            <strong>Pacientes Simulados:</strong>{" "}
+            {formulario.pacientesSimulados
+              ? `Sí (${formulario.cantidadPacientes} paciente${formulario.cantidadPacientes > 1 ? "s" : ""})`
+              : "No solicitados"}
+          </div>
+          {formulario.duracionMinPersonalizada && (
+            <div>
+              <strong>Duración Personalizada:</strong> {formulario.duracionMinPersonalizada} min
+            </div>
+          )}
+        </div>
+        {formulario.pacientesSimulados && formulario.guionCaso && (
+          <div style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
+            <strong>Guión / Caso Clínico:</strong>
+            <p style={{ margin: "0.25rem 0", whiteSpace: "pre-wrap" }}>{formulario.guionCaso}</p>
+          </div>
+        )}
+        {formulario.especSimuladores && (
+          <div style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
+            <strong>Especificaciones de Simuladores:</strong>
+            <p style={{ margin: "0.25rem 0", whiteSpace: "pre-wrap" }}>{formulario.especSimuladores}</p>
+          </div>
+        )}
+        {formulario.observaciones && (
+          <div style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
+            <strong>Observaciones Generales:</strong>
+            <p style={{ margin: "0.25rem 0", whiteSpace: "pre-wrap" }}>{formulario.observaciones}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Sección 5: Firmas de Conformidad */}
       <div className="reservar-print-firmas">
         <div className="reservar-print-firma-linea">
           <strong>Firma del Docente Solicitante</strong>

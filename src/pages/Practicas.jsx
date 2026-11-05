@@ -271,7 +271,7 @@ export default function Practicas() {
                   <div className="parametro-item">
                     <Clock size={16} className="icono-param" aria-hidden="true" />
                     <div>
-                      <span className="param-label">Duración</span>
+                      <span className="param-label">Duración ref.</span>
                       <strong>{formatearDuracion(practica.duracionMin)}</strong>
                     </div>
                   </div>
@@ -406,12 +406,12 @@ export default function Practicas() {
               )}
 
               <div className="ficha-item">
-                <span className="ficha-label">Duración programada</span>
+                <span className="ficha-label">Duración de referencia</span>
                 <strong className="ficha-valor">
                   {formatearDuracion(practicaModal.duracionMin)}
                 </strong>
                 <span className="texto-suave ficha-subvalor">
-                  {practicaModal.duracionMin} minutos continuos
+                  Valor sugerido · editable en la reserva
                 </span>
               </div>
 
