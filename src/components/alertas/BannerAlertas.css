@@ -1,0 +1,320 @@
+.banner-alertas-wrapper {
+  width: 100%;
+  position: relative;
+  z-index: 95;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--borde);
+  box-shadow: var(--sombra-sm);
+  animation: bannerSlideIn 0.2s ease-out;
+}
+
+.banner-alerta-contenedor {
+  display: flex;
+  flex-direction: column;
+}
+
+.banner-alerta-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 0.75rem 1.5rem;
+  border-left: 5px solid transparent;
+  transition: background-color 0.15s ease;
+}
+
+/* Colores de fondo sutiles según severidad */
+.banner-sev-urgente {
+  background-color: rgba(239, 67, 77, 0.08);
+}
+
+.banner-sev-aviso {
+  background-color: rgba(249, 161, 44, 0.09);
+}
+
+.banner-sev-exito {
+  background-color: rgba(67, 182, 73, 0.08);
+}
+
+.banner-sev-info {
+  background-color: rgba(19, 117, 152, 0.08);
+}
+
+.banner-item-secundario {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 0.65rem 1.5rem;
+}
+
+.banner-contenido-principal {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 1;
+}
+
+.banner-icono-contenedor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.banner-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.banner-cabecera-linea {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.banner-badge-sev {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radio-sm);
+  letter-spacing: 0.03em;
+}
+
+.badge-urgente {
+  background-color: var(--color-rojo);
+  color: #ffffff;
+}
+
+.badge-aviso {
+  background-color: var(--color-naranja);
+  color: #ffffff;
+}
+
+.badge-exito {
+  background-color: var(--color-verde-vivo);
+  color: #ffffff;
+}
+
+.badge-info {
+  background-color: var(--color-azul);
+  color: #ffffff;
+}
+
+.banner-titulo {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.banner-tiempo-restante {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-rojo);
+  background: rgba(239, 67, 77, 0.12);
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radio-sm);
+}
+
+.banner-mensaje {
+  font-size: 0.86rem;
+  color: var(--texto);
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* Acciones a la derecha */
+.banner-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.btn-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radio-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease-in-out;
+  white-space: nowrap;
+}
+
+.btn-banner-hecho {
+  background-color: var(--color-primario);
+  color: #ffffff;
+}
+
+.btn-banner-hecho:hover {
+  background-color: var(--color-primario-hover);
+}
+
+.btn-banner-revisada {
+  background-color: #ffffff;
+  color: var(--color-primario);
+  border-color: var(--color-primario);
+}
+
+.btn-banner-revisada:hover {
+  background-color: rgba(2, 105, 55, 0.08);
+}
+
+.btn-banner-correo {
+  background-color: rgba(19, 117, 152, 0.12);
+  color: var(--color-azul);
+  border-color: rgba(19, 117, 152, 0.3);
+}
+
+.btn-banner-correo:hover {
+  background-color: rgba(19, 117, 152, 0.2);
+}
+
+.btn-banner-enlace {
+  background-color: #ffffff;
+  color: var(--texto);
+  border-color: var(--borde);
+  text-decoration: none;
+}
+
+.btn-banner-enlace:hover {
+  background-color: var(--fondo-suave);
+  color: var(--color-primario);
+}
+
+.btn-banner-secundario {
+  background-color: #ffffff;
+  color: var(--texto-suave);
+  border-color: var(--borde);
+}
+
+.btn-banner-secundario:hover {
+  color: var(--texto);
+  background-color: var(--fondo-suave);
+}
+
+.btn-banner-icono {
+  background: transparent;
+  border: 1px solid var(--borde);
+  color: var(--texto-suave);
+  padding: 0.35rem 0.45rem;
+}
+
+.btn-banner-icono:hover {
+  background-color: var(--fondo-suave);
+  color: var(--texto);
+}
+
+/* Dropdown Posponer */
+.banner-dropdown-contenedor {
+  position: relative;
+}
+
+.banner-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  background: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-md);
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  z-index: 101;
+  overflow: hidden;
+  animation: fadeInMenu 0.15s ease-out;
+}
+
+.banner-dropdown-menu button {
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  border: none;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+  color: var(--texto);
+  transition: background-color 0.15s ease;
+}
+
+.banner-dropdown-menu button:hover {
+  background-color: var(--fondo-suave);
+  color: var(--color-primario);
+}
+
+/* Barra contador cuando hay múltiples alertas */
+.banner-contador-barra {
+  display: flex;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.03);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 0.25rem 1rem;
+}
+
+.btn-toggle-multiples {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  cursor: pointer;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radio-sm);
+  transition: color 0.15s ease;
+}
+
+.btn-toggle-multiples:hover {
+  color: var(--color-primario);
+}
+
+.banner-alertas-expandidas {
+  background-color: #fafcfb;
+  border-top: 1px solid var(--borde);
+}
+
+@keyframes bannerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInMenu {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 860px) {
+  .banner-alerta-item {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.75rem 1rem;
+  }
+  .banner-acciones {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}

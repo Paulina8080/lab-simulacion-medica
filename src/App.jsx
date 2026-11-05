@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
+import { NotificacionesProvider } from "./context/NotificacionesContext";
 import Layout from "./components/Layout";
 
 import Tablero from "./pages/Tablero";
@@ -41,23 +42,25 @@ function SoloCoordinacion({ children }) {
 export default function App() {
   return (
     <AppProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/acceso/:perfil" element={<AccesoDirecto />} />
-          <Route path="/pantalla/calendario" element={<PantallaCalendario />} />
-          <Route element={<RutasPrivadas />}>
-            <Route path="/" element={<SoloGestion><Tablero /></SoloGestion>} />
-            <Route path="/calendario" element={<Calendario />} />
-            <Route path="/reservar" element={<Reservar />} />
-            <Route path="/practicas" element={<Practicas />} />
-            <Route path="/equipos" element={<SoloGestion><Equipos /></SoloGestion>} />
-            <Route path="/mi-cuenta" element={<MiCuenta />} />
-            <Route path="/usuarios" element={<SoloCoordinacion><Usuarios /></SoloCoordinacion>} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <NotificacionesProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/acceso/:perfil" element={<AccesoDirecto />} />
+            <Route path="/pantalla/calendario" element={<PantallaCalendario />} />
+            <Route element={<RutasPrivadas />}>
+              <Route path="/" element={<SoloGestion><Tablero /></SoloGestion>} />
+              <Route path="/calendario" element={<Calendario />} />
+              <Route path="/reservar" element={<Reservar />} />
+              <Route path="/practicas" element={<Practicas />} />
+              <Route path="/equipos" element={<SoloGestion><Equipos /></SoloGestion>} />
+              <Route path="/mi-cuenta" element={<MiCuenta />} />
+              <Route path="/usuarios" element={<SoloCoordinacion><Usuarios /></SoloCoordinacion>} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </NotificacionesProvider>
     </AppProvider>
   );
 }

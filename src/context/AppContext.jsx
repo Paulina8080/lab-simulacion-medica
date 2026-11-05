@@ -230,6 +230,7 @@ export function AppProvider({ children }) {
         };
       })
     );
+    try { window.dispatchEvent(new CustomEvent('reserva-estado-cambiado', { detail: { id, nuevoEstado, motivo } })); } catch (e) {}
     mostrarNotificacion(`Reserva #${id} actualizada a estado: ${nuevoEstado}`, "info");
   };
 
