@@ -1,0 +1,187 @@
+.correo-simulado-contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.correo-simulado-aviso {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  background-color: rgba(19, 117, 152, 0.1);
+  border-left: 3px solid var(--color-azul);
+  border-radius: var(--radio-sm);
+  font-size: 0.82rem;
+  color: #0d546f;
+}
+
+/* Cabecera del cliente de correo */
+.correo-cliente-cabecera {
+  background-color: var(--fondo-suave);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  padding: 0.85rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.correo-campo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.correo-campo-label {
+  font-weight: 700;
+  color: var(--texto-suave);
+  width: 55px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.correo-campo-valor {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--texto);
+  flex-wrap: wrap;
+}
+
+.correo-email {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+.campo-asunto {
+  border-top: 1px solid var(--borde);
+  padding-top: 0.45rem;
+  margin-top: 0.2rem;
+}
+
+.correo-asunto-texto {
+  font-size: 0.95rem;
+  color: var(--color-primario);
+}
+
+/* Hoja de papel institucional */
+.correo-papel-institucional {
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  padding: 1.5rem 1.75rem;
+  box-shadow: var(--sombra-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.correo-membrete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.correo-logo {
+  height: 48px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.correo-membrete-textos {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.correo-inst-nombre {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  color: var(--color-primario);
+}
+
+.correo-inst-facultad {
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+}
+
+.correo-separador {
+  height: 2px;
+  background: linear-gradient(to right, var(--color-primario), var(--color-verde-lima));
+}
+
+.correo-cuerpo-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--texto);
+}
+
+.correo-parrafo {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.correo-lista-bullets {
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background-color: var(--fondo-suave);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--borde);
+}
+
+.correo-lista-numerada {
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.correo-caja-motivo {
+  background-color: #fef7ee;
+  border-left: 4px solid var(--color-naranja);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radio-sm);
+  color: #8c4701;
+  font-weight: 500;
+}
+
+.correo-pie-firma {
+  margin-top: 1rem;
+  border-top: 1px dashed var(--borde);
+  padding-top: 1rem;
+}
+
+.correo-firma-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+.correo-firma-datos strong {
+  color: var(--color-primario);
+  font-size: 0.85rem;
+}
+
+.correo-modal-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  width: 100%;
+}

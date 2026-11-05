@@ -1,0 +1,380 @@
+/**
+ * Utilidades para el sistema de Notificaciones y Alertas (Ítem 4).
+ * Reglas de negocio y generación de alarmas para Técnicos y Docentes.
+ */
+
+export const HORA_INICIAL_SIMULADA = "2026-10-27T06:00:00";
+
+/**
+ * Convierte un string "YYYY-MM-DD" y "HH:mm" a Date
+ */
+export function fechaHoraADate(fechaStr, horaStr = "00:00") {
+  if (!fechaStr) return new Date();
+  const [a, m, d] = fechaStr.slice(0, 10).split("-").map(Number);
+  const [h, min] = (horaStr || "00:00").split(":").map(Number);
+  return new Date(a, m - 1, d, h || 0, min || 0, 0);
+}
+
+/**
+ * Diferencia en minutos entre dos fechas/horas
+ * (fechaB - fechaA)
+ */
+export function diferenciaMinutos(fechaISOA, fechaISOB) {
+  const a = new Date(fechaISOA).getTime();
+  const b = new Date(fechaISOB).getTime();
+  return Math.round((b - a) / (1000 * 60));
+}
+
+/**
+ * Formatea una fecha y hora en texto legible en español
+ */
+export function formatearFechaCorta(fechaStr) {
+  if (!fechaStr) return "";
+  const [a, m, d] = fechaStr.slice(0, 10).split("-").map(Number);
+  const fecha = new Date(a, m - 1, d);
+  return fecha.toLocaleDateString("es-CO", {
+    day: "numeric",
+    month: "long"
+  });
+}
+
+/**
+ * Genera la vista previa del correo simulado institucional
+ */
+export function generarCorreoSimulado({
+  tipo, // 'aprobada' | 'rechazada' | 'cancelada'
+  reserva,
+  docenteNombre,
+  docenteCorreo,
+  espacioNombre,
+  practicaNombre,
+  motivo,
+  fechaEnvio
+}) {
+  const nombre = docenteNombre || reserva.docente || "Docente";
+  const correo = docenteCorreo || `${nombre.toLowerCase().replace(/[^a-z0-9]/g, ".")}@udea.edu.co`;
+  const fechaFormateada = formatearFechaCorta(reserva.fecha);
+  const horario = `${reserva.horaInicio} a ${reserva.horaFin}`;
+
+  let asunto = `Tu reserva del ${fechaFormateada} fue aprobada`;
+  let cuerpo = "";
+
+  if (tipo === "aprobada") {
+    asunto = `Tu reserva del ${fechaFormateada} fue aprobada`;
+    cuerpo = `Estimado(a) ${nombre},
+
+Nos complace informarle que su solicitud de reserva ha sido APROBADA por Coordinación con los siguientes detalles:
+
+• Práctica: ${practicaNombre || reserva.practica}
+• Espacio: ${espacioNombre || reserva.espacio}
+• Fecha: ${fechaFormateada} (${reserva.fecha})
+• Horario: ${horario}
+• Número de estudiantes: ${reserva.estudiantes || 0}
+• Docente responsable: ${nombre}
+
+Recomendaciones del Laboratorio de Simulación Médica:
+1. Recuerde confirmar su asistencia 24 horas antes de la sesión.
+2. Presentarse con al menos 10 minutos de anticipación para el ingreso de estudiantes.
+3. Uso obligatorio de bata blanca institucional y zapatos cerrados.
+
+Atentamente,
+Coordinación del Laboratorio de Simulación Médica
+Facultad de Medicina • Universidad de Antioquia
+Edificio Manuel Uribe Ángel • PBX: 604 219 6000 ext. 1201`;
+  } else if (tipo === "rechazada") {
+    asunto = `Tu reserva del ${fechaFormateada} fue rechazada`;
+    cuerpo = `Estimado(a) ${nombre},
+
+Le informamos que lamentablemente su solicitud de reserva para el día ${fechaFormateada} no ha podido ser aprobada por Coordinación.
+
+Detalles de la solicitud:
+• Práctica: ${practicaNombre || reserva.practica}
+• Espacio: ${espacioNombre || reserva.espacio}
+• Horario solicitado: ${horario}
+
+Motivo del rechazo:
+${motivo || "Cruce de horario o indisponibilidad técnica del espacio solicitado."}
+
+Le sugerimos ingresar a la plataforma y seleccionar una fecha u horario alternativo en el calendario de disponibilidad.
+
+Atentamente,
+Coordinación del Laboratorio de Simulación Médica
+Facultad de Medicina • Universidad de Antioquia`;
+  } else if (tipo === "cancelada") {
+    asunto = `Tu reserva del ${fechaFormateada} ha sido cancelada`;
+    cuerpo = `Estimado(a) ${nombre},
+
+Le notificamos que la reserva programada para el día ${fechaFormateada} (${horario}) en el espacio "${espacioNombre || reserva.espacio}" ha sido CANCELADA en el sistema.
+
+Motivo de la cancelación:
+${motivo || "Cancelación solicitada por el usuario o requerimiento extraordinario del laboratorio."}
+
+Si considera que se trata de un error o requiere reprogramar, comuníquese con el equipo técnico o cree una nueva solicitud.
+
+Atentamente,
+Laboratorio de Simulación Médica
+Facultad de Medicina • Universidad de Antioquia`;
+  }
+
+  return {
+    de: "Laboratorio de Simulación Médica <simulacion.medicina@udea.edu.co>",
+    para: `${nombre} <${correo}>`,
+    asunto,
+    fechaEnvio: fechaEnvio || new Date().toISOString(),
+    cuerpo
+  };
+}
+
+/**
+ * Crea una notificación para el docente ante un cambio de estado
+ */
+export function crearNotificacionDocente({
+  reserva,
+  nuevoEstado,
+  motivo,
+  docenteUsuario,
+  espacioNombre,
+  practicaNombre,
+  fechaHoraActual
+}) {
+  const fechaISO = fechaHoraActual || new Date().toISOString();
+  const fechaTexto = formatearFechaCorta(reserva.fecha);
+  const esp = espacioNombre || reserva.espacio;
+
+  let tipoNotif = "reserva_aprobada";
+  let titulo = "Reserva aprobada";
+  let mensaje = `Tu reserva del ${fechaTexto} en ${esp} fue aprobada.`;
+  let severidad = "exito";
+
+  if (nuevoEstado === "rechazada") {
+    tipoNotif = "reserva_rechazada";
+    titulo = "Reserva rechazada";
+    mensaje = `Tu reserva del ${fechaTexto} en ${esp} fue rechazada.${motivo ? ` Motivo: ${motivo}` : ""}`;
+    severidad = "aviso";
+  } else if (nuevoEstado === "cancelada") {
+    tipoNotif = "reserva_cancelada";
+    titulo = "Reserva cancelada";
+    mensaje = `Tu reserva del ${fechaTexto} en ${esp} fue cancelada.${motivo ? ` Motivo: ${motivo}` : ""}`;
+    severidad = "aviso";
+  }
+
+  const tipoCorreo = nuevoEstado === "confirmada" ? "aprobada" : nuevoEstado;
+
+  const correoSimulado = generarCorreoSimulado({
+    tipo: tipoCorreo,
+    reserva,
+    docenteNombre: reserva.docente,
+    docenteCorreo: docenteUsuario?.correo,
+    espacioNombre,
+    practicaNombre,
+    motivo,
+    fechaEnvio: fechaISO
+  });
+
+  return {
+    id: `not-${Date.now().toString().slice(-5)}-${Math.random().toString(36).substring(2, 5)}`,
+    tipo: tipoNotif,
+    destinatarioRol: "docente",
+    destinatario: reserva.docente,
+    destinatarioId: docenteUsuario?.id || reserva.creadaPorId || null,
+    reservaId: reserva.id,
+    equipoId: null,
+    prestamoId: null,
+    titulo,
+    mensaje,
+    motivo: motivo || null,
+    severidad,
+    creadaEn: fechaISO,
+    estado: "pendiente",
+    pospuestaHasta: null,
+    requiereHecho: false,
+    correoSimulado
+  };
+}
+
+/**
+ * Evalúa el estado del laboratorio y retorna alertas técnicas generadas dinámicamente
+ * para el técnico / administrador según el reloj simulado.
+ */
+export function evaluarAlertasTecnicas({
+  relojSimuladoISO,
+  reservas = [],
+  salidas = [],
+  espacios = [],
+  practicas = [],
+  equipos = [],
+  notificacionesExistentes = []
+}) {
+  const nuevas = [];
+  const fechaRelojStr = relojSimuladoISO.slice(0, 10);
+  const horaRelojStr = relojSimuladoISO.slice(11, 16);
+  const dateReloj = new Date(relojSimuladoISO);
+
+  // 1. Prácticas próximas del día (1 hora y 30 min)
+  reservas
+    .filter((r) => r.fecha === fechaRelojStr && r.estado === "confirmada")
+    .forEach((r) => {
+      const dateInicio = fechaHoraADate(r.fecha, r.horaInicio);
+      const minRestantes = Math.round((dateInicio.getTime() - dateReloj.getTime()) / (1000 * 60));
+
+      const esp = espacios.find((e) => e.id === r.espacio)?.nombre || r.espacio;
+      const prac = practicas.find((p) => p.id === r.practica)?.nombre || r.practica;
+
+      // Alerta de 30 minutos o menos (Urgente)
+      if (minRestantes > 0 && minRestantes <= 30) {
+        nuevas.push({
+          id: `alarm-proxima-${r.id}-30m`,
+          claveDeduplicacion: `proxima-${r.id}`,
+          tipo: "practica_proxima",
+          destinatarioRol: "tecnico",
+          destinatario: null,
+          destinatarioId: null,
+          reservaId: r.id,
+          equipoId: null,
+          prestamoId: null,
+          titulo: `Práctica en ${minRestantes} min (${r.horaInicio})`,
+          mensaje: `En ${minRestantes} minutos inicia '${prac}' en ${esp} (${r.docente}).`,
+          motivo: null,
+          severidad: "urgente",
+          creadaEn: relojSimuladoISO,
+          minRestantes,
+          requiereHecho: false
+        });
+      }
+      // Alerta de 1 hora (entre 31 y 60 min)
+      else if (minRestantes > 30 && minRestantes <= 60) {
+        nuevas.push({
+          id: `alarm-proxima-${r.id}-1h`,
+          claveDeduplicacion: `proxima-${r.id}`,
+          tipo: "practica_proxima",
+          destinatarioRol: "tecnico",
+          destinatario: null,
+          destinatarioId: null,
+          reservaId: r.id,
+          equipoId: null,
+          prestamoId: null,
+          titulo: `Práctica en ~1 hora (${r.horaInicio})`,
+          mensaje: `En ${minRestantes} minutos inicia '${prac}' en ${esp} (${r.docente}).`,
+          motivo: null,
+          severidad: "aviso",
+          creadaEn: relojSimuladoISO,
+          minRestantes,
+          requiereHecho: false
+        });
+      }
+
+      // Alerta de montaje técnico pendiente (cuando faltan 60 min o menos)
+      if (minRestantes > 0 && minRestantes <= 60) {
+        nuevas.push({
+          id: `alarm-montaje-${r.id}`,
+          claveDeduplicacion: `montaje-${r.id}`,
+          tipo: "montaje_pendiente",
+          destinatarioRol: "tecnico",
+          destinatario: null,
+          destinatarioId: null,
+          reservaId: r.id,
+          equipoId: null,
+          prestamoId: null,
+          titulo: `Montaje pendiente: ${esp}`,
+          mensaje: `Alistar equipos e instrumental para '${prac}' antes de las ${r.horaInicio}.`,
+          motivo: null,
+          severidad: minRestantes <= 30 ? "urgente" : "aviso",
+          creadaEn: relojSimuladoISO,
+          minRestantes,
+          requiereHecho: true
+        });
+      }
+    });
+
+  // 2. Préstamos vencidos y por vencer (salidas de bienes)
+  salidas
+    .filter((s) => s.estado === "en_prestamo" || s.estado === "aprobada")
+    .forEach((s) => {
+      const eq = equipos.find((e) => e.id === s.equipo)?.nombre || s.equipo;
+      const dateRegreso = fechaHoraADate(s.fechaRegreso, "18:00");
+      const diasDif = Math.round((dateRegreso.getTime() - dateReloj.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (dateRegreso < dateReloj) {
+        // Vencido
+        nuevas.push({
+          id: `alarm-prestamo-vencido-${s.id}`,
+          claveDeduplicacion: `prestamo-${s.id}`,
+          tipo: "prestamo_vencido",
+          destinatarioRol: "tecnico",
+          destinatario: null,
+          destinatarioId: null,
+          reservaId: null,
+          equipoId: s.equipo,
+          prestamoId: s.id,
+          titulo: "Préstamo de equipo vencido",
+          mensaje: `El equipo '${eq}' (${s.solicitante}) debió retornar el ${s.fechaRegreso}. Pendiente de devolución.`,
+          motivo: null,
+          severidad: "urgente",
+          creadaEn: relojSimuladoISO,
+          requiereHecho: true
+        });
+      } else if (diasDif <= 2) {
+        // Por vencer (hoy o en 1-2 días)
+        nuevas.push({
+          id: `alarm-prestamo-vence-${s.id}`,
+          claveDeduplicacion: `prestamo-${s.id}`,
+          tipo: "prestamo_por_vencer",
+          destinatarioRol: "tecnico",
+          destinatario: null,
+          destinatarioId: null,
+          reservaId: null,
+          equipoId: s.equipo,
+          prestamoId: s.id,
+          titulo: diasDif === 0 ? "Préstamo vence hoy" : `Préstamo por vencer (${s.fechaRegreso})`,
+          mensaje: `Préstamo de '${eq}' a cargo de ${s.solicitante}. Fecha de regreso pactada: ${s.fechaRegreso}.`,
+          motivo: null,
+          severidad: "aviso",
+          creadaEn: relojSimuladoISO,
+          requiereHecho: true
+        });
+      }
+    });
+
+  return nuevas;
+}
+
+/**
+ * Estilos y colores según la severidad indicada en el manual y UI-contexto.md
+ */
+export function configSeveridad(severidad) {
+  switch (severidad) {
+    case "urgente":
+      return {
+        etiqueta: "Urgente",
+        colorVar: "var(--color-rojo)",
+        fondoClaro: "rgba(239, 67, 77, 0.12)",
+        borde: "#ef434d",
+        colorTexto: "#b8141f"
+      };
+    case "aviso":
+      return {
+        etiqueta: "Aviso",
+        colorVar: "var(--color-naranja)",
+        fondoClaro: "rgba(249, 161, 44, 0.14)",
+        borde: "#f9a12c",
+        colorTexto: "#9c5202"
+      };
+    case "exito":
+      return {
+        etiqueta: "Éxito",
+        colorVar: "var(--color-verde-vivo)",
+        fondoClaro: "rgba(67, 182, 73, 0.13)",
+        borde: "#43b649",
+        colorTexto: "#15631c"
+      };
+    case "info":
+    default:
+      return {
+        etiqueta: "Información",
+        colorVar: "var(--color-azul)",
+        fondoClaro: "rgba(19, 117, 152, 0.12)",
+        borde: "#137598",
+        colorTexto: "#0c546e"
+      };
+  }
+}

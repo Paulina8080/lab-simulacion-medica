@@ -14,7 +14,12 @@ import {
   LogOut
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
 import Alerta from "./Alerta";
+import BannerAlertas from "./alertas/BannerAlertas";
+import CampanaNotificaciones from "./alertas/CampanaNotificaciones";
+import CorreoSimulado from "./alertas/CorreoSimulado";
+import PanelDemo from "./alertas/PanelDemo";
 import "./Layout.css";
 import logoUdeA from "../assets/logo-udea-medicina.png";
 
@@ -36,6 +41,7 @@ const iniciales = (nombre = "") =>
 
 export default function Layout({ children }) {
   const { usuarioActual, rolActual, cerrarSesion, notificacion, reiniciarDatos } = useApp();
+  const { correoModal, cerrarCorreoModal } = useNotificaciones();
   const navigate = useNavigate();
 
   const salir = () => {
@@ -71,6 +77,9 @@ export default function Layout({ children }) {
         </div>
 
         <div className="cabecera-derecha">
+          {/* Campana de Notificaciones (Ítem 4) */}
+          <CampanaNotificaciones />
+
           <Link to="/mi-cuenta" className="usuario-cabecera" title="Ver mi cuenta">
             <span className="usuario-avatar">{iniciales(usuarioActual?.nombre)}</span>
             <span className="usuario-textos">
@@ -82,7 +91,6 @@ export default function Layout({ children }) {
             <LogOut size={18} />
           </button>
 
-          
           <div className="logo-udea-contenedor" title="Universidad de Antioquia - Facultad de Medicina">
             <img
               src={logoUdeA}
@@ -92,6 +100,9 @@ export default function Layout({ children }) {
           </div>
         </div>
       </header>
+
+      {/* Banner de alertas persistente superior (Ítem 4) */}
+      <BannerAlertas />
 
       <div className="layout-cuerpo">
         {/* Menú lateral de navegación */}
@@ -169,7 +180,17 @@ export default function Layout({ children }) {
           {children}
         </main>
       </div>
+
+      {/* Modal de correo simulado para notificaciones de cambio de estado (Ítem 4) */}
+      <CorreoSimulado
+        estaAbierto={correoModal.estaAbierto}
+        onCerrar={cerrarCorreoModal}
+        correo={correoModal.correo}
+        notificacion={correoModal.notificacion}
+      />
+
+      {/* Panel de demostración de reloj y disparadores (Ítem 4) */}
+      <PanelDemo />
     </div>
   );
 }
-
