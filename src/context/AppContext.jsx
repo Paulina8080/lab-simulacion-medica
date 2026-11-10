@@ -15,7 +15,7 @@ const STORAGE_KEYS = {
   USUARIOS: "sim_lab_usuarios_v2",
   SALIDAS: "sim_lab_salidas",
   RESERVAS: "sim_lab_reservas_v2",
-  EQUIPOS: "sim_lab_equipos",
+  EQUIPOS: "sim_lab_equipos_v3",
   ESPACIOS: "sim_lab_espacios"
 };
 
