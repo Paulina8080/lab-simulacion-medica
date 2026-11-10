@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, User, MapPin, CalendarClock, Check, X, Truck, Undo2, AlertTriangle } from "lucide-react";
+import { Plus, User, MapPin, CalendarClock, Check, X, Truck, Undo2, AlertTriangle, Download, ShieldCheck } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import Tarjeta from "../../components/Tarjeta";
 import Boton from "../../components/Boton";
@@ -8,8 +8,9 @@ import Modal from "../../components/Modal";
 import Alerta from "../../components/Alerta";
 import CampoFormulario from "../../components/CampoFormulario";
 import { diasEntre, formatoFecha, hoyISO, puedeGestionar } from "./utilidades";
+import { generarPDFSalidaBienes } from "../../utils/trazabilidad";
 
-const PASOS = ["Solicitada", "Visto bueno", "Fuera de sede", "Devuelta"];
+const PASOS = ["Solicitada", "Visto bueno (Vigilancia e Inv.)", "Fuera de sede", "Devuelta"];
 const PASO_POR_ESTADO = { pendiente: 0, aprobada: 1, en_prestamo: 2, devuelta: 3, rechazada: 0 };
 
 const FILTROS = [
@@ -39,7 +40,7 @@ function EstadoSalida({ salida, hoy }) {
 }
 
 export default function PanelSalidas({ salidas, setSalidas, inventario }) {
-  const { rolActual, usuarioActual, mostrarNotificacion } = useApp();
+  const { rolActual, usuarioActual, mostrarNotificacion, actualizarSalida } = useApp();
   const hoy = hoyISO();
 
   const [filtro, setFiltro] = useState("todas");
@@ -48,7 +49,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
   const [errores, setErrores] = useState({});
 
   const equipo = (id) => inventario.find((eq) => eq.id === id);
-  const esCoordinacion = rolActual === "Coordinación";
+  const esCoordinacion = rolActual === "Coordinación" || rolActual === "coordinacion";
 
   const conteo = {
     pendiente: salidas.filter((s) => s.estado === "pendiente").length,
@@ -64,8 +65,12 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
   });
 
   const actualizar = (id, cambios, mensaje, tipo = "exito") => {
-    setSalidas((prev) => prev.map((s) => (s.id === id ? { ...s, ...cambios } : s)));
-    mostrarNotificacion(mensaje, tipo);
+    if (actualizarSalida) {
+      actualizarSalida(id, cambios, mensaje, tipo);
+    } else {
+      setSalidas((prev) => prev.map((s) => (s.id === id ? { ...s, ...cambios } : s)));
+      mostrarNotificacion(mensaje, tipo);
+    }
   };
 
   const abrirFormulario = () => {
@@ -95,16 +100,22 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
       return;
     }
 
-    const nueva = { ...form, id: `sal-${Date.now().toString().slice(-4)}`, estado: "pendiente" };
+    const nueva = {
+      ...form,
+      id: `sal-${Date.now().toString().slice(-4)}`,
+      estado: "pendiente",
+      vistoBuenoInventarios: false,
+      vistoBuenoVigilancia: false
+    };
     setSalidas((prev) => [nueva, ...prev]);
     setFormAbierto(false);
     setFiltro("todas");
-    mostrarNotificacion("Solicitud de salida enviada. Coordinación debe dar el visto bueno.", "exito");
+    mostrarNotificacion("Solicitud de salida radicada. Requiere visto bueno de Inventarios y Vigilancia.", "exito");
   };
 
   const equiposDisponibles = inventario
     .filter((eq) => eq.estado === "disponible")
-    .map((eq) => ({ valor: eq.id, texto: `${eq.nombre} (${eq.serial})` }));
+    .map((eq) => ({ valor: eq.id, texto: `${eq.nombre} (${eq.numeroInventario || eq.serial})` }));
 
   const diasTexto = (s) => {
     if (s.estado !== "en_prestamo" && s.estado !== "aprobada") return null;
@@ -123,10 +134,10 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
       )}
 
       <div className="resumen-salidas">
-        <div className="resumen-item"><span className="resumen-num naranja">{conteo.pendiente}</span> por aprobar</div>
+        <div className="resumen-item"><span className="resumen-num naranja">{conteo.pendiente}</span> por visto bueno</div>
         <div className="resumen-item"><span className="resumen-num azul">{conteo.fuera}</span> fuera de sede</div>
         <div className="resumen-item"><span className="resumen-num rojo">{conteo.vencidas}</span> vencidas</div>
-        <Boton icono={Plus} onClick={abrirFormulario} className="resumen-boton">Nueva solicitud</Boton>
+        <Boton icono={Plus} onClick={abrirFormulario} className="resumen-boton">Nueva solicitud de salida</Boton>
       </div>
 
       <div className="chips-categorias">
@@ -152,7 +163,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
                   <strong>
                     {items.map((it) => `${equipo(it.id)?.nombre || it.id}${it.cantidad > 1 ? ` ×${it.cantidad}` : ""}`).join(", ")}
                   </strong>
-                  {eq && <code className="serial-badge">{eq.serial}</code>}
+                  {eq && <code className="serial-badge">{eq.numeroInventario || eq.serial}</code>}
                   {s.tipo === "prestamo" && <span className="tag-prestamo">Préstamo solicitado por docente</span>}
                   <span className="texto-mini"> #{s.id} • {s.motivo}</span>
                 </div>
@@ -160,14 +171,14 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
               </div>
 
               <div className="salida-datos">
-                <span><User size={14} /> {s.solicitante}</span>
-                <span><MapPin size={14} /> {s.destino}</span>
+                <span><User size={14} /> Responsable: {s.solicitante}</span>
+                <span><MapPin size={14} /> Destino: {s.destino}</span>
                 <span><CalendarClock size={14} /> {formatoFecha(s.fechaSalida)} → {formatoFecha(s.fechaRegreso)}</span>
                 {dias && <span className={`dias-regreso ${dias.clase}`}>{dias.texto}</span>}
               </div>
 
               {s.estado === "rechazada" ? (
-                <p className="salida-observacion"><X size={14} /> {s.observacion || "Solicitud rechazada por Coordinación."}</p>
+                <p className="salida-observacion"><X size={14} /> {s.observacion || "Solicitud rechazada por Coordinación o Vigilancia."}</p>
               ) : (
                 <ol className="stepper-salida">
                   {PASOS.map((nombre, i) => (
@@ -179,34 +190,84 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
                 </ol>
               )}
 
-              <div className="salida-acciones">
+              <div className="salida-acciones" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                {/* Botón de descarga de PDF oficial VA-SL-FO-010 (Ítem 5 - B.3) */}
+                <Boton
+                  tamaño="sm"
+                  variante="secundario"
+                  icono={Download}
+                  onClick={() => generarPDFSalidaBienes(s, inventario)}
+                  title="Descargar formato oficial VA-SL-FO-010 para portería y vigilancia"
+                >
+                  Descargar PDF (VA-SL-FO-010)
+                </Boton>
+
                 {s.estado === "pendiente" && (
-                  esCoordinacion ? (
-                    <>
-                      <Boton tamaño="sm" icono={Check} onClick={() => actualizar(s.id, { estado: "aprobada" }, "Salida aprobada. El técnico puede entregar el equipo.")}>
-                        Dar visto bueno
-                      </Boton>
-                      <Boton
-                        tamaño="sm"
-                        variante="peligro"
-                        icono={X}
-                        onClick={() => actualizar(s.id, { estado: "rechazada", observacion: "Rechazada por Coordinación." }, "Solicitud rechazada.", "aviso")}
-                      >
-                        Rechazar
-                      </Boton>
-                    </>
-                  ) : (
-                    <span className="texto-mini nota-rol">Solo Coordinación puede aprobar esta salida.</span>
-                  )
+                  <>
+                    <Boton
+                      tamaño="sm"
+                      icono={ShieldCheck}
+                      onClick={() =>
+                        actualizar(
+                          s.id,
+                          { estado: "aprobada", vistoBuenoInventarios: true, vistoBuenoVigilancia: true },
+                          "Visto bueno otorgado por Inventarios y Vigilancia institucional."
+                        )
+                      }
+                      title="Simular visto bueno de Inventarios y Vigilancia"
+                    >
+                      Dar visto bueno (Vigilancia e Inv.)
+                    </Boton>
+                    <Boton
+                      tamaño="sm"
+                      variante="peligro"
+                      icono={X}
+                      onClick={() =>
+                        actualizar(
+                          s.id,
+                          { estado: "rechazada", observacion: "Rechazada por control institucional." },
+                          "Solicitud rechazada.",
+                          "aviso"
+                        )
+                      }
+                    >
+                      Rechazar
+                    </Boton>
+                  </>
                 )}
+
                 {s.estado === "aprobada" && puedeGestionar(rolActual) && (
-                  <Boton tamaño="sm" variante="secundario" icono={Truck} onClick={() => actualizar(s.id, { estado: "en_prestamo" }, "Salida registrada. El equipo queda fuera de sede.", "info")}>
-                    Registrar entrega
+                  <Boton
+                    tamaño="sm"
+                    variante="secundario"
+                    icono={Truck}
+                    onClick={() =>
+                      actualizar(
+                        s.id,
+                        { estado: "en_prestamo" },
+                        "Salida registrada con autorización en portería. El equipo queda fuera de sede.",
+                        "info"
+                      )
+                    }
+                  >
+                    Registrar entrega (salida portería)
                   </Boton>
                 )}
+
                 {s.estado === "en_prestamo" && puedeGestionar(rolActual) && (
-                  <Boton tamaño="sm" variante={estaVencida(s, hoy) ? "primario" : "secundario"} icono={Undo2} onClick={() => actualizar(s.id, { estado: "devuelta" }, "Devolución registrada. El equipo vuelve al inventario.")}>
-                    Registrar devolución
+                  <Boton
+                    tamaño="sm"
+                    variante={estaVencida(s, hoy) ? "primario" : "secundario"}
+                    icono={Undo2}
+                    onClick={() =>
+                      actualizar(
+                        s.id,
+                        { estado: "devuelta" },
+                        "Devolución registrada en el sistema. El equipo vuelve al inventario disponible."
+                      )
+                    }
+                  >
+                    Registrar reingreso al laboratorio
                   </Boton>
                 )}
               </div>
@@ -218,33 +279,80 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
       <Modal
         estaAbierto={formAbierto}
         onCerrar={() => setFormAbierto(false)}
-        titulo="Solicitud de salida de bienes"
+        titulo="Solicitud de salida de bienes (VA-SL-FO-010)"
         acciones={
           <>
             <Boton variante="secundario" onClick={() => setFormAbierto(false)}>Cancelar</Boton>
-            <Boton icono={Truck} onClick={enviar}>Enviar solicitud</Boton>
+            <Boton icono={Truck} onClick={enviar}>Radicar solicitud</Boton>
           </>
         }
       >
-        <Alerta tipo="aviso" titulo="Requiere visto bueno">
-          La reserva asociada no se aprueba hasta que Coordinación autorice la salida.
+        <Alerta tipo="aviso" titulo="Procedimiento institucional">
+          La reserva asociada no podrá ser ejecutada hasta que la salida de bienes cuente con el visto bueno formal de Vigilancia e Inventarios. Al radicar se genera el borrador del formato oficial VA-SL-FO-010.
         </Alerta>
         <div className="form-salida">
-          <CampoFormulario label="Equipo" nombre="equipo" tipo="select" valor={form.equipo} onChange={cambiar}
-            opciones={equiposDisponibles} placeholder="Selecciona un equipo disponible" error={errores.equipo} requerido className="col-completa" />
-          <CampoFormulario label="Responsable" nombre="solicitante" valor={form.solicitante} onChange={cambiar}
-            placeholder="Nombre de quien responde" error={errores.solicitante} requerido />
-          <CampoFormulario label="Motivo" nombre="motivo" tipo="select" valor={form.motivo} onChange={cambiar}
-            opciones={["Docencia", "Extensión", "Convenio", "Evento institucional", "Evento externo"]} />
-          <CampoFormulario label="Destino" nombre="destino" valor={form.destino} onChange={cambiar}
-            placeholder="Institución, lugar o evento" error={errores.destino} requerido className="col-completa" />
-          <CampoFormulario label="Fecha de salida" nombre="fechaSalida" tipo="date" valor={form.fechaSalida} onChange={cambiar}
-            min={hoy} error={errores.fechaSalida} requerido />
-          <CampoFormulario label="Regreso tentativo" nombre="fechaRegreso" tipo="date" valor={form.fechaRegreso} onChange={cambiar}
-            min={form.fechaSalida || hoy} error={errores.fechaRegreso} requerido />
+          <CampoFormulario
+            label="Equipo a trasladar"
+            nombre="equipo"
+            tipo="select"
+            valor={form.equipo}
+            onChange={cambiar}
+            opciones={equiposDisponibles}
+            placeholder="Selecciona un equipo disponible"
+            error={errores.equipo}
+            requerido
+            className="col-completa"
+          />
+          <CampoFormulario
+            label="Responsable del traslado"
+            nombre="solicitante"
+            valor={form.solicitante}
+            onChange={cambiar}
+            placeholder="Nombre de quien responde"
+            error={errores.solicitante}
+            requerido
+          />
+          <CampoFormulario
+            label="Motivo"
+            nombre="motivo"
+            tipo="select"
+            valor={form.motivo}
+            onChange={cambiar}
+            opciones={["Docencia", "Extensión", "Convenio", "Evento institucional", "Evento externo"]}
+          />
+          <CampoFormulario
+            label="Destino"
+            nombre="destino"
+            valor={form.destino}
+            onChange={cambiar}
+            placeholder="Institución, sede o municipio"
+            error={errores.destino}
+            requerido
+            className="col-completa"
+          />
+          <CampoFormulario
+            label="Fecha de salida"
+            nombre="fechaSalida"
+            tipo="date"
+            valor={form.fechaSalida}
+            onChange={cambiar}
+            min={hoy}
+            error={errores.fechaSalida}
+            requerido
+          />
+          <CampoFormulario
+            label="Regreso tentativo"
+            nombre="fechaRegreso"
+            tipo="date"
+            valor={form.fechaRegreso}
+            onChange={cambiar}
+            min={form.fechaSalida || hoy}
+            error={errores.fechaRegreso}
+            requerido
+          />
         </div>
         {equiposDisponibles.length === 0 && (
-          <p className="texto-mini"><AlertTriangle size={12} /> No hay equipos disponibles para préstamo.</p>
+          <p className="texto-mini"><AlertTriangle size={12} /> No hay equipos disponibles para salida externa.</p>
         )}
       </Modal>
     </div>

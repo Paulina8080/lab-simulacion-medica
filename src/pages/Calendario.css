@@ -415,3 +415,170 @@
 .modo-pantalla .celda-slot { height: 56px; }
 
 .fecha-actual-etiqueta.sin-mayusculas { text-transform: none; }
+
+/* Botón filtro montajes pendientes */
+.btn-filtro-montajes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--texto);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-filtro-montajes:hover {
+  border-color: #f9a12c;
+  color: #ad6004;
+}
+
+.btn-filtro-montajes.activo {
+  background-color: rgba(249, 161, 44, 0.15);
+  border-color: #f9a12c;
+  color: #ad6004;
+  font-weight: 600;
+}
+
+/* Badge semáforo de montaje */
+.badge-montaje {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radio-full);
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.dot-montaje {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Slot liberado por no asistencia */
+.slot-liberado-ausencia {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(239, 67, 77, 0.05),
+    rgba(239, 67, 77, 0.05) 8px,
+    rgba(255, 255, 255, 0.8) 8px,
+    rgba(255, 255, 255, 0.8) 16px
+  ) !important;
+}
+
+.slot-liberado-ausencia .bloque-reserva {
+  opacity: 0.75;
+  border-left: 4px dashed #ef434d !important;
+  background-color: rgba(255, 255, 255, 0.85);
+}
+
+.badge-asistencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radio-sm);
+  width: fit-content;
+}
+
+.badge-asistio {
+  background-color: rgba(67, 182, 73, 0.15);
+  color: #026937;
+}
+
+.badge-no-asistio {
+  background-color: rgba(239, 67, 77, 0.15);
+  color: #ef434d;
+}
+
+/* Secciones dentro del modal de reserva */
+.modal-seccion-trazabilidad {
+  margin-top: 0.5rem;
+  padding: 0.85rem;
+  background-color: var(--fondo-suave);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.modal-seccion-titulo {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-primario);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  letter-spacing: 0.03em;
+}
+
+.montaje-controles-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-estado-montaje {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--borde);
+  background: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: all 0.15s ease;
+}
+
+.btn-estado-montaje:hover {
+  background-color: #f0fdf4;
+}
+
+.btn-estado-montaje.seleccionado {
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(2, 105, 55, 0.3);
+}
+
+.asistencia-controles-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.aviso-reloj-deshabilitado {
+  font-size: 0.78rem;
+  color: #ad6004;
+  background-color: #fffbeb;
+  border: 1px dashed #f9a12c;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radio-sm);
+}
+
+.salida-bienes-info-caja {
+  background: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  padding: 0.65rem;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+

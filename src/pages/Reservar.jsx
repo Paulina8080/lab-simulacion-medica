@@ -45,6 +45,7 @@ import {
 import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
 import { formatoFechaHora } from "../utils/fechas";
+import { calcularDisponibilidadEquipo } from "../utils/trazabilidad";
 import { FormularioPrestamo, MisPrestamos } from "./reservar/Prestamo";
 import "./Reservar.css";
  
@@ -156,6 +157,7 @@ export default function Reservar() {
   // Campos temporales para agregar equipo adicional
   const [equipoAdicionalId, setEquipoAdicionalId] = useState("");
   const [equipoAdicionalMotivo, setEquipoAdicionalMotivo] = useState("");
+  const [equipoAdicionalCantidad, setEquipoAdicionalCantidad] = useState(1);
   const [errorAdicional, setErrorAdicional] = useState("");
  
   // Práctica actualmente seleccionada
@@ -249,16 +251,35 @@ export default function Reservar() {
       setErrorAdicional("Indica el motivo obligatorio para solicitar este equipo adicional.");
       return;
     }
- 
+
+    const eqObj = equipos.find((e) => e.id === equipoAdicionalId);
+    const disp = eqObj
+      ? calcularDisponibilidadEquipo({
+          equipo: eqObj,
+          fecha: formulario.fecha,
+          horaInicio: formulario.horaInicio,
+          horaFin: formulario.horaFin,
+          reservas,
+          reservaIdActual: reservaEnEdicion?.id
+        })
+      : null;
+
+    const cantSolicitada = Number(equipoAdicionalCantidad) || 1;
+    if (disp && disp.disponibles < cantSolicitada) {
+      setErrorAdicional(`Solo hay ${disp.disponibles} unidad(es) disponible(s) en esta franja horaria.`);
+      return;
+    }
+
     setFormulario((prev) => ({
       ...prev,
       equiposAdicionales: [
         ...prev.equiposAdicionales,
-        { id: equipoAdicionalId, motivo: equipoAdicionalMotivo.trim() }
+        { id: equipoAdicionalId, motivo: equipoAdicionalMotivo.trim(), cantidad: cantSolicitada }
       ]
     }));
     setEquipoAdicionalId("");
     setEquipoAdicionalMotivo("");
+    setEquipoAdicionalCantidad(1);
     setErrorAdicional("");
   };
  
@@ -306,6 +327,16 @@ export default function Reservar() {
       actualizarEstadoReserva(reservaEnEdicion.id, "cancelada");
     }
  
+    const equiposBase = (practicaSeleccionada?.equipos || []).map((eqId) => ({
+      equipoId: eqId,
+      cantidad: 1
+    }));
+    const equiposAdic = (formulario.equiposAdicionales || []).map((e) => ({
+      equipoId: e.id,
+      cantidad: e.cantidad || 1,
+      motivo: e.motivo
+    }));
+
     const payload = {
       practica: formulario.practicaId, // ID pr-00X
       espacio: formulario.espacio,
@@ -319,6 +350,22 @@ export default function Reservar() {
       tipo: formulario.tipo,
       salidaDeBienes: Boolean(formulario.salidaDeBienes),
       observaciones: formulario.observaciones,
+      // Trazabilidad Ítem 5 y Gestión de Equipos Ítem 2
+      estadoMontaje: "pendiente_montaje",
+      asistencia: null,
+      equipos: [...equiposBase, ...equiposAdic],
+      salidaBienes:
+        formulario.salidaDeBienes && formulario.equiposSalida?.length
+          ? {
+              id: `sal-res-${Date.now().toString().slice(-4)}`,
+              estado: "pendiente",
+              destino: formulario.destino || "Práctica extramural",
+              responsable: formulario.docente,
+              fechaSalida: formulario.fecha,
+              fechaRegreso: formulario.fechaRegreso || formulario.fecha,
+              equipos: formulario.equiposSalida
+            }
+          : null,
       // Extras y complementos acordados
       correo: formulario.correo,
       afiliacion: formulario.afiliacion,
@@ -1207,7 +1254,15 @@ function PasoFormulario({
                     {eq.necesarias !== undefined && !eq.adicional && <IndicadorUnidades eq={eq} />}
                     {eq.adicional && (
                       <span className="reservar-equipo-motivo">
-                        Motivo: {formulario.equiposAdicionales.find((a) => a.id === eq.id)?.motivo}
+                        {(() => {
+                          const ad = formulario.equiposAdicionales.find((a) => a.id === eq.id);
+                          return (
+                            <>
+                              {ad?.cantidad > 1 && <strong>({ad.cantidad} und.) </strong>}
+                              Motivo: {ad?.motivo}
+                            </>
+                          );
+                        })()}
                       </span>
                     )}
                   </div>
@@ -1250,14 +1305,57 @@ function PasoFormulario({
               valor={equipoAdicionalId}
               onChange={(e) => {
                 setEquipoAdicionalId(e.target.value);
+                setEquipoAdicionalCantidad(1);
                 setErrorAdicional("");
               }}
               placeholder="-- Seleccionar equipo del inventario --"
               opciones={equiposDisponiblesParaAdicional.map((eq) => ({
                 valor: eq.id,
-                texto: `${eq.nombre} (${eq.serial})`
+                texto: `${eq.nombre} (${eq.numeroInventario || eq.serial})`
               }))}
             />
+            {(() => {
+              const eqObj = equipos.find((e) => e.id === equipoAdicionalId);
+              if (!eqObj) return null;
+              const disp = calcularDisponibilidadEquipo({
+                equipo: eqObj,
+                fecha: formulario.fecha,
+                horaInicio: formulario.horaInicio,
+                horaFin: formulario.horaFin,
+                reservas,
+                reservaIdActual: reservaEnEdicion?.id
+              });
+              return (
+                <div style={{ marginBottom: "0.6rem" }}>
+                  <div
+                    style={{
+                      fontSize: "0.78rem",
+                      color: disp.disponibles > 0 ? "var(--color-primario)" : "#ef434d",
+                      fontWeight: 500,
+                      marginBottom: "0.35rem"
+                    }}
+                  >
+                    Disponibilidad en horario: <strong>{disp.disponibles}</strong> de {disp.total} unidades ({disp.reservados} en uso, {disp.fuera} fuera de servicio)
+                  </div>
+                  {eqObj.control === "cantidad" && disp.disponibles > 0 && (
+                    <CampoFormulario
+                      label="Cantidad requerida"
+                      nombre="adicionalCantidad"
+                      tipo="number"
+                      min={1}
+                      max={disp.disponibles}
+                      valor={equipoAdicionalCantidad}
+                      onChange={(e) =>
+                        setEquipoAdicionalCantidad(
+                          Math.max(1, Math.min(disp.disponibles, Number(e.target.value)))
+                        )
+                      }
+                      ayuda={`Disponibles para este turno: ${disp.disponibles} und.`}
+                    />
+                  )}
+                </div>
+              );
+            })()}
             <CampoFormulario
               nombre="adicionalMotivo"
               tipo="text"

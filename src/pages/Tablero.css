@@ -66,6 +66,11 @@
   color: var(--color-morado);
 }
 
+.icono-rojo {
+  background-color: rgba(239, 67, 77, 0.15);
+  color: #ef434d;
+}
+
 .metrica-etiqueta {
   font-size: 0.8rem;
   font-weight: 600;

@@ -153,3 +153,4 @@ export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notifica
     </Modal>
   );
 }
+

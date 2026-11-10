@@ -1,6 +1,21 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Search, Filter, LayoutGrid, List, TrendingUp, MapPin, Hash, Layers, Wrench, CheckCircle2, CalendarClock } from "lucide-react";
+import {
+  Search,
+  Filter,
+  LayoutGrid,
+  List,
+  TrendingUp,
+  MapPin,
+  Hash,
+  Layers,
+  Wrench,
+  CheckCircle2,
+  CalendarClock,
+  Camera,
+  Clock,
+  Package
+} from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import Tarjeta from "../../components/Tarjeta";
 import Boton from "../../components/Boton";
@@ -9,28 +24,42 @@ import Tabla from "../../components/Tabla";
 import Modal from "../../components/Modal";
 import Alerta from "../../components/Alerta";
 import { iconoCategoria, puedeGestionar } from "./utilidades";
+import { calcularHorasUsoEquipo } from "../../utils/trazabilidad";
 
 export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado, onCambiarEstado }) {
-  const { espacios, practicas, rolActual, mostrarNotificacion } = useApp();
+  const { espacios, practicas, rolActual, mostrarNotificacion, reservas, actualizarEquipo } = useApp();
 
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("todas");
   const [vista, setVista] = useState("tarjetas");
   const [seleccionadoId, setSeleccionadoId] = useState(null);
+  const inputFotoRef = useRef(null);
 
   const categorias = [...new Set(inventario.map((eq) => eq.categoria || "General"))];
   const nombreEspacio = (id) => espacios.find((e) => e.id === id)?.nombre || id;
 
   const texto = busqueda.trim().toLowerCase();
   const filtrados = inventario.filter((eq) => {
-    const coincideTexto = !texto || eq.nombre.toLowerCase().includes(texto) || eq.serial.toLowerCase().includes(texto);
+    const coincideTexto =
+      !texto ||
+      eq.nombre.toLowerCase().includes(texto) ||
+      (eq.serial && eq.serial.toLowerCase().includes(texto)) ||
+      (eq.numeroInventario && String(eq.numeroInventario).toLowerCase().includes(texto));
     const coincideEstado = filtroEstado === "todos" || eq.estado === filtroEstado;
     const coincideCategoria = categoria === "todas" || (eq.categoria || "General") === categoria;
     return coincideTexto && coincideEstado && coincideCategoria;
   });
 
-  const masUsados = [...inventario].sort((a, b) => b.usos - a.usos).slice(0, 7);
-  const maxUsos = masUsados[0]?.usos || 1;
+  // Ranking ordenado por horas acumuladas de uso (Ítem 2 - A.4)
+  const masUsados = [...inventario]
+    .map((eq) => ({
+      ...eq,
+      horasCalculadas: eq.horasUso ?? calcularHorasUsoEquipo(eq.id, reservas)
+    }))
+    .sort((a, b) => b.horasCalculadas - a.horasCalculadas)
+    .slice(0, 7);
+
+  const maxHoras = Math.max(...masUsados.map((eq) => eq.horasCalculadas), 1);
 
   const seleccionado = inventario.find((eq) => eq.id === seleccionadoId);
   const practicasDelEquipo = seleccionado ? practicas.filter((p) => p.equipos?.includes(seleccionado.id)) : [];
@@ -46,6 +75,46 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
     setSeleccionadoId(null);
   };
 
+  // Redimensión en cliente a thumbnail en Canvas (Ítem 2 - A.3)
+  const manejarCambioFoto = (e) => {
+    const archivo = e.target.files?.[0];
+    if (!archivo || !seleccionado) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxDim = 300;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxDim) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          }
+        } else {
+          if (height > maxDim) {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+
+        actualizarEquipo(seleccionado.id, { fotoUrl: dataUrl });
+        mostrarNotificacion(`Foto actualizada para ${seleccionado.nombre}.`, "exito");
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(archivo);
+  };
+
   const limpiarFiltros = () => {
     setBusqueda("");
     setCategoria("todas");
@@ -59,19 +128,61 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
         const Icono = iconoCategoria(eq.categoria);
         return (
           <div className="celda-equipo">
-            <span className="icono-categoria"><Icono size={16} /></span>
+            {eq.fotoUrl ? (
+              <img src={eq.fotoUrl} alt={eq.nombre} style={{ width: 32, height: 32, borderRadius: 4, objectFit: "cover" }} />
+            ) : (
+              <span className="icono-categoria"><Icono size={16} /></span>
+            )}
             <div>
               <strong>{eq.nombre}</strong>
-              <div className="texto-mini">{eq.categoria || "General"}</div>
+              <div className="texto-mini" style={{ gap: "0.35rem", alignItems: "center" }}>
+                <span>{eq.categoria || "General"}</span>
+                <span className={`badge-tipo-control ${eq.control === "cantidad" ? "badge-control-cantidad" : "badge-control-unidad"}`}>
+                  {eq.control === "cantidad" ? "Por cantidad" : "Por unidad"}
+                </span>
+              </div>
             </div>
           </div>
         );
       }
     },
-    { header: "Serial", render: (eq) => <code className="serial-badge">{eq.serial}</code> },
+    {
+      header: "Nº Inventario / Serial",
+      render: (eq) => (
+        <div>
+          <code className="serial-badge">{eq.numeroInventario || eq.serial}</code>
+          {eq.numeroInventario && eq.serial && eq.numeroInventario !== eq.serial && (
+            <div className="texto-mini" style={{ color: "var(--texto-suave)" }}>S/N: {eq.serial}</div>
+          )}
+        </div>
+      )
+    },
     { header: "Ubicación", render: (eq) => nombreEspacio(eq.ubicacion) },
-    { header: "Unidades", align: "center", render: (eq) => eq.cantidadTotal || 1 },
-    { header: "Usos", align: "center", render: (eq) => <strong className="texto-primario">{eq.usos}</strong> },
+    {
+      header: "Unidades",
+      align: "center",
+      render: (eq) => {
+        if (eq.control === "cantidad") {
+          const fuera = eq.cantidadFueraDeServicio || 0;
+          const total = eq.cantidadTotal || 1;
+          const disponibles = Math.max(0, total - fuera);
+          return (
+            <span title={`${total} total, ${fuera} fuera de servicio`}>
+              <strong>{disponibles}</strong> / {total} disp.
+            </span>
+          );
+        }
+        return eq.cantidadTotal || 1;
+      }
+    },
+    {
+      header: "Horas de uso",
+      align: "center",
+      render: (eq) => {
+        const h = eq.horasUso ?? calcularHorasUsoEquipo(eq.id, reservas);
+        return <strong className="texto-primario">{h} h</strong>;
+      }
+    },
     { header: "Estado", render: (eq) => <EtiquetaEstado estado={eq.estado} /> }
   ];
 
@@ -83,7 +194,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
             <Search size={16} className="icono-busqueda" />
             <input
               type="search"
-              placeholder="Buscar por nombre o serial..."
+              placeholder="Buscar por nombre, serial o Nº inventario..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="input-filtro-equipos"
@@ -146,17 +257,32 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
           <div className="grid-equipos">
             {filtrados.map((eq) => {
               const Icono = iconoCategoria(eq.categoria);
+              const horas = eq.horasUso ?? calcularHorasUsoEquipo(eq.id, reservas);
               return (
                 <button key={eq.id} type="button" className={`tarjeta-equipo borde-${eq.estado}`} onClick={() => setSeleccionadoId(eq.id)}>
                   <div className="tarjeta-equipo-top">
-                    <span className="icono-categoria grande"><Icono size={20} /></span>
+                    {eq.fotoUrl ? (
+                      <img src={eq.fotoUrl} alt={eq.nombre} style={{ width: 40, height: 40, borderRadius: 6, objectFit: "cover" }} />
+                    ) : (
+                      <span className="icono-categoria grande"><Icono size={20} /></span>
+                    )}
                     <EtiquetaEstado estado={eq.estado} />
                   </div>
                   <strong className="tarjeta-equipo-nombre">{eq.nombre}</strong>
-                  <code className="serial-badge">{eq.serial}</code>
+                  <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
+                    <code className="serial-badge">{eq.numeroInventario || eq.serial}</code>
+                    <span className={`badge-tipo-control ${eq.control === "cantidad" ? "badge-control-cantidad" : "badge-control-unidad"}`}>
+                      {eq.control === "cantidad" ? "Cantidad" : "Unidad"}
+                    </span>
+                  </div>
                   <div className="tarjeta-equipo-meta">
-                    <span><Layers size={13} /> {eq.cantidadTotal || 1} und.</span>
-                    <span><TrendingUp size={13} /> {eq.usos} usos</span>
+                    <span>
+                      <Layers size={13} />{" "}
+                      {eq.control === "cantidad"
+                        ? `${(eq.cantidadTotal || 1) - (eq.cantidadFueraDeServicio || 0)}/${eq.cantidadTotal || 1} und.`
+                        : `${eq.cantidadTotal || 1} und.`}
+                    </span>
+                    <span><Clock size={13} /> {horas} h</span>
                   </div>
                   <span className="texto-mini"><MapPin size={12} /> {nombreEspacio(eq.ubicacion)}</span>
                 </button>
@@ -167,7 +293,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
       </div>
 
       <aside className="panel-equipos-lateral">
-        <Tarjeta titulo="Equipos más usados" subtitulo="Prácticas registradas este semestre" accion={<TrendingUp size={18} className="texto-primario" />}>
+        <Tarjeta titulo="Equipos más usados" subtitulo="Horas acumuladas este semestre" accion={<TrendingUp size={18} className="texto-primario" />}>
           <ol className="ranking-uso">
             {masUsados.map((eq, i) => (
               <li key={eq.id}>
@@ -175,9 +301,9 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
                   <span className="ranking-posicion">{i + 1}</span>
                   <span className="ranking-cuerpo">
                     <span className="ranking-nombre">{eq.nombre}</span>
-                    <span className="barra-uso"><span style={{ width: `${(eq.usos / maxUsos) * 100}%` }} /></span>
+                    <span className="barra-uso"><span style={{ width: `${(eq.horasCalculadas / maxHoras) * 100}%` }} /></span>
                   </span>
-                  <span className="ranking-valor">{eq.usos}</span>
+                  <span className="ranking-valor">{eq.horasCalculadas} h</span>
                 </button>
               </li>
             ))}
@@ -189,6 +315,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
         </Tarjeta>
       </aside>
 
+      {/* Modal detalle del equipo con foto y gestión de unidades */}
       <Modal
         estaAbierto={Boolean(seleccionado)}
         onCerrar={() => setSeleccionadoId(null)}
@@ -213,17 +340,123 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
       >
         {seleccionado && (
           <div className="detalle-equipo">
+            {/* Foto y botón de cambio con redimensión a thumbnail (Ítem 2 - A.3) */}
+            <div className="foto-equipo-caja">
+              {seleccionado.fotoUrl ? (
+                <img src={seleccionado.fotoUrl} alt={seleccionado.nombre} className="foto-equipo-img" />
+              ) : (
+                <div className="foto-equipo-placeholder">
+                  <Package size={36} />
+                </div>
+              )}
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.25rem" }}>
+                  Fotografía del equipo
+                </div>
+                <div className="texto-mini" style={{ color: "var(--texto-suave)", marginBottom: "0.5rem" }}>
+                  Optimizado automáticamente en miniatura (thumbnail) de 300px.
+                </div>
+                {puedeGestionar(rolActual) && (
+                  <>
+                    <input
+                      type="file"
+                      ref={inputFotoRef}
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      onChange={manejarCambioFoto}
+                    />
+                    <Boton
+                      variante="secundario"
+                      tamaño="sm"
+                      icono={Camera}
+                      onClick={() => inputFotoRef.current?.click()}
+                    >
+                      {seleccionado.fotoUrl ? "Cambiar foto" : "Subir foto"}
+                    </Boton>
+                  </>
+                )}
+              </div>
+            </div>
+
             <div className="detalle-encabezado">
               <EtiquetaEstado estado={seleccionado.estado} />
               <span className="texto-suave">{seleccionado.categoria || "General"}</span>
+              <span className={`badge-tipo-control ${seleccionado.control === "cantidad" ? "badge-control-cantidad" : "badge-control-unidad"}`}>
+                Control {seleccionado.control === "cantidad" ? "por cantidad" : "por unidad"}
+              </span>
             </div>
 
+            {seleccionado.descripcion && (
+              <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--texto-suave)" }}>
+                {seleccionado.descripcion}
+              </p>
+            )}
+
             <dl className="detalle-datos">
-              <div><dt><Hash size={14} /> Serial</dt><dd><code className="serial-badge">{seleccionado.serial}</code></dd></div>
-              <div><dt><MapPin size={14} /> Ubicación</dt><dd>{nombreEspacio(seleccionado.ubicacion)}</dd></div>
-              <div><dt><Layers size={14} /> Unidades</dt><dd>{seleccionado.cantidadTotal || 1}</dd></div>
-              <div><dt><TrendingUp size={14} /> Usos</dt><dd>{seleccionado.usos} prácticas</dd></div>
+              <div>
+                <dt><Hash size={14} /> Nº Inventario / Placa</dt>
+                <dd><code className="serial-badge">{seleccionado.numeroInventario || seleccionado.serial}</code></dd>
+              </div>
+              <div>
+                <dt><Hash size={14} /> Serial de Fábrica</dt>
+                <dd><code className="serial-badge">{seleccionado.serial}</code></dd>
+              </div>
+              <div>
+                <dt><MapPin size={14} /> Ubicación</dt>
+                <dd>{nombreEspacio(seleccionado.ubicacion)}</dd>
+              </div>
+              <div>
+                <dt><Clock size={14} /> Uso acumulado</dt>
+                <dd className="texto-primario">
+                  {seleccionado.horasUso ?? calcularHorasUsoEquipo(seleccionado.id, reservas)} horas
+                </dd>
+              </div>
+              <div>
+                <dt><Layers size={14} /> Total de unidades</dt>
+                <dd>{seleccionado.cantidadTotal || 1} und.</dd>
+              </div>
+              <div>
+                <dt><Wrench size={14} /> Fuera de servicio</dt>
+                <dd>{seleccionado.cantidadFueraDeServicio || 0} und.</dd>
+              </div>
             </dl>
+
+            {/* Ajuste rápido de unidades fuera de servicio para equipos por cantidad */}
+            {seleccionado.control === "cantidad" && puedeGestionar(rolActual) && (
+              <div style={{ background: "var(--fondo-suave)", border: "1px solid var(--borde)", borderRadius: "var(--radio-md)", padding: "0.75rem" }}>
+                <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>Gestión de unidades operativas:</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.5rem" }}>
+                  <button
+                    type="button"
+                    className="btn-estado-montaje"
+                    disabled={(seleccionado.cantidadFueraDeServicio || 0) <= 0}
+                    onClick={() => {
+                      const nuevo = Math.max(0, (seleccionado.cantidadFueraDeServicio || 0) - 1);
+                      actualizarEquipo(seleccionado.id, {
+                        cantidadFueraDeServicio: nuevo,
+                        estado: nuevo >= seleccionado.cantidadTotal ? "fuera_de_servicio" : "disponible"
+                      });
+                    }}
+                  >
+                    + 1 unidad disponible
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-estado-montaje"
+                    disabled={(seleccionado.cantidadFueraDeServicio || 0) >= seleccionado.cantidadTotal}
+                    onClick={() => {
+                      const nuevo = (seleccionado.cantidadFueraDeServicio || 0) + 1;
+                      actualizarEquipo(seleccionado.id, {
+                        cantidadFueraDeServicio: nuevo,
+                        estado: nuevo >= seleccionado.cantidadTotal ? "fuera_de_servicio" : seleccionado.estado
+                      });
+                    }}
+                  >
+                    - 1 unidad (dañada/taller)
+                  </button>
+                </div>
+              </div>
+            )}
 
             {seleccionado.estado === "fuera_de_servicio" && (
               <Alerta tipo="error" titulo="Equipo fuera de servicio">

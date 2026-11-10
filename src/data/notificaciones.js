@@ -179,3 +179,4 @@ Facultad de Medicina • Universidad de Antioquia`
 ];
 
 export default notificacionesIniciales;
+

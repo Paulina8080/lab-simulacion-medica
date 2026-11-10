@@ -40,19 +40,25 @@ function guardar(clave, valor) {
 
 // Las reservas precargadas no traen trazabilidad; se completa con fechas coherentes
 function conTrazabilidad(r) {
-  if (r.fechaSolicitud) return r;
-  const fechaSolicitud = desplazarDias(r.fecha, -8, "09:15");
   const aprobada = ["confirmada", "usada", "no_asistio"].includes(r.estado);
-  const fechaAprobacion = aprobada ? desplazarDias(r.fecha, -6, "14:30") : null;
-  const historial = [{ accion: "Solicitud creada", por: r.docente, fecha: fechaSolicitud }];
-  if (aprobada) historial.push({ accion: "Aprobada", por: COORDINACION_DEMO, fecha: fechaAprobacion });
+  const fechaSolicitud = r.fechaSolicitud || desplazarDias(r.fecha, -8, "09:15");
+  const fechaAprobacion = r.fechaAprobacion || (aprobada ? desplazarDias(r.fecha, -6, "14:30") : null);
+  const historial = r.historial || [
+    { accion: "Solicitud creada", por: r.docente, fecha: fechaSolicitud },
+    ...(aprobada ? [{ accion: "Aprobada", por: COORDINACION_DEMO, fecha: fechaAprobacion }] : [])
+  ];
+
   return {
     ...r,
     creadaPor: r.creadaPor || r.docente,
     fechaSolicitud,
     fechaAprobacion,
-    aprobadaPor: aprobada ? COORDINACION_DEMO : null,
-    historial
+    aprobadaPor: r.aprobadaPor || (aprobada ? COORDINACION_DEMO : null),
+    historial,
+    estadoMontaje: r.estadoMontaje || (r.estado === "confirmada" ? "pendiente_montaje" : (r.estado === "usada" ? "desmontado" : "pendiente_montaje")),
+    asistencia: r.asistencia !== undefined ? r.asistencia : (r.estado === "usada" ? "asistio" : (r.estado === "no_asistio" ? "no_asistio" : null)),
+    equipos: r.equipos || [],
+    salidaBienes: r.salidaBienes || null
   };
 }
 
@@ -105,7 +111,7 @@ export function AppProvider({ children }) {
   useEffect(() => guardar(STORAGE_KEYS.ESPACIOS, espacios), [espacios]);
   useEffect(() => guardar(STORAGE_KEYS.SALIDAS, salidas), [salidas]);
 
-  // Mantiene sincronizadas otras pestañas abiertas (p. ej. el calendario en pantalla aparte)
+  // Mantiene sincronizadas otras pestañas abiertas
   useEffect(() => {
     const setters = {
       [STORAGE_KEYS.RESERVAS]: (v) => setReservas(v.map(conTrazabilidad)),
@@ -169,9 +175,30 @@ export function AppProvider({ children }) {
   /* ---------- equipos ---------- */
 
   const agregarEquipo = (datos) => {
-    const nuevo = { ...datos, id: `eq-${Date.now().toString().slice(-5)}`, usos: 0 };
+    const nuevo = {
+      ...datos,
+      id: datos.id || `eq-${Date.now().toString().slice(-5)}`,
+      usos: datos.usos || 0,
+      horasUso: datos.horasUso || 0,
+      control: datos.control || (Number(datos.cantidadTotal) > 1 ? "cantidad" : "unidad"),
+      cantidadTotal: Number(datos.cantidadTotal) || 1,
+      cantidadFueraDeServicio: datos.cantidadFueraDeServicio || 0,
+      numeroInventario: datos.numeroInventario || null,
+      fotoUrl: datos.fotoUrl || null
+    };
     setEquipos((prev) => [nuevo, ...prev]);
     return nuevo;
+  };
+
+  const actualizarEquipo = (id, cambios) => {
+    setEquipos((prev) =>
+      prev.map((eq) => (eq.id === id ? { ...eq, ...cambios } : eq))
+    );
+  };
+
+  const agregarEquiposMasivos = (nuevos) => {
+    setEquipos((prev) => [...nuevos, ...prev]);
+    mostrarNotificacion(`${nuevos.length} equipos agregados al inventario correctamente.`, "exito");
   };
 
   /* ---------- reservas ---------- */
@@ -183,6 +210,8 @@ export function AppProvider({ children }) {
     const reservaCompleta = {
       id,
       estado: "pendiente",
+      estadoMontaje: "pendiente_montaje",
+      asistencia: null,
       ...nuevaReserva,
       creadaPor: por,
       creadaPorId: usuarioActual?.id || null,
@@ -216,6 +245,24 @@ export function AppProvider({ children }) {
   };
 
   const actualizarEstadoReserva = (id, nuevoEstado, motivo = "") => {
+    const resActual = reservas.find((r) => r.id === id);
+
+    // Regla Tarea 10: Si tiene salida de bienes, no puede aprobarse si la salida no está aprobada
+    if (nuevoEstado === "confirmada" && resActual) {
+      if (resActual.salidaDeBienes || resActual.salidaBienes) {
+        const salObj =
+          salidas.find((s) => s.id === resActual.salidaBienes?.id || s.reservaId === id) ||
+          resActual.salidaBienes;
+        if (salObj && salObj.estado !== "aprobada") {
+          mostrarNotificacion(
+            `No se puede aprobar la reserva #${id}: la salida de bienes (${salObj.id || "externa"}) requiere aprobación previa de Inventarios y Vigilancia.`,
+            "error"
+          );
+          return { ok: false, error: "Salida de bienes no aprobada" };
+        }
+      }
+    }
+
     const ahora = ahoraISO();
     const por = usuarioActual?.nombre || "Sistema";
     setReservas((prev) =>
@@ -225,13 +272,67 @@ export function AppProvider({ children }) {
         return {
           ...r,
           estado: nuevoEstado,
-          ...(nuevoEstado === "confirmada" ? { fechaAprobacion: ahora, aprobadaPor: por } : {}),
+          ...(nuevoEstado === "confirmada" ? { fechaAprobacion: ahora, aprobadaPor: por, estadoMontaje: r.estadoMontaje || "pendiente_montaje" } : {}),
           historial: [...(r.historial || []), entrada]
         };
       })
     );
-    try { window.dispatchEvent(new CustomEvent('reserva-estado-cambiado', { detail: { id, nuevoEstado, motivo } })); } catch (e) {}
+    try {
+      window.dispatchEvent(new CustomEvent('reserva-estado-cambiado', { detail: { id, nuevoEstado, motivo } }));
+    } catch (e) {}
     mostrarNotificacion(`Reserva #${id} actualizada a estado: ${nuevoEstado}`, "info");
+    return { ok: true };
+  };
+
+  /* ---------- trazabilidad: estado de montaje y asistencia (Ítem 5) ---------- */
+
+  const actualizarMontajeReserva = (id, nuevoEstadoMontaje) => {
+    setReservas((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, estadoMontaje: nuevoEstadoMontaje } : r))
+    );
+    try {
+      window.dispatchEvent(
+        new CustomEvent("montaje-estado-cambiado", {
+          detail: { id, nuevoEstadoMontaje }
+        })
+      );
+    } catch (e) {}
+    mostrarNotificacion(`Estado de montaje actualizado: ${nuevoEstadoMontaje.replace('_', ' ')}`, "info");
+  };
+
+  const registrarAsistenciaReserva = (id, asistencia) => {
+    const ahora = ahoraISO();
+    const por = usuarioActual?.nombre || "Técnico";
+    setReservas((prev) =>
+      prev.map((r) => {
+        if (r.id !== id) return r;
+        const nuevoEstado = asistencia === "no_asistio" ? "no_asistio" : (asistencia === "asistio" ? "usada" : r.estado);
+        const entrada = {
+          accion: asistencia === "no_asistio" ? "Marcada como no asistió (espacio liberado)" : "Asistencia registrada",
+          por,
+          fecha: ahora
+        };
+        return {
+          ...r,
+          asistencia,
+          estado: nuevoEstado,
+          historial: [...(r.historial || []), entrada]
+        };
+      })
+    );
+    try {
+      window.dispatchEvent(
+        new CustomEvent("asistencia-registrada", {
+          detail: { id, asistencia }
+        })
+      );
+    } catch (e) {}
+
+    if (asistencia === "no_asistio") {
+      mostrarNotificacion(`Reserva #${id}: Se registró NO ASISTENCIA. El espacio queda liberado en el calendario.`, "aviso");
+    } else {
+      mostrarNotificacion(`Reserva #${id}: Asistencia confirmada.`, "exito");
+    }
   };
 
   /* ---------- préstamos / salida de bienes ---------- */
@@ -239,13 +340,42 @@ export function AppProvider({ children }) {
   const agregarSalida = (datos) => {
     const nueva = {
       ...datos,
-      id: `sal-${Date.now().toString().slice(-4)}`,
-      estado: "pendiente",
+      id: datos.id || `sal-${Date.now().toString().slice(-4)}`,
+      estado: datos.estado || "pendiente",
       solicitanteId: usuarioActual?.id || null,
       fechaSolicitud: ahoraISO()
     };
     setSalidas((prev) => [nueva, ...prev]);
     return nueva;
+  };
+
+  const actualizarSalida = (id, cambios, mensaje, tipo = "exito") => {
+    setSalidas((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, ...cambios } : s))
+    );
+
+    // Sincronizar en reservas si está ligada
+    setReservas((prev) =>
+      prev.map((r) => {
+        if (r.salidaBienes?.id === id) {
+          return {
+            ...r,
+            salidaBienes: { ...r.salidaBienes, ...cambios }
+          };
+        }
+        return r;
+      })
+    );
+
+    try {
+      window.dispatchEvent(
+        new CustomEvent("salida-estado-cambiado", {
+          detail: { id, cambios }
+        })
+      );
+    } catch (e) {}
+
+    if (mensaje) mostrarNotificacion(mensaje, tipo);
   };
 
   const reiniciarDatos = () => {
@@ -282,11 +412,16 @@ export function AppProvider({ children }) {
         paquetes,
         practicas,
         agregarEquipo,
+        actualizarEquipo,
+        agregarEquiposMasivos,
         salidas,
         setSalidas,
         agregarSalida,
+        actualizarSalida,
         agregarReserva,
         actualizarEstadoReserva,
+        actualizarMontajeReserva,
+        registrarAsistenciaReserva,
         reiniciarDatos,
         notificacion,
         mostrarNotificacion
