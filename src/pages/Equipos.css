@@ -384,3 +384,56 @@
 .zona-archivo.con-archivo { border-color: var(--color-verde-vivo); color: var(--color-primario); background: rgba(67, 182, 73, 0.08); }
 div.texto-mini { display: flex; }
 .tag-prestamo { margin-left: 0.4rem; font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: var(--radio-full); background: rgba(19, 117, 152, 0.12); color: var(--color-azul); }
+
+/* Fotos de equipo y control */
+.foto-equipo-caja {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--fondo-suave);
+  padding: 0.85rem;
+  border-radius: var(--radio-md);
+  border: 1px solid var(--borde);
+}
+
+.foto-equipo-img {
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: var(--radio-md);
+  border: 1px solid var(--borde);
+  background: #ffffff;
+}
+
+.foto-equipo-placeholder {
+  width: 90px;
+  height: 90px;
+  border-radius: var(--radio-md);
+  background: #eef2ef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primario);
+  border: 1px dashed var(--borde);
+}
+
+.badge-tipo-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radio-full);
+}
+
+.badge-control-unidad {
+  background-color: rgba(19, 117, 152, 0.12);
+  color: var(--color-azul);
+}
+
+.badge-control-cantidad {
+  background-color: rgba(249, 161, 44, 0.15);
+  color: #ad6004;
+}
+

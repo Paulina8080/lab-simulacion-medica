@@ -9,7 +9,10 @@ import {
   CheckCircle,
   ArrowRight,
   TrendingUp,
-  Cpu
+  Cpu,
+  UserX,
+  Layers,
+  ShieldAlert
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Tarjeta from "../components/Tarjeta";
@@ -20,6 +23,7 @@ import Alerta from "../components/Alerta";
 import { formatearFecha } from "../utils/estado";
 import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
+import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
 
 export default function Tablero() {
   const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
@@ -33,28 +37,55 @@ export default function Tablero() {
   const equiposDisponibles = equipos.filter((e) => e.estado === "disponible").length;
   const equiposFuera = equipos.filter((e) => e.estado === "fuera_de_servicio").length;
 
-  // Equipos ordenados por mayor cantidad de usos
+  // Estadísticas de asistencia y ausentismo (Ítem 5 - B.2)
+  const conAsistencia = reservas.filter((r) => r.asistencia === "asistio" || r.asistencia === "no_asistio" || r.liberadoPorAusencia);
+  const noAsistidas = reservas.filter((r) => r.asistencia === "no_asistio" || r.liberadoPorAusencia).length;
+  const porcentajeAusentismo = conAsistencia.length > 0 ? Math.round((noAsistidas / conAsistencia.length) * 100) : 8;
+
+  // Equipos ordenados por horas acumuladas de uso (Ítem 2 - A.4)
   const equiposMasUsados = [...equipos]
-    .sort((a, b) => (b.usos || 0) - (a.usos || 0))
+    .map((eq) => ({
+      ...eq,
+      horasCalculadas: eq.horasUso ?? calcularHorasUsoEquipo(eq.id, reservas)
+    }))
+    .sort((a, b) => b.horasCalculadas - a.horasCalculadas)
     .slice(0, 4);
 
   const columnasReservas = [
     {
       header: "Código / Práctica",
-      render: (fila) => (
-        <div>
-          <strong style={{ color: "var(--color-primario)" }}>#{fila.id}</strong>
-          <div style={{ fontSize: "0.85rem", color: "var(--texto-suave)" }}>
-            {practicas.find((p) => p.id === fila.practica)?.nombre || fila.practica}
+      render: (fila) => {
+        const estMontaje = ESTADOS_MONTAJE[fila.estadoMontaje || "pendiente_montaje"] || ESTADOS_MONTAJE.pendiente_montaje;
+        return (
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <strong style={{ color: "var(--color-primario)" }}>#{fila.id}</strong>
+              <span
+                style={{
+                  fontSize: "0.68rem",
+                  fontWeight: 600,
+                  padding: "0.1rem 0.35rem",
+                  borderRadius: "10px",
+                  color: estMontaje.color,
+                  backgroundColor: estMontaje.bg,
+                  border: `1px solid ${estMontaje.borde}`
+                }}
+              >
+                {estMontaje.texto}
+              </span>
+            </div>
+            <div style={{ fontSize: "0.85rem", color: "var(--texto-suave)" }}>
+              {practicas.find((p) => p.id === fila.practica)?.nombre || fila.practica}
+            </div>
           </div>
-        </div>
-      )
+        );
+      }
     },
     {
       header: "Espacio",
       render: (fila) => {
         const esp = espacios.find((e) => e.id === fila.espacio);
-        return <span>{esp ? esp.nombre : fila.espacio}</span>;
+        return <span>{esp ? `${esp.nombre} (${esp.piso || ""})` : fila.espacio}</span>;
       }
     },
     {
@@ -87,34 +118,64 @@ export default function Tablero() {
     },
     {
       header: "Estado",
-      render: (fila) => <EtiquetaEstado estado={fila.estado} />
+      render: (fila) => (
+        <div>
+          <EtiquetaEstado estado={fila.estado} />
+          {fila.liberadoPorAusencia && (
+            <div style={{ fontSize: "0.72rem", color: "#ef434d", fontWeight: 600, marginTop: "0.2rem" }}>
+              Liberado (Inasistencia)
+            </div>
+          )}
+          {fila.salidaBienes && (
+            <div style={{ fontSize: "0.72rem", color: fila.salidaBienes.estado === "aprobada" ? "#026937" : "#ad6004", fontWeight: 600, marginTop: "0.2rem" }}>
+              {fila.salidaBienes.estado === "aprobada" ? "Salida autorizada" : "Salida pendiente V.B."}
+            </div>
+          )}
+        </div>
+      )
     },
     {
       header: "Acción",
       align: "right",
-      render: (fila) =>
-        fila.estado === "pendiente" ? (
-          <div style={{ display: "flex", gap: "0.35rem", justifyContent: "flex-end" }}>
-            <Boton
-              variante="primario"
-              tamaño="sm"
-              onClick={() => actualizarEstadoReserva(fila.id, "confirmada")}
-              title="Confirmar reserva"
-            >
-              Aprobar
-            </Boton>
-            <Boton
-              variante="peligro"
-              tamaño="sm"
-              onClick={() => actualizarEstadoReserva(fila.id, "rechazada")}
-              title="Rechazar reserva"
-            >
-              Rechazar
-            </Boton>
+      render: (fila) => {
+        // Regla de negocio crítica: Bloqueo de aprobación si salida de bienes no está aprobada (Ítem 5 - B.3)
+        const salidaPendiente = fila.salidaBienes && fila.salidaBienes.estado !== "aprobada";
+
+        return fila.estado === "pendiente" ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", alignItems: "flex-end" }}>
+            <div style={{ display: "flex", gap: "0.35rem" }}>
+              <Boton
+                variante="primario"
+                tamaño="sm"
+                disabled={salidaPendiente}
+                onClick={() => actualizarEstadoReserva(fila.id, "confirmada")}
+                title={
+                  salidaPendiente
+                    ? "Bloqueado: La salida de bienes requiere visto bueno formal de Inventarios y Vigilancia antes de aprobar la reserva."
+                    : "Confirmar y autorizar reserva"
+                }
+              >
+                Aprobar
+              </Boton>
+              <Boton
+                variante="peligro"
+                tamaño="sm"
+                onClick={() => actualizarEstadoReserva(fila.id, "rechazada")}
+                title="Rechazar reserva"
+              >
+                Rechazar
+              </Boton>
+            </div>
+            {salidaPendiente && (
+              <span style={{ fontSize: "0.7rem", color: "#ad6004", fontWeight: 500, display: "flex", alignItems: "center", gap: "0.2rem" }}>
+                <ShieldAlert size={12} /> Requiere V.B. salida
+              </span>
+            )}
           </div>
         ) : (
           <span style={{ fontSize: "0.8rem", color: "var(--texto-suave)" }}>Procesada</span>
-        )
+        );
+      }
     }
   ];
 
@@ -150,7 +211,7 @@ export default function Tablero() {
         </Alerta>
       )}
 
-      {/* Tarjetas métricas rápidas */}
+      {/* Tarjetas métricas rápidas con ausentismo (Ítem 5 - B.2) */}
       <div className="tablero-metricas-grid">
         <Tarjeta className="metrica-tarjeta">
           <div className="metrica-contenido">
@@ -175,7 +236,7 @@ export default function Tablero() {
               <div className="metrica-valor">
                 {espaciosDisponibles} <small>/ {espacios.length}</small>
               </div>
-              <span className="metrica-detalle">Disponibles actualmente</span>
+              <span className="metrica-detalle">18 espacios catalogados</span>
             </div>
           </div>
         </Tarjeta>
@@ -197,13 +258,13 @@ export default function Tablero() {
 
         <Tarjeta className="metrica-tarjeta">
           <div className="metrica-contenido">
-            <div className="metrica-icono-caja icono-morado">
-              <Clock size={24} />
+            <div className="metrica-icono-caja icono-rojo">
+              <UserX size={24} />
             </div>
             <div>
-              <span className="metrica-etiqueta">Horas Simuladas (Mes)</span>
-              <div className="metrica-valor">64 h</div>
-              <span className="metrica-detalle">Meta semestral: 85%</span>
+              <span className="metrica-etiqueta">Ausentismo Semestral</span>
+              <div className="metrica-valor">{porcentajeAusentismo}%</div>
+              <span className="metrica-detalle">{noAsistidas} espacio(s) liberado(s)</span>
             </div>
           </div>
         </Tarjeta>
@@ -215,7 +276,7 @@ export default function Tablero() {
         <div className="tablero-col-principal">
           <Tarjeta
             titulo="Reservas Programadas y Solicitudes"
-            subtitulo="Gestión de turnos de práctica en quirófano, maternidad y escenarios"
+            subtitulo="Gestión de turnos de práctica, control de montaje y visto bueno de salida"
             accion={
               <Link to="/calendario" style={{ fontSize: "0.85rem", fontWeight: 500 }}>
                 Ver cuadrícula completa →
@@ -231,22 +292,24 @@ export default function Tablero() {
           </Tarjeta>
         </div>
 
-        {/* Panel lateral de equipos e información */}
+        {/* Panel lateral de equipos en horas de uso (Ítem 2 - A.4) */}
         <div className="tablero-col-lateral">
           <Tarjeta
             titulo="Equipos más Utilizados"
-            subtitulo="Historial acumulado de prácticas"
+            subtitulo="Horas acumuladas de simulación médica"
           >
             <div className="lista-equipos-uso">
               {equiposMasUsados.map((eq) => (
                 <div key={eq.id} className="item-equipo-uso">
                   <div className="equipo-info">
                     <span className="equipo-nombre">{eq.nombre}</span>
-                    <span className="equipo-serial">Serial: {eq.serial}</span>
+                    <span className="equipo-serial">
+                      {eq.numeroInventario ? `Placa: ${eq.numeroInventario}` : `Serial: ${eq.serial}`}
+                    </span>
                   </div>
-                  <div className="equipo-usos-badge">
-                    <TrendingUp size={13} />
-                    <span>{eq.usos} usos</span>
+                  <div className="equipo-usos-badge" title={`${eq.horasCalculadas} horas acumuladas`}>
+                    <Clock size={13} />
+                    <span>{eq.horasCalculadas} h</span>
                   </div>
                 </div>
               ))}
@@ -267,7 +330,7 @@ export default function Tablero() {
               <li>Horario oficial de atención: <strong>06:00 a 19:00</strong>.</li>
               <li>Anticipación requerida: <strong>5 a 7 días hábiles</strong>.</li>
               <li>Tiempos de montaje y asepsia obligatorios entre turnos.</li>
-              <li>Salida de equipos fuera de sede exige solicitud formal.</li>
+              <li>Salida de equipos fuera de sede exige formato <strong>VA-SL-FO-010</strong> y visto bueno institucional.</li>
             </ul>
           </Tarjeta>
         </div>
@@ -275,4 +338,3 @@ export default function Tablero() {
     </div>
   );
 }
-

@@ -40,4 +40,7 @@ export function formatoFecha(iso) {
   return new Date(a, m - 1, d).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export const puedeGestionar = (rol) => rol === "Técnico" || rol === "Coordinación";
+export const puedeGestionar = (rol) => {
+  const r = (rol || "").toLowerCase();
+  return r.includes("coord") || r.includes("téc") || r.includes("tec") || r.includes("monit");
+};

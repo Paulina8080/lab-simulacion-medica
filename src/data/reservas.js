@@ -1,19 +1,20 @@
 /**
  * Datos simulados de Reservas del Laboratorio de Simulación.
- * Persona B: Encargada del formulario de reservas y registro.
- * 
- * Forma acordada:
+ * Persona B / Ítems 2 y 5 (Gestión de Reservas, Montaje y Trazabilidad).
+ *
+ * Forma acordada (UI-contexto.md y equipos-inventario-trazabilidad.md):
  * {
  *   id, espacio, practica, fecha (YYYY-MM-DD), horaInicio (HH:mm), horaFin (HH:mm),
  *   docente, aNombreDe, estudiantes, programa,
  *   tipo: 'ocasional' | 'semestre',
  *   estado: 'pendiente' | 'confirmada' | 'rechazada' | 'cancelada' | 'usada' | 'no_asistio',
  *   salidaDeBienes: boolean,
- *   observaciones?: string
+ *   observaciones?: string,
+ *   estadoMontaje: 'pendiente_montaje' | 'en_montaje' | 'montaje_terminado' | 'desmontado',
+ *   asistencia: null | 'asistio' | 'no_asistio',
+ *   salidaBienes?: null | object,
+ *   equipos?: Array<{ equipoId: string, cantidad: number } | string>
  * }
- *
- * Las prácticas (pr-001 a pr-005) son las 5 estandarizadas de practicas.js.
- * Duraciones: pr-001/003/004/005 = 330 min, pr-002 = 285 min.
  */
 
 export const reservasIniciales = [
@@ -31,7 +32,14 @@ export const reservasIniciales = [
     tipo: "ocasional",
     estado: "confirmada",
     salidaDeBienes: false,
-    observaciones: "Rotación de RCP básica y triage."
+    estadoMontaje: "pendiente_montaje",
+    asistencia: null,
+    equipos: [
+      { equipoId: "eq-001", cantidad: 1 },
+      { equipoId: "eq-torso-rcp-adulto", cantidad: 4 },
+      { equipoId: "eq-003", cantidad: 1 }
+    ],
+    observaciones: "Rotación de RCP básica y triage en escenario prehospitalario."
   },
   {
     id: "res-002",
@@ -47,7 +55,13 @@ export const reservasIniciales = [
     tipo: "semestre",
     estado: "confirmada",
     salidaDeBienes: false,
-    observaciones: "Grupo de rotación de ginecoobstetricia."
+    estadoMontaje: "pendiente_montaje",
+    asistencia: null,
+    equipos: [
+      { equipoId: "eq-002", cantidad: 1 },
+      { equipoId: "eq-baby-anne-rcp", cantidad: 2 }
+    ],
+    observaciones: "Grupo de rotación de ginecoobstetricia y parto humanizado."
   },
   {
     id: "res-003",
@@ -63,6 +77,11 @@ export const reservasIniciales = [
     tipo: "ocasional",
     estado: "pendiente",
     salidaDeBienes: false,
+    estadoMontaje: "pendiente_montaje",
+    asistencia: null,
+    equipos: [
+      { equipoId: "eq-006", cantidad: 3 }
+    ],
     observaciones: "Estudiantes deben traer bata y fonendoscopio propio."
   },
   {
@@ -78,24 +97,42 @@ export const reservasIniciales = [
     programa: "Tecnología en APH",
     tipo: "semestre",
     estado: "pendiente",
-    salidaDeBienes: false,
-    observaciones: "Escenario con simulación de lluvia y sirenas."
+    salidaDeBienes: true,
+    estadoMontaje: "pendiente_montaje",
+    asistencia: null,
+    salidaBienes: {
+      id: "sal-003",
+      estado: "pendiente",
+      destino: "Simulación masiva Cruz Roja Seccional Antioquia",
+      fechaSalida: "2026-10-30",
+      fechaRegreso: "2026-10-31",
+      motivo: "Convenio",
+      observaciones: "Préstamo de DEA de entrenamiento para taller conjunto."
+    },
+    equipos: [
+      { equipoId: "eq-003", cantidad: 1 }
+    ],
+    observaciones: "Práctica de extracción vehicular con efectos sonoros."
   },
   {
     id: "res-005",
-    espacio: "esp-aph",
+    espacio: "esp-consulta",
     practica: "pr-004",
-    fecha: "2026-10-29",
-    horaInicio: "06:30",
-    horaFin: "12:00",
+    fecha: "2026-10-26",
+    horaInicio: "08:00",
+    horaFin: "11:30",
     docente: "Dr. Mateo Henao",
     aNombreDe: "Dr. Mateo Henao",
-    estudiantes: 8,
+    estudiantes: 6,
     programa: "Medicina",
     tipo: "ocasional",
-    estado: "confirmada",
-    salidaDeBienes: false,
-    observaciones: "Reanimación neonatal con simuladores NeoSim."
+    estado: "usada",
+    estadoMontaje: "desmontado",
+    asistencia: "asistio",
+    equipos: [
+      { equipoId: "eq-006", cantidad: 2 }
+    ],
+    observaciones: "Taller de suturas en simuladores sintéticos."
   }
 ];
 

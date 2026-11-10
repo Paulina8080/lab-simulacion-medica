@@ -49,7 +49,12 @@ export default function Layout({ children }) {
     navigate("/login", { replace: true });
   };
 
-  const gestion = rolActual === "Técnico" || rolActual === "Coordinación";
+  const rolNorm = (rolActual || "").toLowerCase();
+  const gestion =
+    rolNorm.includes("coord") ||
+    rolNorm.includes("téc") ||
+    rolNorm.includes("tec") ||
+    rolNorm.includes("monit");
   const menuPrincipal = MENU_ITEMS.filter((item) => !item.soloGestion || gestion);
   const menuCuenta = MENU_CUENTA.filter((item) => !item.soloCoordinacion || rolActual === "Coordinación");
   const [sidebarAbierto, setSidebarAbierto] = useState(false);

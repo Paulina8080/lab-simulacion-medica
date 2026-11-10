@@ -1,7 +1,20 @@
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Filter, ExternalLink, CalendarCheck2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  ExternalLink,
+  CalendarCheck2,
+  Layers,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Download,
+  FileText
+} from "lucide-react";
 import { useApp } from "../../context/AppContext";
+import { useNotificaciones } from "../../context/NotificacionesContext";
 import Tarjeta from "../../components/Tarjeta";
 import Boton from "../../components/Boton";
 import EtiquetaEstado from "../../components/EtiquetaEstado";
@@ -9,6 +22,12 @@ import Modal from "../../components/Modal";
 import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
 import { fechasDe } from "../../utils/reglasReserva";
+import {
+  ESTADOS_MONTAJE,
+  ORDEN_MONTAJE,
+  siguienteEstadoMontaje,
+  generarPDFSalidaBienes
+} from "../../utils/trazabilidad";
 
 export const FECHA_REFERENCIA = "2026-10-27";
 
@@ -36,18 +55,37 @@ function diasSemana(fecha) {
 const textoCorto = (s, opciones) => aFecha(s).toLocaleDateString("es-CO", opciones);
 
 export default function VistaCalendario({ pantallaCompleta = false }) {
-  const { espacios, reservas, practicas } = useApp();
+  const {
+    espacios,
+    reservas,
+    practicas,
+    equipos,
+    actualizarMontajeReserva,
+    registrarAsistenciaReserva
+  } = useApp();
+  const { relojSimulado } = useNotificaciones();
 
   const [searchParams] = useSearchParams();
   const fechaParam = searchParams.get("fecha");
   const [fecha, setFecha] = useState(/^\d{4}-\d{2}-\d{2}$/.test(fechaParam || "") ? fechaParam : FECHA_REFERENCIA);
   const [vista, setVista] = useState(pantallaCompleta ? "semana" : "dia");
   const [espacioFiltro, setEspacioFiltro] = useState("todos");
+  const [filtroMontajesPendientes, setFiltroMontajesPendientes] = useState(false);
   const [reservaModal, setReservaModal] = useState(null);
 
   const espaciosVisibles = espacioFiltro === "todos" ? espacios : espacios.filter((e) => e.id === espacioFiltro);
   const activas = reservas.filter((r) => !INACTIVAS.includes(r.estado));
-  const delDia = (dia) => activas.filter((r) => fechasDe(r).includes(dia) && espaciosVisibles.some((e) => e.id === r.espacio));
+
+  const delDia = (dia) =>
+    activas.filter((r) => {
+      const matchFecha = fechasDe(r).includes(dia);
+      const matchEspacio = espaciosVisibles.some((e) => e.id === r.espacio);
+      if (!matchFecha || !matchEspacio) return false;
+      if (filtroMontajesPendientes) {
+        return r.estadoMontaje !== "montaje_terminado" && r.estadoMontaje !== "desmontado";
+      }
+      return true;
+    });
 
   const semana = diasSemana(fecha);
   const paso = vista === "semana" ? 7 : 1;
@@ -59,13 +97,30 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
 
   const abrirPantalla = () => window.open("/pantalla/calendario", "calendario-laboratorio", "noopener");
 
+  // Mantener reserva seleccionada sincronizada con los cambios de estado en tiempo real
+  const reservaModalActual = reservaModal
+    ? reservas.find((r) => r.id === reservaModal.id) || reservaModal
+    : null;
+
+  // Validación de inicio de sesión según reloj simulado para habilitar asistencia
+  const inicioSesion = reservaModalActual
+    ? new Date(`${reservaModalActual.fecha}T${reservaModalActual.horaInicio}:00`)
+    : null;
+  const fechaHoraActual = new Date(relojSimulado);
+  const sesionIniciada = Boolean(
+    inicioSesion &&
+    !isNaN(inicioSesion.getTime()) &&
+    !isNaN(fechaHoraActual.getTime()) &&
+    fechaHoraActual >= inicioSesion
+  );
+
   return (
     <div className={`calendario-pagina ${pantallaCompleta ? "modo-pantalla" : ""}`}>
       <div className="calendario-header">
         {!pantallaCompleta && (
           <div>
             <h2>Calendario de Espacios</h2>
-            <p className="texto-suave">Disponibilidad, reservas y franjas de montaje por espacio</p>
+            <p className="texto-suave">Disponibilidad, reservas, trazabilidad de montaje y asistencia</p>
           </div>
         )}
 
@@ -89,12 +144,21 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
             <CalendarCheck2 size={15} /> Hoy
           </button>
 
+          <button
+            type="button"
+            className={`btn-filtro-montajes ${filtroMontajesPendientes ? "activo" : ""}`}
+            onClick={() => setFiltroMontajesPendientes((prev) => !prev)}
+            title="Filtrar reservas con montaje pendiente o en curso"
+          >
+            <Layers size={15} /> Montajes pendientes hoy
+          </button>
+
           <div className="filtro-espacio-caja">
             <Filter size={16} className="icono-filtro" />
             <select value={espacioFiltro} onChange={(e) => setEspacioFiltro(e.target.value)} className="select-filtro-espacio">
-              <option value="todos">Todos los espacios</option>
+              <option value="todos">Todos los espacios (18)</option>
               {espacios.map((esp) => (
-                <option key={esp.id} value={esp.id}>{esp.nombre}</option>
+                <option key={esp.id} value={esp.id}>{esp.nombre} {esp.piso ? `(${esp.piso})` : ""}</option>
               ))}
             </select>
           </div>
@@ -113,6 +177,18 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
         <div className="leyenda-item"><span className="leyenda-muestra muestra-reservado" /><span>Reservado (pendiente)</span></div>
         <div className="leyenda-item"><span className="leyenda-muestra muestra-ocupado" /><span>Ocupado (confirmado)</span></div>
         <div className="leyenda-item"><span className="leyenda-muestra muestra-mantenimiento" /><span>Mantenimiento / bloqueado</span></div>
+        <div className="leyenda-item" style={{ marginLeft: "1rem" }}>
+          <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--texto-suave)" }}>Semáforo de montaje:</span>
+          <span className="badge-montaje" style={{ color: ESTADOS_MONTAJE.pendiente_montaje.color, backgroundColor: ESTADOS_MONTAJE.pendiente_montaje.bg, borderColor: ESTADOS_MONTAJE.pendiente_montaje.borde, marginLeft: "0.35rem" }}>
+            <span className="dot-montaje" style={{ backgroundColor: ESTADOS_MONTAJE.pendiente_montaje.color }} /> Pendiente
+          </span>
+          <span className="badge-montaje" style={{ color: ESTADOS_MONTAJE.en_montaje.color, backgroundColor: ESTADOS_MONTAJE.en_montaje.bg, borderColor: ESTADOS_MONTAJE.en_montaje.borde, marginLeft: "0.35rem" }}>
+            <span className="dot-montaje" style={{ backgroundColor: ESTADOS_MONTAJE.en_montaje.color }} /> En montaje
+          </span>
+          <span className="badge-montaje" style={{ color: ESTADOS_MONTAJE.montaje_terminado.color, backgroundColor: ESTADOS_MONTAJE.montaje_terminado.bg, borderColor: ESTADOS_MONTAJE.montaje_terminado.borde, marginLeft: "0.35rem" }}>
+            <span className="dot-montaje" style={{ backgroundColor: ESTADOS_MONTAJE.montaje_terminado.color }} /> Terminado
+          </span>
+        </div>
       </div>
 
       {vista === "dia" ? (
@@ -156,26 +232,187 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
         </div>
       )}
 
+      {/* Modal de Detalle con Gestión de Trazabilidad, Montaje, Asistencia y PDF */}
       <Modal
-        estaAbierto={Boolean(reservaModal)}
+        estaAbierto={Boolean(reservaModalActual)}
         onCerrar={() => setReservaModal(null)}
-        titulo={`Detalles de la reserva #${reservaModal?.id}`}
+        titulo={`Detalles de la reserva #${reservaModalActual?.id}`}
         acciones={<Boton variante="secundario" onClick={() => setReservaModal(null)}>Cerrar</Boton>}
       >
-        {reservaModal && (
+        {reservaModalActual && (
           <div className="modal-detalle-reserva">
-            <div className="detalle-campo"><span className="detalle-etiqueta">Práctica</span><strong>{nombrePractica(reservaModal.practica)}</strong></div>
-            <div className="detalle-campo"><span className="detalle-etiqueta">Espacio</span><span>{espacios.find((e) => e.id === reservaModal.espacio)?.nombre || reservaModal.espacio}</span></div>
-            <div className="detalle-campo"><span className="detalle-etiqueta">Horario</span><span>{formatearFecha(reservaModal.fecha)} | {reservaModal.horaInicio} a {reservaModal.horaFin}</span></div>
-            <div className="detalle-campo"><span className="detalle-etiqueta">Docente</span><span>{reservaModal.docente}</span></div>
-            <div className="detalle-campo"><span className="detalle-etiqueta">Estudiantes y programa</span><span>{reservaModal.estudiantes} estudiantes • {reservaModal.programa}</span></div>
-            <div className="detalle-campo"><span className="detalle-etiqueta">Solicitud</span><span>{formatoFechaHora(reservaModal.fechaSolicitud)} por {reservaModal.creadaPor || reservaModal.docente}</span></div>
-            {reservaModal.fechaAprobacion && (
-              <div className="detalle-campo"><span className="detalle-etiqueta">Aprobación</span><span>{formatoFechaHora(reservaModal.fechaAprobacion)} por {reservaModal.aprobadaPor}</span></div>
+            <div className="detalle-campo">
+              <span className="detalle-etiqueta">Práctica</span>
+              <strong>{nombrePractica(reservaModalActual.practica)}</strong>
+            </div>
+            <div className="detalle-campo">
+              <span className="detalle-etiqueta">Espacio</span>
+              <span>{espacios.find((e) => e.id === reservaModalActual.espacio)?.nombre || reservaModalActual.espacio}</span>
+            </div>
+            <div className="detalle-campo">
+              <span className="detalle-etiqueta">Horario</span>
+              <span>{formatearFecha(reservaModalActual.fecha)} | {reservaModalActual.horaInicio} a {reservaModalActual.horaFin}</span>
+            </div>
+            <div className="detalle-campo">
+              <span className="detalle-etiqueta">Docente</span>
+              <span>{reservaModalActual.docente}</span>
+            </div>
+            <div className="detalle-campo">
+              <span className="detalle-etiqueta">Estudiantes y programa</span>
+              <span>{reservaModalActual.estudiantes} estudiantes • {reservaModalActual.programa}</span>
+            </div>
+            <div className="detalle-campo">
+              <span className="detalle-etiqueta">Solicitud</span>
+              <span>{formatoFechaHora(reservaModalActual.fechaSolicitud)} por {reservaModalActual.creadaPor || reservaModalActual.docente}</span>
+            </div>
+            {reservaModalActual.fechaAprobacion && (
+              <div className="detalle-campo">
+                <span className="detalle-etiqueta">Aprobación</span>
+                <span>{formatoFechaHora(reservaModalActual.fechaAprobacion)} por {reservaModalActual.aprobadaPor}</span>
+              </div>
             )}
-            <div className="detalle-campo"><span className="detalle-etiqueta">Estado</span><EtiquetaEstado estado={reservaModal.estado} /></div>
-            {reservaModal.observaciones && (
-              <div className="detalle-campo"><span className="detalle-etiqueta">Observaciones</span><p className="detalle-observacion">{reservaModal.observaciones}</p></div>
+            <div className="detalle-campo">
+              <span className="detalle-etiqueta">Estado de la reserva</span>
+              <div>
+                <EtiquetaEstado estado={reservaModalActual.estado} />
+                {reservaModalActual.liberadoPorAusencia && (
+                  <span className="badge-asistencia badge-no-asistio" style={{ marginLeft: "0.5rem" }}>
+                    Liberado por inasistencia
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* SECCIÓN B.1: ESTADO DE MONTAJE (SEMÁFORO) */}
+            <div className="modal-seccion-trazabilidad">
+              <div className="modal-seccion-titulo">
+                <Layers size={16} /> Estado del Montaje de Equipos
+              </div>
+              <div className="montaje-controles-fila">
+                {ORDEN_MONTAJE.map((estKey) => {
+                  const estInfo = ESTADOS_MONTAJE[estKey];
+                  const esActual = (reservaModalActual.estadoMontaje || "pendiente_montaje") === estKey;
+                  return (
+                    <button
+                      key={estKey}
+                      type="button"
+                      className={`btn-estado-montaje ${esActual ? "seleccionado" : ""}`}
+                      style={{
+                        borderColor: esActual ? estInfo.borde : "var(--borde)",
+                        backgroundColor: esActual ? estInfo.bg : "#ffffff",
+                        color: esActual ? estInfo.color : "var(--texto)"
+                      }}
+                      onClick={() => actualizarMontajeReserva(reservaModalActual.id, estKey)}
+                      title={`Cambiar estado de montaje a ${estInfo.texto}`}
+                    >
+                      <span className="dot-montaje" style={{ backgroundColor: estInfo.color }} />
+                      <span>{estInfo.texto}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: "0.75rem", color: "var(--texto-suave)" }}>
+                Haz clic en cualquier fase para avanzar o retroceder el estado del montaje.
+              </div>
+            </div>
+
+            {/* SECCIÓN B.2: REGISTRO DE ASISTENCIA Y LIBERACIÓN */}
+            <div className="modal-seccion-trazabilidad">
+              <div className="modal-seccion-titulo">
+                <Clock size={16} /> Registro de Asistencia
+              </div>
+              <div className="asistencia-controles-fila">
+                <button
+                  type="button"
+                  className={`btn-estado-montaje ${reservaModalActual.asistencia === "asistio" ? "seleccionado" : ""}`}
+                  style={{
+                    borderColor: reservaModalActual.asistencia === "asistio" ? "#43b649" : "var(--borde)",
+                    backgroundColor: reservaModalActual.asistencia === "asistio" ? "rgba(67, 182, 73, 0.15)" : "#ffffff",
+                    color: reservaModalActual.asistencia === "asistio" ? "#026937" : "var(--texto)",
+                    opacity: sesionIniciada ? 1 : 0.6,
+                    cursor: sesionIniciada ? "pointer" : "not-allowed"
+                  }}
+                  disabled={!sesionIniciada}
+                  onClick={() => registrarAsistenciaReserva(reservaModalActual.id, "asistio")}
+                >
+                  <CheckCircle2 size={15} style={{ color: "#43b649" }} />
+                  <strong>Asistió</strong>
+                </button>
+
+                <button
+                  type="button"
+                  className={`btn-estado-montaje ${reservaModalActual.asistencia === "no_asistio" ? "seleccionado" : ""}`}
+                  style={{
+                    borderColor: reservaModalActual.asistencia === "no_asistio" ? "#ef434d" : "var(--borde)",
+                    backgroundColor: reservaModalActual.asistencia === "no_asistio" ? "rgba(239, 67, 77, 0.15)" : "#ffffff",
+                    color: reservaModalActual.asistencia === "no_asistio" ? "#ef434d" : "var(--texto)",
+                    opacity: sesionIniciada ? 1 : 0.6,
+                    cursor: sesionIniciada ? "pointer" : "not-allowed"
+                  }}
+                  disabled={!sesionIniciada}
+                  onClick={() => registrarAsistenciaReserva(reservaModalActual.id, "no_asistio")}
+                >
+                  <XCircle size={15} style={{ color: "#ef434d" }} />
+                  <strong>No asistió (Liberar espacio)</strong>
+                </button>
+              </div>
+
+              {!sesionIniciada ? (
+                <div className="aviso-reloj-deshabilitado">
+                  El registro de asistencia se habilitará al iniciar la sesión ({reservaModalActual.horaInicio}).
+                  <br />
+                  <span style={{ fontSize: "0.72rem" }}>
+                    Hora simulada del sistema: {relojSimulado ? relojSimulado.slice(11, 16) : "06:00"}.
+                  </span>
+                </div>
+              ) : reservaModalActual.asistencia === "no_asistio" ? (
+                <div style={{ fontSize: "0.75rem", color: "#ef434d", fontWeight: 500 }}>
+                  Espacio liberado y disponible para reasignación o uso espontáneo. Registro de ausentismo contabilizado.
+                </div>
+              ) : null}
+            </div>
+
+            {/* SECCIÓN B.3: SALIDA DE BIENES Y PDF OFICIAL VA-SL-FO-010 */}
+            {(reservaModalActual.salidaBienes || reservaModalActual.salidaDeBienes) && (
+              <div className="modal-seccion-trazabilidad">
+                <div className="modal-seccion-titulo">
+                  <FileText size={16} /> Salida Externa de Bienes (VA-SL-FO-010)
+                </div>
+                <div className="salida-bienes-info-caja">
+                  <div>
+                    <strong>Destino:</strong> {reservaModalActual.salidaBienes?.destino || "Práctica extramural"}
+                  </div>
+                  <div>
+                    <strong>Responsable:</strong> {reservaModalActual.salidaBienes?.responsable || reservaModalActual.docente}
+                  </div>
+                  <div>
+                    <strong>Estado visto bueno:</strong>{" "}
+                    <span style={{
+                      fontWeight: 600,
+                      color: reservaModalActual.salidaBienes?.estado === "aprobada" ? "#026937" : "#ad6004"
+                    }}>
+                      {reservaModalActual.salidaBienes?.estado === "aprobada"
+                        ? "Aprobado por Inventarios y Vigilancia"
+                        : "Pendiente de visto bueno institucional"}
+                    </span>
+                  </div>
+                </div>
+                <Boton
+                  variante="primario"
+                  tamaño="sm"
+                  icono={Download}
+                  onClick={() => generarPDFSalidaBienes(reservaModalActual, equipos, espacios)}
+                >
+                  Descargar autorización salida (PDF VA-SL-FO-010)
+                </Boton>
+              </div>
+            )}
+
+            {reservaModalActual.observaciones && (
+              <div className="detalle-campo">
+                <span className="detalle-etiqueta">Observaciones</span>
+                <p className="detalle-observacion">{reservaModalActual.observaciones}</p>
+              </div>
             )}
           </div>
         )}
@@ -211,6 +448,7 @@ function GrillaDia({ espacios, reservas, nombrePractica, onSeleccionar, compacta
                 <div className="espacio-th-nombre">{esp.nombre}</div>
                 <div className="espacio-th-detalles">
                   <span>Cap: {esp.capacidad} est.</span>
+                  {esp.piso && <span style={{ marginLeft: "0.25rem", color: "var(--texto-suave)" }}>• {esp.piso}</span>}
                   {esp.ruidoso && <span className="tag-ruidoso">Ruidoso</span>}
                 </div>
               </th>
@@ -232,12 +470,46 @@ function GrillaDia({ espacios, reservas, nombrePractica, onSeleccionar, compacta
                   );
                 }
                 const { r, filas } = celda;
+                const esNoAsistio = r.asistencia === "no_asistio" || r.liberadoPorAusencia;
+                const estadoMontajeInfo = ESTADOS_MONTAJE[r.estadoMontaje || "pendiente_montaje"] || ESTADOS_MONTAJE.pendiente_montaje;
+
                 return (
-                  <td key={esp.id} rowSpan={filas} className={`celda-slot celda-con-bloque slot-${r.estado}`} onClick={() => onSeleccionar(r)}>
+                  <td
+                    key={esp.id}
+                    rowSpan={filas}
+                    className={`celda-slot celda-con-bloque slot-${r.estado} ${esNoAsistio ? "slot-liberado-ausencia" : ""}`}
+                    onClick={() => onSeleccionar(r)}
+                  >
                     <div className="bloque-reserva">
                       <div className="bloque-titulo"><strong>{nombrePractica(r.practica)}</strong></div>
                       <div className="bloque-profesor">{r.docente}</div>
                       <div className="bloque-horas">{r.horaInicio} – {r.horaFin} • {r.estudiantes} est.</div>
+
+                      {/* Semáforo de montaje */}
+                      <div
+                        className="badge-montaje"
+                        style={{
+                          color: estadoMontajeInfo.color,
+                          backgroundColor: estadoMontajeInfo.bg,
+                          borderColor: estadoMontajeInfo.borde
+                        }}
+                        title={`Montaje: ${estadoMontajeInfo.texto}`}
+                      >
+                        <span className="dot-montaje" style={{ backgroundColor: estadoMontajeInfo.color }} />
+                        <span>{estadoMontajeInfo.texto}</span>
+                      </div>
+
+                      {/* Estado de asistencia o liberación */}
+                      {esNoAsistio ? (
+                        <span className="badge-asistencia badge-no-asistio">
+                          Liberado, no asistió
+                        </span>
+                      ) : r.asistencia === "asistio" ? (
+                        <span className="badge-asistencia badge-asistio">
+                          ✓ Asistió
+                        </span>
+                      ) : null}
+
                       <EtiquetaEstado estado={r.estado} mostrarIcono={false} />
                     </div>
                   </td>

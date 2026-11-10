@@ -43,6 +43,8 @@ export function NotificacionesProvider({ children }) {
     practicas,
     usuarios,
     actualizarEstadoReserva: actualizarEstadoReservaApp,
+    actualizarMontajeReserva: actualizarMontajeReservaApp,
+    actualizarSalida: actualizarSalidaApp,
     mostrarNotificacion: toastApp
   } = useApp();
 
@@ -60,7 +62,7 @@ export function NotificacionesProvider({ children }) {
     leerStorage(STORAGE_KEYS.NOTIFICACIONES, notificacionesIniciales)
   );
 
-  // Estados manuales asignados a alarmas dinámicas (p. ej. "revisada", "hecha", "pospuesta", "silenciada")
+  // Estados manuales asignados a alarmas dinámicas
   const [estadosAlertas, setEstadosAlertas] = useState(() =>
     leerStorage(STORAGE_KEYS.ESTADOS_ALERTAS, {})
   );
@@ -123,7 +125,6 @@ export function NotificacionesProvider({ children }) {
       notificacionesExistentes: notificaciones
     });
 
-    // Mapear con los estados guardados por clave de deduplicación o id
     return raw.map((a) => {
       const estadoGuardado = estadosAlertas[a.claveDeduplicacion] || estadosAlertas[a.id];
       if (estadoGuardado) {
@@ -144,8 +145,6 @@ export function NotificacionesProvider({ children }) {
   /* ---------------- Combinación unificada de notificaciones ---------------- */
 
   const todasLasNotificaciones = useMemo(() => {
-    // Las alarmas técnicas dinámicas y las notificaciones manuales
-    // Evitamos duplicar si una alarma dinámica ya fue absorbida
     const lista = [...notificaciones];
 
     alertasTecnicasDinamicas.forEach((dinamica) => {
@@ -162,25 +161,26 @@ export function NotificacionesProvider({ children }) {
 
   /* ---------------- Filtrado por Perfil / Usuario Actual ---------------- */
 
-  const esPerfilGestion = rolActual === "Técnico" || rolActual === "Coordinación";
+  const rolNorm = (rolActual || "").toLowerCase();
+  const esPerfilGestion =
+    rolNorm.includes("coord") ||
+    rolNorm.includes("téc") ||
+    rolNorm.includes("tec") ||
+    rolNorm.includes("monit");
 
   const notificacionesUsuario = useMemo(() => {
     return todasLasNotificaciones.filter((notif) => {
       if (esPerfilGestion) {
-        // Técnicos y coordinación ven las alertas operativas (técnico) y administrativas
         return notif.destinatarioRol === "tecnico" || notif.destinatarioRol === "todos";
       } else {
-        // Docentes y monitores ven las alertas dirigidas a docentes
         if (notif.destinatarioRol !== "docente") return false;
 
-        // Si tiene destinatarioId o nombre, verificar coincidencia con el usuario actual si aplica
         if (notif.destinatarioId && usuarioActual?.id) {
           if (notif.destinatarioId === usuarioActual.id) return true;
         }
         if (notif.destinatario && usuarioActual?.nombre) {
           if (notif.destinatario.toLowerCase().includes(usuarioActual.nombre.toLowerCase())) return true;
         }
-        // Si no está especificado o es demo, mostrarla al docente en sesión
         return true;
       }
     });
@@ -197,7 +197,7 @@ export function NotificacionesProvider({ children }) {
         const dateReloj = new Date(relojSimulado);
         const datePospuesta = new Date(notif.pospuestaHasta);
         if (dateReloj < datePospuesta) {
-          return false; // Aún está en periodo pospuesto
+          return false;
         }
       }
       return true;
@@ -208,7 +208,6 @@ export function NotificacionesProvider({ children }) {
   const alertasActivas = useMemo(() => {
     const activas = notificacionesUsuario.filter(esAlertaActiva);
 
-    // Orden de severidad: urgente > aviso > exito > info
     const pesoSeveridad = {
       urgente: 4,
       aviso: 3,
@@ -224,13 +223,11 @@ export function NotificacionesProvider({ children }) {
     });
   }, [notificacionesUsuario, esAlertaActiva]);
 
-  // Alerta más urgente para el banner principal
   const alertaPrincipal = alertasActivas[0] || null;
 
   /* ---------------- Acciones de Notificación ---------------- */
 
   const marcarRevisada = (id) => {
-    // Si es dinámica, guardar en estadosAlertas
     setEstadosAlertas((prev) => ({
       ...prev,
       [id]: { estado: "revisada" }
@@ -256,7 +253,40 @@ export function NotificacionesProvider({ children }) {
       prev.map((n) => (n.id === id ? { ...n, estado: "hecha" } : n))
     );
 
-    // Si la alerta corresponde a un préstamo de salida de equipos, marcar como devuelto en salidas
+    // Si la alerta corresponde a nueva solicitud de préstamo, autorizarla
+    if (notif?.tipo === "solicitud_prestamo_pendiente" && notif?.prestamoId) {
+      if (actualizarSalidaApp) {
+        actualizarSalidaApp(
+          notif.prestamoId,
+          { estado: "aprobada", vistoBuenoInventarios: true, vistoBuenoVigilancia: true },
+          `Solicitud de préstamo #${notif.prestamoId} autorizada con visto bueno.`
+        );
+      } else if (setSalidas) {
+        setSalidas((prevSalidas) =>
+          prevSalidas.map((s) =>
+            s.id === notif.prestamoId
+              ? { ...s, estado: "aprobada", vistoBuenoInventarios: true, vistoBuenoVigilancia: true }
+              : s
+          )
+        );
+        if (toastApp) toastApp(`Solicitud de préstamo #${notif.prestamoId} autorizada exitosamente.`, "exito");
+      }
+      return;
+    }
+
+    // Si la alerta corresponde a solicitud de reserva pendiente, aprobarla
+    if (notif?.tipo === "solicitud_reserva_pendiente" && notif?.reservaId && actualizarEstadoReservaApp) {
+      actualizarEstadoReservaApp(notif.reservaId, "confirmada");
+      if (toastApp) toastApp(`Reserva #${notif.reservaId} aprobada con éxito.`, "exito");
+      return;
+    }
+
+    // Integración Ítem 5: Si la alerta es de montaje, pasar la reserva a 'montaje_terminado'
+    if (notif?.tipo === "montaje_pendiente" && notif?.reservaId && actualizarMontajeReservaApp) {
+      actualizarMontajeReservaApp(notif.reservaId, "montaje_terminado");
+    }
+
+    // Si la alerta corresponde a préstamo de equipos, marcar como devuelto en salidas
     if (notif?.prestamoId && setSalidas) {
       setSalidas((prevSalidas) =>
         prevSalidas.map((s) =>
@@ -396,6 +426,110 @@ export function NotificacionesProvider({ children }) {
       window.removeEventListener("reserva-estado-cambiado", manejarEventoCambioReserva);
     };
   }, [reservas, generarNotificacionCambioReserva]);
+
+  // Escuchar eventos globales de montaje (Ítem 5: resolución de alerta al pasar a terminado/desmontado)
+  useEffect(() => {
+    const manejarEventoMontaje = (e) => {
+      const { id, nuevoEstadoMontaje } = e.detail || {};
+      if (nuevoEstadoMontaje === "montaje_terminado" || nuevoEstadoMontaje === "desmontado") {
+        setEstadosAlertas((prev) => ({
+          ...prev,
+          [`montaje-${id}`]: { estado: "hecha" },
+          [`alarm-montaje-${id}`]: { estado: "hecha" }
+        }));
+        setNotificaciones((prev) =>
+          prev.map((n) =>
+            n.reservaId === id && n.tipo === "montaje_pendiente" ? { ...n, estado: "hecha" } : n
+          )
+        );
+      }
+    };
+
+    window.addEventListener("montaje-estado-cambiado", manejarEventoMontaje);
+    return () => {
+      window.removeEventListener("montaje-estado-cambiado", manejarEventoMontaje);
+    };
+  }, []);
+
+  // Escuchar eventos globales de asistencia (Ítem 5: si no asistió, cerrar alertas)
+  useEffect(() => {
+    const manejarEventoAsistencia = (e) => {
+      const { id, asistencia } = e.detail || {};
+      if (asistencia === "no_asistio") {
+        setEstadosAlertas((prev) => ({
+          ...prev,
+          [`montaje-${id}`]: { estado: "silenciada" },
+          [`proxima-${id}`]: { estado: "silenciada" },
+          [`alarm-montaje-${id}`]: { estado: "silenciada" },
+          [`alarm-proxima-${id}-30m`]: { estado: "silenciada" },
+          [`alarm-proxima-${id}-1h`]: { estado: "silenciada" }
+        }));
+        setNotificaciones((prev) =>
+          prev.map((n) =>
+            n.reservaId === id ? { ...n, estado: "silenciada" } : n
+          )
+        );
+      }
+    };
+
+    window.addEventListener("asistencia-registrada", manejarEventoAsistencia);
+    return () => {
+      window.removeEventListener("asistencia-registrada", manejarEventoAsistencia);
+    };
+  }, []);
+
+  // Escuchar eventos globales de salida de bienes (Ítem 5: notificar al docente ante visto bueno)
+  useEffect(() => {
+    const manejarEventoSalida = (e) => {
+      const { id, cambios } = e.detail || {};
+      if (cambios?.estado === "aprobada" || cambios?.estado === "rechazada") {
+        const salObj = salidas.find((s) => s.id === id);
+        const docenteNombre = salObj?.solicitante || "Docente Solicitante";
+        const docenteUser = usuarios.find((u) => u.nombre === docenteNombre);
+        const esAprobada = cambios.estado === "aprobada";
+
+        const notifSalida = {
+          id: `not-sal-${Date.now().toString().slice(-4)}`,
+          tipo: esAprobada ? "reserva_aprobada" : "reserva_rechazada",
+          destinatarioRol: "docente",
+          destinatario: docenteNombre,
+          destinatarioId: docenteUser?.id || null,
+          reservaId: salObj?.reservaId || null,
+          prestamoId: id,
+          titulo: esAprobada ? `Salida de bienes #${id} autorizada` : `Salida de bienes #${id} no autorizada`,
+          mensaje: esAprobada
+            ? `Inventarios y Vigilancia otorgaron visto bueno a la salida de bienes con destino a "${salObj?.destino || "externo"}".`
+            : `La solicitud de salida de bienes #${id} fue rechazada por Inventarios y Vigilancia.`,
+          severidad: esAprobada ? "exito" : "aviso",
+          creadaEn: relojSimulado,
+          estado: "pendiente",
+          requiereHecho: false,
+          correoSimulado: {
+            de: "División de Servicios Logísticos <inventarios.vigilancia@udea.edu.co>",
+            para: `${docenteNombre} <${docenteUser?.correo || "docente@udea.edu.co"}>`,
+            asunto: `Visto bueno salida de bienes #${id} - ${esAprobada ? "APROBADA" : "RECHAZADA"}`,
+            fechaEnvio: relojSimulado,
+            cuerpo: `Estimado(a) ${docenteNombre},
+
+Le notificamos que la solicitud de Autorización Salida de Bienes #${id} (Código VA-SL-FO-010) para el traslado con destino "${salObj?.destino || "externo"}" ha sido ${esAprobada ? "APROBADA" : "RECHAZADA"} por la División de Servicios Logísticos e Inventarios de la Universidad de Antioquia.
+
+${esAprobada ? "Puede descargar el formato PDF oficial firmado y presentarlo ante el personal de vigilancia en portería." : "Comuníquese con Coordinación para verificar motivos de la negativa."}
+
+Atentamente,
+División de Servicios Logísticos
+Universidad de Antioquia`
+          }
+        };
+
+        setNotificaciones((prev) => [notifSalida, ...prev]);
+      }
+    };
+
+    window.addEventListener("salida-estado-cambiado", manejarEventoSalida);
+    return () => {
+      window.removeEventListener("salida-estado-cambiado", manejarEventoSalida);
+    };
+  }, [salidas, usuarios, relojSimulado]);
 
   return (
     <NotificacionesContext.Provider
