@@ -40,7 +40,7 @@ export const practicasIniciales = [
     ],
     paquetes: [],
     tiempoMontajeMin: 45,
-    duracionMin: 330,
+    duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 14,
     grupoReferencia: 14,
     recursos: [
@@ -104,7 +104,7 @@ export const practicasIniciales = [
     ],
     paquetes: ["paq-004"], // Kit de vía aérea difícil e intubación (paquetes.js)
     tiempoMontajeMin: 45,
-    duracionMin: 285,
+    duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 12,
     grupoReferencia: 12,
     recursos: [
@@ -162,7 +162,7 @@ export const practicasIniciales = [
     ],
     paquetes: [],
     tiempoMontajeMin: 30,
-    duracionMin: 330,
+    duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 10,
     grupoReferencia: 10,
     recursos: [
@@ -216,7 +216,7 @@ export const practicasIniciales = [
     ],
     paquetes: [],
     tiempoMontajeMin: 45,
-    duracionMin: 330,
+    duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 12,
     grupoReferencia: 12,
     recursos: [
@@ -275,7 +275,7 @@ export const practicasIniciales = [
     ],
     paquetes: [],
     tiempoMontajeMin: 45,
-    duracionMin: 330,
+    duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 12,
     grupoReferencia: 12,
     recursos: [
