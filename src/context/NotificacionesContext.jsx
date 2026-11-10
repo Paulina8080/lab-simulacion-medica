@@ -10,9 +10,9 @@ import { useApp } from "./AppContext";
 const NotificacionesContext = createContext();
 
 const STORAGE_KEYS = {
-  NOTIFICACIONES: "sim_lab_notificaciones_v1",
-  RELOJ: "sim_lab_reloj_simulado",
-  ESTADOS_ALERTAS: "sim_lab_estados_alertas"
+  NOTIFICACIONES: "sim_lab_notificaciones_nov",
+  RELOJ: "sim_lab_reloj_nov",
+  ESTADOS_ALERTAS: "sim_lab_estados_alertas_nov"
 };
 
 function leerStorage(clave, fallback) {
@@ -48,7 +48,7 @@ export function NotificacionesProvider({ children }) {
     mostrarNotificacion: toastApp
   } = useApp();
 
-  // Reloj simulado (inicia por defecto en 2026-10-27T06:00:00)
+  // Reloj simulado (inicia por defecto en 2026-11-10T06:00:00)
   const [relojSimulado, setRelojSimulado] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_KEYS.RELOJ) || HORA_INICIAL_SIMULADA;
@@ -106,7 +106,7 @@ export function NotificacionesProvider({ children }) {
 
   const reiniciarReloj = () => {
     setRelojSimulado(HORA_INICIAL_SIMULADA);
-    if (toastApp) toastApp("Reloj simulado restablecido a las 06:00 a. m. del 27/10/2026", "info");
+    if (toastApp) toastApp("Reloj simulado restablecido a las 06:00 a. m. del 10/11/2026", "info");
   };
 
   const fijarReloj = (nuevoISO) => {

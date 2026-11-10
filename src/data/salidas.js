@@ -13,8 +13,8 @@ export const salidasIniciales = [
     solicitante: "Enf. Laura Vélez",
     destino: "Colegio San José — capacitación RCP a docentes",
     motivo: "Extensión",
-    fechaSalida: "2026-10-20",
-    fechaRegreso: "2026-10-25",
+    fechaSalida: "2026-11-03",
+    fechaRegreso: "2026-11-08",
     estado: "en_prestamo"
   },
   {
@@ -23,8 +23,8 @@ export const salidasIniciales = [
     solicitante: "Dra. Paula Restrepo",
     destino: "Jornada de extensión universitaria — Salud rural, Santa Fe de Antioquia",
     motivo: "Extensión",
-    fechaSalida: "2026-10-24",
-    fechaRegreso: "2026-11-02",
+    fechaSalida: "2026-11-07",
+    fechaRegreso: "2026-11-16",
     estado: "en_prestamo"
   },
   {
@@ -33,8 +33,8 @@ export const salidasIniciales = [
     solicitante: "Monitor Andrés Gómez",
     destino: "Simulación masiva Cruz Roja Seccional Antioquia",
     motivo: "Convenio",
-    fechaSalida: "2026-10-30",
-    fechaRegreso: "2026-10-31",
+    fechaSalida: "2026-11-13",
+    fechaRegreso: "2026-11-14",
     estado: "pendiente"
   },
   {
@@ -43,8 +43,8 @@ export const salidasIniciales = [
     solicitante: "Dr. Camilo Arango",
     destino: "Hospital San Vicente Fundación — taller de parto",
     motivo: "Docencia",
-    fechaSalida: "2026-10-29",
-    fechaRegreso: "2026-11-05",
+    fechaSalida: "2026-11-12",
+    fechaRegreso: "2026-11-19",
     estado: "aprobada"
   },
   {
@@ -53,8 +53,8 @@ export const salidasIniciales = [
     solicitante: "Enf. Sofía Montoya",
     destino: "Feria de la Salud — Ciudad Universitaria",
     motivo: "Evento institucional",
-    fechaSalida: "2026-10-10",
-    fechaRegreso: "2026-10-14",
+    fechaSalida: "2026-10-24",
+    fechaRegreso: "2026-10-28",
     estado: "devuelta"
   },
   {
@@ -63,8 +63,8 @@ export const salidasIniciales = [
     solicitante: "Dr. Julián Ospina",
     destino: "Congreso Nacional de Emergencias — Bogotá",
     motivo: "Evento externo",
-    fechaSalida: "2026-11-12",
-    fechaRegreso: "2026-11-16",
+    fechaSalida: "2026-11-26",
+    fechaRegreso: "2026-11-30",
     estado: "rechazada",
     observacion: "Los simuladores de alta fidelidad no salen de la sede."
   }
