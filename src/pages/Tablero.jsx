@@ -28,8 +28,8 @@ import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
 export default function Tablero() {
   const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
 
-  // Fecha de referencia del mockup (2026-10-27)
-  const hoyStr = "2026-10-27";
+  // Fecha de referencia del mockup (2026-11-10)
+  const hoyStr = "2026-11-10";
 
   const reservasHoy = reservas.filter((r) => r.fecha === hoyStr);
   const pendientes = reservas.filter((r) => r.estado === "pendiente");

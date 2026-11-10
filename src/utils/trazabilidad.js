@@ -410,7 +410,7 @@ export function generarPDFSalidaBienes(param1, param2, param3) {
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...negro);
   const destino = salida?.destino || "Práctica extramural de simulación médica — Extensión universitaria";
-  const fechaRegreso = salida?.fechaRegreso || "2026-11-05";
+  const fechaRegreso = salida?.fechaRegreso || "2026-11-19";
   doc.text(doc.splitTextToSize(destino, 95), 18, y + 9);
   doc.text(fechaRegreso, 120, y + 9);
 

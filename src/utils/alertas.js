@@ -3,7 +3,7 @@
  * Reglas de negocio y generación de alarmas para Técnicos y Docentes.
  */
 
-export const HORA_INICIAL_SIMULADA = "2026-10-27T06:00:00";
+export const HORA_INICIAL_SIMULADA = "2026-11-10T06:00:00";
 
 /**
  * Convierte un string "YYYY-MM-DD" y "HH:mm" a Date

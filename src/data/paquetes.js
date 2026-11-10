@@ -21,7 +21,7 @@ export const paquetesIniciales = [
     ],
     estado: "disponible",
     ubicacion: "esp-quirofano",
-    ultimaRevision: "2026-10-23",
+    ultimaRevision: "2026-11-06",
     faltantes: []
   },
   {
@@ -36,7 +36,7 @@ export const paquetesIniciales = [
     ],
     estado: "disponible",
     ubicacion: "esp-quirofano",
-    ultimaRevision: "2026-10-26",
+    ultimaRevision: "2026-11-09",
     faltantes: []
   },
   {
@@ -50,7 +50,7 @@ export const paquetesIniciales = [
     ],
     estado: "incompleto",
     ubicacion: "esp-maternidad",
-    ultimaRevision: "2026-10-22",
+    ultimaRevision: "2026-11-05",
     faltantes: ["Pinza de cordón (2)"]
   },
   {
@@ -64,7 +64,7 @@ export const paquetesIniciales = [
     ],
     estado: "reservado",
     ubicacion: "esp-aph",
-    ultimaRevision: "2026-10-20",
+    ultimaRevision: "2026-11-03",
     faltantes: []
   },
   {
@@ -80,7 +80,7 @@ export const paquetesIniciales = [
     ],
     estado: "disponible",
     ubicacion: "esp-aph",
-    ultimaRevision: "2026-10-25",
+    ultimaRevision: "2026-11-08",
     faltantes: []
   },
   {
@@ -95,7 +95,7 @@ export const paquetesIniciales = [
     ],
     estado: "mantenimiento",
     ubicacion: "esp-maternidad",
-    ultimaRevision: "2026-10-18",
+    ultimaRevision: "2026-11-01",
     faltantes: []
   }
 ];
