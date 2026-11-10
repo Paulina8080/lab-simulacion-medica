@@ -44,6 +44,7 @@ export function NotificacionesProvider({ children }) {
     usuarios,
     actualizarEstadoReserva: actualizarEstadoReservaApp,
     actualizarMontajeReserva: actualizarMontajeReservaApp,
+    actualizarSalida: actualizarSalidaApp,
     mostrarNotificacion: toastApp
   } = useApp();
 
@@ -160,7 +161,12 @@ export function NotificacionesProvider({ children }) {
 
   /* ---------------- Filtrado por Perfil / Usuario Actual ---------------- */
 
-  const esPerfilGestion = rolActual === "Técnico" || rolActual === "Coordinación";
+  const rolNorm = (rolActual || "").toLowerCase();
+  const esPerfilGestion =
+    rolNorm.includes("coord") ||
+    rolNorm.includes("téc") ||
+    rolNorm.includes("tec") ||
+    rolNorm.includes("monit");
 
   const notificacionesUsuario = useMemo(() => {
     return todasLasNotificaciones.filter((notif) => {
@@ -246,6 +252,34 @@ export function NotificacionesProvider({ children }) {
     setNotificaciones((prev) =>
       prev.map((n) => (n.id === id ? { ...n, estado: "hecha" } : n))
     );
+
+    // Si la alerta corresponde a nueva solicitud de préstamo, autorizarla
+    if (notif?.tipo === "solicitud_prestamo_pendiente" && notif?.prestamoId) {
+      if (actualizarSalidaApp) {
+        actualizarSalidaApp(
+          notif.prestamoId,
+          { estado: "aprobada", vistoBuenoInventarios: true, vistoBuenoVigilancia: true },
+          `Solicitud de préstamo #${notif.prestamoId} autorizada con visto bueno.`
+        );
+      } else if (setSalidas) {
+        setSalidas((prevSalidas) =>
+          prevSalidas.map((s) =>
+            s.id === notif.prestamoId
+              ? { ...s, estado: "aprobada", vistoBuenoInventarios: true, vistoBuenoVigilancia: true }
+              : s
+          )
+        );
+        if (toastApp) toastApp(`Solicitud de préstamo #${notif.prestamoId} autorizada exitosamente.`, "exito");
+      }
+      return;
+    }
+
+    // Si la alerta corresponde a solicitud de reserva pendiente, aprobarla
+    if (notif?.tipo === "solicitud_reserva_pendiente" && notif?.reservaId && actualizarEstadoReservaApp) {
+      actualizarEstadoReservaApp(notif.reservaId, "confirmada");
+      if (toastApp) toastApp(`Reserva #${notif.reservaId} aprobada con éxito.`, "exito");
+      return;
+    }
 
     // Integración Ítem 5: Si la alerta es de montaje, pasar la reserva a 'montaje_terminado'
     if (notif?.tipo === "montaje_pendiente" && notif?.reservaId && actualizarMontajeReservaApp) {

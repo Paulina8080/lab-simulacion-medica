@@ -335,6 +335,63 @@ export function evaluarAlertasTecnicas({
       }
     });
 
+  // 3. Solicitudes de préstamo de bienes pendientes de aprobación / visto bueno institucional
+  salidas
+    .filter((s) => s.estado === "pendiente")
+    .forEach((s) => {
+      const items = s.elementos || [{ id: s.equipo, cantidad: 1 }];
+      const descripEquipos = items
+        .map((it) => {
+          const eqNombre = equipos.find((e) => e.id === it.id)?.nombre || it.id;
+          return `${eqNombre}${it.cantidad > 1 ? ` ×${it.cantidad}` : ""}`;
+        })
+        .join(", ");
+
+      nuevas.push({
+        id: `alarm-solicitud-prestamo-${s.id}`,
+        claveDeduplicacion: `solicitud-prestamo-${s.id}`,
+        tipo: "solicitud_prestamo_pendiente",
+        destinatarioRol: "tecnico", // visible para Coordinación, Técnico y Monitor
+        destinatario: null,
+        destinatarioId: null,
+        reservaId: null,
+        equipoId: s.equipo || items[0]?.id,
+        prestamoId: s.id,
+        titulo: `Nueva solicitud de préstamo #${s.id}`,
+        mensaje: `${s.solicitante} solicita: ${descripEquipos}. Destino: ${s.destino} (${s.fechaSalida} → ${s.fechaRegreso}). Esperando visto bueno institucional.`,
+        motivo: s.motivo || null,
+        severidad: "aviso",
+        creadaEn: s.fechaSolicitud || relojSimuladoISO,
+        requiereHecho: true
+      });
+    });
+
+  // 4. Solicitudes de reserva de prácticas pendientes de revisión y aprobación
+  reservas
+    .filter((r) => r.estado === "pendiente")
+    .forEach((r) => {
+      const esp = espacios.find((e) => e.id === r.espacio)?.nombre || r.espacio;
+      const prac = practicas.find((p) => p.id === r.practica)?.nombre || r.practica;
+
+      nuevas.push({
+        id: `alarm-solicitud-reserva-${r.id}`,
+        claveDeduplicacion: `solicitud-reserva-${r.id}`,
+        tipo: "solicitud_reserva_pendiente",
+        destinatarioRol: "tecnico",
+        destinatario: null,
+        destinatarioId: null,
+        reservaId: r.id,
+        equipoId: null,
+        prestamoId: null,
+        titulo: `Reserva por autorizar #${r.id}`,
+        mensaje: `${r.docente} solicita práctica '${prac}' en ${esp} para el ${r.fecha} (${r.horaInicio} - ${r.horaFin}).`,
+        motivo: null,
+        severidad: "aviso",
+        creadaEn: r.fechaSolicitud || relojSimuladoISO,
+        requiereHecho: true
+      });
+    });
+
   return nuevas;
 }
 
