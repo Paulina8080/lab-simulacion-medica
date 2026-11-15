@@ -31,7 +31,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
 
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("todas");
-  const [vista, setVista] = useState("tarjetas");
+  const [vista, setVista] = useState("tabla");
   const [seleccionadoId, setSeleccionadoId] = useState(null);
   const inputFotoRef = useRef(null);
 
