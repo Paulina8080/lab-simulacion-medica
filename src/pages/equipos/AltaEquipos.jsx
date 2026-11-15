@@ -31,7 +31,6 @@ const DATOS_EJEMPLO = [
 const VACIO = {
   nombre: "",
   numeroInventario: "N/A",
-  serial: "",
   descripcion: "",
   control: "unidad",
   categoria: CATEGORIAS[0],
@@ -50,13 +49,8 @@ export default function AltaEquipos() {
   const [previsualizacion, setPrevisualizacion] = useState(null);
   const inputArchivo = useRef(null);
 
-  const siguienteSerial = () => {
-    const max = Math.max(0, ...equipos.map((e) => Number(e.serial?.replace(/\D/g, "")) || 0));
-    return `SN-${String(max + 1).padStart(4, "0")}`;
-  };
-
   const abrirIndividual = () => {
-    setForm({ ...VACIO, serial: siguienteSerial() });
+    setForm(VACIO);
     setErrores({});
     setIndividual(true);
   };
@@ -70,17 +64,12 @@ export default function AltaEquipos() {
   const guardar = () => {
     const e = {};
     if (!form.nombre.trim()) e.nombre = "Escribe el nombre del equipo.";
-    if (!form.serial.trim()) e.serial = "El serial o identificador es obligatorio.";
-    else if (equipos.some((eq) => eq.serial.toLowerCase() === form.serial.trim().toLowerCase())) {
-      e.serial = "Ya existe un equipo con ese serial.";
-    }
     if (!(Number(form.cantidadTotal) >= 1)) e.cantidadTotal = "Debe haber al menos 1 unidad.";
     if (Object.keys(e).length) return setErrores(e);
 
     agregarEquipo({
       ...form,
       nombre: form.nombre.trim(),
-      serial: form.serial.trim(),
       numeroInventario: form.numeroInventario?.trim() || "N/A",
       descripcion: form.descripcion?.trim() || "",
       cantidadTotal: Number(form.cantidadTotal),
@@ -151,9 +140,6 @@ export default function AltaEquipos() {
         id: `eq-masivo-${Date.now()}-${idx}`,
         nombre: g.nombre,
         numeroInventario: g.numeroInventario,
-        serial: g.numeroInventario !== "N/A" && g.numeroInventario !== "SM"
-          ? `INV-${g.numeroInventario}`
-          : `SN-IMP-${idx + 100}`,
         descripcion: g.descripcion || "",
         categoria: "Habilidades Clínicas",
         ubicacion: "esp-aph",
@@ -244,21 +230,13 @@ export default function AltaEquipos() {
             ayuda="Si no tiene placa coloque N/A o SM"
           />
           <CampoFormulario
-            label="Serial de fábrica"
-            nombre="serial"
-            valor={form.serial}
-            onChange={cambiar}
-            error={errores.serial}
-            requerido
-          />
-          <CampoFormulario
             label="Tipo de control"
             nombre="control"
             tipo="select"
             valor={form.control}
             onChange={cambiar}
             opciones={[
-              { valor: "unidad", texto: "Control por unidad (Serial único)" },
+              { valor: "unidad", texto: "Control por unidad (Equipo individual)" },
               { valor: "cantidad", texto: "Control por cantidad (Fungibles / Múltiples)" }
             ]}
           />

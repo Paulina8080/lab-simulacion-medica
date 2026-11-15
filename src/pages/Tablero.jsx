@@ -303,9 +303,11 @@ export default function Tablero() {
                 <div key={eq.id} className="item-equipo-uso">
                   <div className="equipo-info">
                     <span className="equipo-nombre">{eq.nombre}</span>
-                    <span className="equipo-serial">
-                      {eq.numeroInventario ? `Placa: ${eq.numeroInventario}` : `Serial: ${eq.serial}`}
-                    </span>
+                    {eq.numeroInventario && eq.numeroInventario !== "N/A" && (
+                      <span className="equipo-serial">
+                        Placa: {eq.numeroInventario}
+                      </span>
+                    )}
                   </div>
                   <div className="equipo-usos-badge" title={`${eq.horasCalculadas} horas acumuladas`}>
                     <Clock size={13} />

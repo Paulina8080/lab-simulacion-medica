@@ -115,7 +115,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
 
   const equiposDisponibles = inventario
     .filter((eq) => eq.estado === "disponible")
-    .map((eq) => ({ valor: eq.id, texto: `${eq.nombre} (${eq.numeroInventario || eq.serial})` }));
+    .map((eq) => ({ valor: eq.id, texto: `${eq.nombre}${eq.numeroInventario ? ` (${eq.numeroInventario})` : ""}` }));
 
   const diasTexto = (s) => {
     if (s.estado !== "en_prestamo" && s.estado !== "aprobada") return null;
@@ -163,7 +163,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
                   <strong>
                     {items.map((it) => `${equipo(it.id)?.nombre || it.id}${it.cantidad > 1 ? ` ×${it.cantidad}` : ""}`).join(", ")}
                   </strong>
-                  {eq && <code className="serial-badge">{eq.numeroInventario || eq.serial}</code>}
+                  {eq && eq.numeroInventario && <code className="serial-badge">{eq.numeroInventario}</code>}
                   {s.tipo === "prestamo" && <span className="tag-prestamo">Préstamo solicitado por docente</span>}
                   <span className="texto-mini"> #{s.id} • {s.motivo}</span>
                 </div>
