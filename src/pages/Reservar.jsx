@@ -32,6 +32,7 @@ import Alerta from "../components/Alerta";
 import Tabla from "../components/Tabla";
 import Modal from "../components/Modal";
 import EtiquetaEstado from "../components/EtiquetaEstado";
+import SelectorPractica from "../components/SelectorPractica";
 import {
   validarReservaCompleta,
   buscarPractica,
@@ -1138,20 +1139,21 @@ function PasoFormulario({
           titulo="2. Práctica, espacio y horario"
           subtitulo="Selecciona los requerimientos metodológicos y temporales de la simulación"
         >
-          <CampoFormulario
-            label="Práctica estandarizada"
-            nombre="practicaId"
-            tipo="select"
-            valor={formulario.practicaId}
-            onChange={manejarCambioPractica}
-            placeholder="-- Seleccione una práctica estandarizada --"
-            error={porCampo.practicaId}
-            requerido
-            opciones={practicas.map((p) => ({
-              valor: p.id,
-              texto: `${p.nombre} (~${p.duracionMin} min ref. · máx. ${p.maxEstudiantes} est.)`
-            }))}
-          />
+          <div className="campo-formulario">
+            <label className="campo-label" htmlFor="selector-practica-reservar">
+              Práctica estandarizada <span className="campo-requerido">*</span>
+            </label>
+            <SelectorPractica
+              id="selector-practica-reservar"
+              practicas={practicas}
+              valor={formulario.practicaId}
+              onChange={manejarCambioPractica}
+              error={porCampo.practicaId}
+            />
+            {porCampo.practicaId && (
+              <span className="campo-error">{porCampo.practicaId}</span>
+            )}
+          </div>
  
           {practicaSeleccionada && (
             <div className="reservar-practica-info">
@@ -1379,7 +1381,7 @@ function PasoFormulario({
                 >
                   <div className="reservar-equipo-info">
                     <span className="reservar-equipo-nombre">{eq.nombre}</span>
-                    <span className="reservar-equipo-serial">Serial: {eq.serial}</span>
+                    {eq.numeroInventario && <span className="reservar-equipo-serial">Placa: {eq.numeroInventario}</span>}
                     {eq.necesarias !== undefined && !eq.adicional && <IndicadorUnidades eq={eq} />}
                     {eq.adicional && (
                       <span className="reservar-equipo-motivo">
@@ -1440,7 +1442,7 @@ function PasoFormulario({
               placeholder="-- Seleccionar equipo del inventario --"
               opciones={equiposDisponiblesParaAdicional.map((eq) => ({
                 valor: eq.id,
-                texto: `${eq.nombre} (${eq.numeroInventario || eq.serial})`
+                texto: `${eq.nombre}${eq.numeroInventario ? ` (${eq.numeroInventario})` : ""}`
               }))}
             />
             {(() => {
@@ -1723,9 +1725,11 @@ function PasoResumen({
               <div key={eq.id} className="reservar-dato-fila">
                 <div>
                   <span className="reservar-dato-label">{eq.nombre}</span>
-                  <span className="reservar-equipo-serial" style={{ display: "block" }}>
-                    Serial: {eq.serial}
-                  </span>
+                  {eq.numeroInventario && (
+                    <span className="reservar-equipo-serial" style={{ display: "block" }}>
+                      Placa: {eq.numeroInventario}
+                    </span>
+                  )}
                   {eq.necesarias !== undefined && !eq.adicional && <IndicadorUnidades eq={eq} />}
                   {eq.adicional && (
                     <span className="reservar-equipo-motivo" style={{ display: "block" }}>
@@ -1900,7 +1904,7 @@ function PasoExito({
                 <div key={eqId} className="reservar-equipo-item">
                   <div className="reservar-equipo-info">
                     <span className="reservar-equipo-nombre">{eq.nombre}</span>
-                    <span className="reservar-equipo-serial">Serial: {eq.serial}</span>
+                    {eq.numeroInventario && <span className="reservar-equipo-serial">Placa: {eq.numeroInventario}</span>}
                   </div>
                   <EtiquetaEstado estado="reservado" />
                 </div>
@@ -2179,7 +2183,7 @@ function DocumentoImprimible({
           <thead>
             <tr>
               <th>Equipo / Simulador</th>
-              <th>Serial</th>
+              <th>Nº Inventario / Placa</th>
               <th>Tipo</th>
               <th>Estado Asignado</th>
             </tr>
@@ -2188,7 +2192,7 @@ function DocumentoImprimible({
             {listaEquipos.map((eq) => (
               <tr key={eq.id}>
                 <td>{eq.nombre}</td>
-                <td style={{ fontFamily: "monospace" }}>{eq.serial}</td>
+                <td style={{ fontFamily: "monospace" }}>{eq.numeroInventario || "—"}</td>
                 <td>{eq.adicional ? "Adicional solicitado" : "Base de práctica"}</td>
                 <td>{esConfirmada ? "Reservado" : eq.adicional ? "Por revisar" : eq.estado}</td>
               </tr>

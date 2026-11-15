@@ -43,7 +43,6 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
     const coincideTexto =
       !texto ||
       eq.nombre.toLowerCase().includes(texto) ||
-      (eq.serial && eq.serial.toLowerCase().includes(texto)) ||
       (eq.numeroInventario && String(eq.numeroInventario).toLowerCase().includes(texto));
     const coincideEstado = filtroEstado === "todos" || eq.estado === filtroEstado;
     const coincideCategoria = categoria === "todas" || (eq.categoria || "General") === categoria;
@@ -147,13 +146,10 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
       }
     },
     {
-      header: "Nº Inventario / Serial",
+      header: "Nº Inventario / Placa",
       render: (eq) => (
         <div>
-          <code className="serial-badge">{eq.numeroInventario || eq.serial}</code>
-          {eq.numeroInventario && eq.serial && eq.numeroInventario !== eq.serial && (
-            <div className="texto-mini" style={{ color: "var(--texto-suave)" }}>S/N: {eq.serial}</div>
-          )}
+          <code className="serial-badge">{eq.numeroInventario || "N/A"}</code>
         </div>
       )
     },
@@ -194,7 +190,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
             <Search size={16} className="icono-busqueda" />
             <input
               type="search"
-              placeholder="Buscar por nombre, serial o Nº inventario..."
+              placeholder="Buscar por nombre o Nº inventario..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="input-filtro-equipos"
@@ -270,7 +266,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
                   </div>
                   <strong className="tarjeta-equipo-nombre">{eq.nombre}</strong>
                   <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
-                    <code className="serial-badge">{eq.numeroInventario || eq.serial}</code>
+                    <code className="serial-badge">{eq.numeroInventario || "N/A"}</code>
                     <span className={`badge-tipo-control ${eq.control === "cantidad" ? "badge-control-cantidad" : "badge-control-unidad"}`}>
                       {eq.control === "cantidad" ? "Cantidad" : "Unidad"}
                     </span>
@@ -395,11 +391,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
             <dl className="detalle-datos">
               <div>
                 <dt><Hash size={14} /> Nº Inventario / Placa</dt>
-                <dd><code className="serial-badge">{seleccionado.numeroInventario || seleccionado.serial}</code></dd>
-              </div>
-              <div>
-                <dt><Hash size={14} /> Serial de Fábrica</dt>
-                <dd><code className="serial-badge">{seleccionado.serial}</code></dd>
+                <dd><code className="serial-badge">{seleccionado.numeroInventario || "N/A"}</code></dd>
               </div>
               <div>
                 <dt><MapPin size={14} /> Ubicación</dt>

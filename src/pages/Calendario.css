@@ -150,31 +150,60 @@
 /* Tabla del Calendario */
 .tarjeta-grilla-calendario {
   overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
 }
 
 .calendario-grilla-contenedor {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: calc(100vh - 250px);
+  min-height: 420px;
+  position: relative;
+  background-color: #ffffff;
+}
+
+.modo-pantalla .calendario-grilla-contenedor,
+.pantalla-calendario .calendario-grilla-contenedor {
+  max-height: calc(100vh - 160px);
+}
+
+.bloque-dia .calendario-grilla-contenedor {
+  max-height: 380px;
+  min-height: 250px;
 }
 
 .tabla-calendario {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   min-width: 700px;
 }
 
+/* Celda esquina superior izquierda: fija vertical y horizontalmente */
 .col-hora-th {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 35;
   width: 90px;
+  min-width: 90px;
+  max-width: 90px;
   padding: 0.85rem 0.75rem;
-  background-color: #f7faf8;
+  background-color: #edf3f0;
   border-bottom: 2px solid var(--borde);
-  border-right: 1px solid var(--borde);
+  border-right: 2px solid var(--borde);
   font-size: 0.8rem;
   text-align: center;
   color: var(--texto-suave);
   text-transform: uppercase;
 }
 
+/* Encabezados de escenarios: fijos arriba al hacer scroll vertical */
 .col-espacio-th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-width: 175px;
   padding: 0.85rem 1rem;
   background-color: #f7faf8;
   border-bottom: 2px solid var(--borde);
@@ -208,14 +237,22 @@
 
 /* Filas y celdas */
 .fila-horario {
-  border-bottom: 1px solid var(--borde);
+  border: none;
 }
 
+/* Columna de horas: fija a la izquierda al hacer scroll horizontal */
 .celda-hora {
+  position: sticky;
+  left: 0;
+  z-index: 15;
+  width: 90px;
+  min-width: 90px;
+  max-width: 90px;
   text-align: center;
   padding: 0.75rem 0.5rem;
-  border-right: 1px solid var(--borde);
-  background-color: #fafcfb;
+  border-right: 2px solid var(--borde);
+  border-bottom: 1px solid var(--borde);
+  background-color: #f7faf8;
   font-weight: 600;
   font-size: 0.85rem;
   color: var(--texto-suave);
@@ -224,11 +261,13 @@
 
 .celda-slot {
   border-right: 1px solid var(--borde);
+  border-bottom: 1px solid var(--borde);
   padding: 0.5rem 0.75rem;
   height: 70px;
   vertical-align: top;
   transition: background-color 0.15s ease;
   cursor: pointer;
+  background-color: #ffffff;
 }
 
 .slot-libre:hover {

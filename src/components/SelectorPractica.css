@@ -1,0 +1,149 @@
+/* src/components/SelectorPractica.css */
+
+.selector-practica-contenedor {
+  position: relative;
+  width: 100%;
+}
+
+.selector-practica-campo {
+  display: flex;
+  align-items: center;
+  position: relative;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.selector-practica-campo:focus-within {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px rgba(2, 105, 55, 0.12);
+}
+
+.selector-practica-contenedor.con-error .selector-practica-campo {
+  border-color: var(--color-rojo, #ef434d);
+}
+
+.selector-practica-icono-buscar {
+  position: absolute;
+  left: 0.85rem;
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.selector-practica-input {
+  width: 100%;
+  padding: 0.65rem 2.4rem 0.65rem 2.4rem;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--texto);
+  outline: none;
+}
+
+.selector-practica-input::placeholder {
+  color: var(--texto-suave);
+}
+
+.selector-practica-btn-chevron {
+  position: absolute;
+  right: 0.65rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-suave);
+  border-radius: var(--radio-sm);
+}
+
+.selector-practica-btn-chevron:hover {
+  color: var(--color-primario);
+}
+
+.selector-practica-chevron {
+  transition: transform 0.2s ease;
+}
+
+.selector-practica-chevron.rotado {
+  transform: rotate(180deg);
+}
+
+/* Lista desplegable flotante */
+.selector-practica-desplegable {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 250px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.35rem 0;
+  list-style: none;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+}
+
+.selector-practica-opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+  user-select: none;
+  gap: 0.75rem;
+}
+
+.selector-practica-opcion.resaltada {
+  background-color: rgba(2, 105, 55, 0.08);
+}
+
+.selector-practica-opcion.seleccionada {
+  background-color: rgba(2, 105, 55, 0.12);
+}
+
+.selector-practica-opcion-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.selector-practica-opcion-nombre {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--texto);
+  white-space: normal;
+  word-break: break-word;
+}
+
+.selector-practica-opcion-meta {
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+.selector-practica-opcion-cat {
+  font-weight: 500;
+  color: var(--color-primario);
+}
+
+.selector-practica-icono-check {
+  color: var(--color-primario);
+  flex-shrink: 0;
+}
+
+.selector-practica-vacio {
+  padding: 1rem 0.9rem;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+  font-style: italic;
+}

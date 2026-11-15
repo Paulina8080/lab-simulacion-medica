@@ -447,6 +447,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
       return {
         id,
         nombre: eq.nombre,
+        numeroInventario: eq.numeroInventario,
         serial: eq.serial,
         adicional: idsAdicionales.includes(id) && !(practica?.equipos || []).includes(id),
         estado: st.estado,
