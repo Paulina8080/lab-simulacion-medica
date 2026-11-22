@@ -1,0 +1,24 @@
+{
+  "name": "lab-simulacion-medica-backend",
+  "version": "1.0.0",
+  "description": "Backend del sistema de reservas del Laboratorio de Simulación Médica - Universidad de Antioquia",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js",
+    "db:migrate": "node --env-file=.env src/db/migrar.js",
+    "db:seed": "node --env-file=.env src/db/sembrar.js",
+    "db:reset": "node --env-file=.env src/db/reset.js",
+    "test": "node --test tests/base.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.23.8"
+  }
+}
