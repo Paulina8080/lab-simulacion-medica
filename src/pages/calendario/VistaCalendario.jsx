@@ -60,10 +60,13 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
     reservas,
     practicas,
     equipos,
+    rolActual,
     actualizarMontajeReserva,
     registrarAsistenciaReserva
   } = useApp();
   const { relojSimulado } = useNotificaciones();
+
+  const puedeEditarOperacion = rolActual === "Técnico";
 
   const [searchParams] = useSearchParams();
   const fechaParam = searchParams.get("fecha");
@@ -300,10 +303,13 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                       style={{
                         borderColor: esActual ? estInfo.borde : "var(--borde)",
                         backgroundColor: esActual ? estInfo.bg : "#ffffff",
-                        color: esActual ? estInfo.color : "var(--texto)"
+                        color: esActual ? estInfo.color : "var(--texto)",
+                        cursor: puedeEditarOperacion ? "pointer" : "default",
+                        opacity: puedeEditarOperacion || esActual ? 1 : 0.5
                       }}
-                      onClick={() => actualizarMontajeReserva(reservaModalActual.id, estKey)}
-                      title={`Cambiar estado de montaje a ${estInfo.texto}`}
+                      disabled={!puedeEditarOperacion}
+                      onClick={() => puedeEditarOperacion && actualizarMontajeReserva(reservaModalActual.id, estKey)}
+                      title={puedeEditarOperacion ? `Cambiar estado de montaje a ${estInfo.texto}` : "Solo Técnico puede modificar el montaje"}
                     >
                       <span className="dot-montaje" style={{ backgroundColor: estInfo.color }} />
                       <span>{estInfo.texto}</span>
@@ -312,7 +318,9 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                 })}
               </div>
               <div style={{ fontSize: "0.75rem", color: "var(--texto-suave)" }}>
-                Haz clic en cualquier fase para avanzar o retroceder el estado del montaje.
+                {puedeEditarOperacion
+                  ? "Haz clic en cualquier fase para avanzar o retroceder el estado del montaje."
+                  : "Solo el rol Técnico puede modificar el estado del montaje (modo lectura)."}
               </div>
             </div>
 
@@ -329,11 +337,12 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                     borderColor: reservaModalActual.asistencia === "asistio" ? "#43b649" : "var(--borde)",
                     backgroundColor: reservaModalActual.asistencia === "asistio" ? "rgba(67, 182, 73, 0.15)" : "#ffffff",
                     color: reservaModalActual.asistencia === "asistio" ? "#026937" : "var(--texto)",
-                    opacity: sesionIniciada ? 1 : 0.6,
-                    cursor: sesionIniciada ? "pointer" : "not-allowed"
+                    opacity: puedeEditarOperacion && sesionIniciada ? 1 : 0.6,
+                    cursor: puedeEditarOperacion && sesionIniciada ? "pointer" : "not-allowed"
                   }}
-                  disabled={!sesionIniciada}
-                  onClick={() => registrarAsistenciaReserva(reservaModalActual.id, "asistio")}
+                  disabled={!puedeEditarOperacion || !sesionIniciada}
+                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "asistio")}
+                  title={!puedeEditarOperacion ? "Solo Técnico puede registrar asistencia" : ""}
                 >
                   <CheckCircle2 size={15} style={{ color: "#43b649" }} />
                   <strong>Asistió</strong>
@@ -346,18 +355,23 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                     borderColor: reservaModalActual.asistencia === "no_asistio" ? "#ef434d" : "var(--borde)",
                     backgroundColor: reservaModalActual.asistencia === "no_asistio" ? "rgba(239, 67, 77, 0.15)" : "#ffffff",
                     color: reservaModalActual.asistencia === "no_asistio" ? "#ef434d" : "var(--texto)",
-                    opacity: sesionIniciada ? 1 : 0.6,
-                    cursor: sesionIniciada ? "pointer" : "not-allowed"
+                    opacity: puedeEditarOperacion && sesionIniciada ? 1 : 0.6,
+                    cursor: puedeEditarOperacion && sesionIniciada ? "pointer" : "not-allowed"
                   }}
-                  disabled={!sesionIniciada}
-                  onClick={() => registrarAsistenciaReserva(reservaModalActual.id, "no_asistio")}
+                  disabled={!puedeEditarOperacion || !sesionIniciada}
+                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "no_asistio")}
+                  title={!puedeEditarOperacion ? "Solo Técnico puede registrar asistencia" : ""}
                 >
                   <XCircle size={15} style={{ color: "#ef434d" }} />
                   <strong>No asistió (Liberar espacio)</strong>
                 </button>
               </div>
 
-              {!sesionIniciada ? (
+              {!puedeEditarOperacion ? (
+                <div style={{ fontSize: "0.75rem", color: "var(--texto-suave)", marginTop: "0.35rem" }}>
+                  Solo el rol Técnico puede registrar asistencia (modo lectura).
+                </div>
+              ) : !sesionIniciada ? (
                 <div className="aviso-reloj-deshabilitado">
                   El registro de asistencia se habilitará al iniciar la sesión ({reservaModalActual.horaInicio}).
                   <br />

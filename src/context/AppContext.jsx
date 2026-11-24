@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import { espaciosIniciales } from "../data/espacios";
 import { equiposIniciales } from "../data/equipos";
 import { paquetesIniciales } from "../data/paquetes";
@@ -19,7 +19,7 @@ const STORAGE_KEYS = {
   ESPACIOS: "sim_lab_espacios"
 };
 
-const COORDINACION_DEMO = "Adrian Gil";
+const COORDINACION_DEMO = "Adriana Gil";
 
 function leer(clave, porDefecto) {
   try {
@@ -95,6 +95,7 @@ export function AppProvider({ children }) {
   const [paquetes] = useState(paquetesIniciales);
 
   const [notificacion, setNotificacion] = useState(null);
+  const timerNotifRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -132,8 +133,9 @@ export function AppProvider({ children }) {
   }, []);
 
   const mostrarNotificacion = (mensaje, tipo = "exito") => {
+    if (timerNotifRef.current) clearTimeout(timerNotifRef.current);
     setNotificacion({ mensaje, tipo, id: Date.now() });
-    setTimeout(() => setNotificacion(null), 4500);
+    timerNotifRef.current = setTimeout(() => setNotificacion(null), 4500);
   };
 
   /* ---------- sesión ---------- */
@@ -272,6 +274,8 @@ export function AppProvider({ children }) {
         return {
           ...r,
           estado: nuevoEstado,
+          ...(nuevoEstado === "rechazada" ? { motivoRechazo: motivo, motivo } : {}),
+          ...(nuevoEstado === "cancelada" ? { motivoCancelacion: motivo, motivo } : {}),
           ...(nuevoEstado === "confirmada" ? { fechaAprobacion: ahora, aprobadaPor: por, estadoMontaje: r.estadoMontaje || "pendiente_montaje" } : {}),
           historial: [...(r.historial || []), entrada]
         };

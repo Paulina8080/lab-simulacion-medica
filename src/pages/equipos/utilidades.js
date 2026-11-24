@@ -42,5 +42,5 @@ export function formatoFecha(iso) {
 
 export const puedeGestionar = (rol) => {
   const r = (rol || "").toLowerCase();
-  return r.includes("coord") || r.includes("téc") || r.includes("tec") || r.includes("monit");
+  return r.includes("téc") || r.includes("tec");
 };

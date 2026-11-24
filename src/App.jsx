@@ -26,7 +26,7 @@ function RutasPrivadas() {
   );
 }
 
-// Docente y Monitor solo ven Calendario, Reservar, Prácticas y Mi cuenta
+// Docente solo ve Calendario, Reservar, Prácticas y Mi cuenta
 export const esGestion = (rol) => rol === "Técnico" || rol === "Coordinación";
 
 function SoloGestion({ children }) {

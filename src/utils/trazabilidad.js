@@ -120,6 +120,7 @@ export function calcularDisponibilidadEquipo({
     if (r.id === reservaIdActual) return;
     if (r.fecha !== fecha) return;
     if (r.estado === "cancelada" || r.estado === "rechazada" || r.asistencia === "no_asistio") return;
+    if (!r.horaInicio || !r.horaFin) return;
 
     const [hIni2, mIni2] = r.horaInicio.split(":").map(Number);
     const [hFin2, mFin2] = r.horaFin.split(":").map(Number);

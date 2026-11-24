@@ -20,7 +20,7 @@ export default function MiCuenta() {
   const [claves, setClaves] = useState({ actual: "", nueva: "", confirmar: "" });
   const [errorClave, setErrorClave] = useState("");
 
-  const esSolicitante = u.rol === "Docente" || u.rol === "Monitor";
+  const esSolicitante = u.rol === "Docente";
   const misReservas = reservas.filter((r) => r.creadaPor === u.nombre || r.docente === u.nombre || r.aprobadaPor === u.nombre);
 
   const resumen = [

@@ -149,7 +149,11 @@ export function NotificacionesProvider({ children }) {
 
     alertasTecnicasDinamicas.forEach((dinamica) => {
       const yaExiste = lista.some(
-        (n) => n.id === dinamica.id || (dinamica.claveDeduplicacion && n.claveDeduplicacion === dinamica.claveDeduplicacion)
+        (n) =>
+          n.id === dinamica.id ||
+          (dinamica.claveDeduplicacion && n.claveDeduplicacion === dinamica.claveDeduplicacion) ||
+          (n.reservaId && dinamica.reservaId && n.reservaId === dinamica.reservaId && n.tipo === dinamica.tipo) ||
+          (n.prestamoId && dinamica.prestamoId && n.prestamoId === dinamica.prestamoId && n.tipo === dinamica.tipo)
       );
       if (!yaExiste) {
         lista.push(dinamica);
@@ -162,29 +166,45 @@ export function NotificacionesProvider({ children }) {
   /* ---------------- Filtrado por Perfil / Usuario Actual ---------------- */
 
   const rolNorm = (rolActual || "").toLowerCase();
-  const esPerfilGestion =
-    rolNorm.includes("coord") ||
-    rolNorm.includes("téc") ||
-    rolNorm.includes("tec") ||
-    rolNorm.includes("monit");
+  const esTecnico = rolNorm.includes("téc") || rolNorm.includes("tec");
+  const esDocente = rolNorm.includes("docente");
+  const esCoordinacion = rolNorm.includes("coord");
 
   const notificacionesUsuario = useMemo(() => {
     return todasLasNotificaciones.filter((notif) => {
-      if (esPerfilGestion) {
+      if (esTecnico) {
         return notif.destinatarioRol === "tecnico" || notif.destinatarioRol === "todos";
-      } else {
-        if (notif.destinatarioRol !== "docente") return false;
-
-        if (notif.destinatarioId && usuarioActual?.id) {
-          if (notif.destinatarioId === usuarioActual.id) return true;
-        }
-        if (notif.destinatario && usuarioActual?.nombre) {
-          if (notif.destinatario.toLowerCase().includes(usuarioActual.nombre.toLowerCase())) return true;
-        }
-        return true;
       }
+
+      if (esDocente) {
+        if (notif.destinatarioRol !== "docente" && notif.destinatarioRol !== "todos") return false;
+
+        const porId = notif.destinatarioId && usuarioActual?.id && notif.destinatarioId === usuarioActual.id;
+        const nomDoc = usuarioActual?.nombre?.toLowerCase() || "";
+        const porNombre = notif.destinatario && nomDoc && notif.destinatario.toLowerCase().includes(nomDoc);
+
+        let porReserva = false;
+        if (notif.reservaId && reservas?.length) {
+          const res = reservas.find((r) => r.id === notif.reservaId);
+          if (res) {
+            porReserva =
+              (res.docente && res.docente.toLowerCase().includes(nomDoc)) ||
+              (res.aNombreDe && res.aNombreDe.toLowerCase().includes(nomDoc)) ||
+              (res.creadaPor && res.creadaPor.toLowerCase().includes(nomDoc));
+          }
+        }
+
+        return Boolean(porId || porNombre || porReserva);
+      }
+
+      if (esCoordinacion) {
+        // Coordinación no debe recibir notificaciones operativas de reservas
+        return notif.destinatarioRol === "coordinacion";
+      }
+
+      return false;
     });
-  }, [todasLasNotificaciones, esPerfilGestion, usuarioActual]);
+  }, [todasLasNotificaciones, esTecnico, esDocente, esCoordinacion, usuarioActual, reservas]);
 
   /* ---------------- Alertas Activas para el Banner y Campana ---------------- */
 
@@ -274,16 +294,17 @@ export function NotificacionesProvider({ children }) {
       return;
     }
 
-    // Si la alerta corresponde a solicitud de reserva pendiente, aprobarla
-    if (notif?.tipo === "solicitud_reserva_pendiente" && notif?.reservaId && actualizarEstadoReservaApp) {
-      actualizarEstadoReservaApp(notif.reservaId, "confirmada");
-      if (toastApp) toastApp(`Reserva #${notif.reservaId} aprobada con éxito.`, "exito");
+    // Si la alerta corresponde a solicitud de reserva pendiente:
+    // Marcar la alerta/tarea como atendida sin auto-aprobar la reserva indebidamente a "confirmada"
+    if (notif?.tipo === "solicitud_reserva_pendiente" && notif?.reservaId) {
+      if (toastApp) toastApp(`Alerta de solicitud #${notif.reservaId} marcada como atendida.`, "exito");
       return;
     }
 
     // Integración Ítem 5: Si la alerta es de montaje, pasar la reserva a 'montaje_terminado'
     if (notif?.tipo === "montaje_pendiente" && notif?.reservaId && actualizarMontajeReservaApp) {
       actualizarMontajeReservaApp(notif.reservaId, "montaje_terminado");
+      return;
     }
 
     // Si la alerta corresponde a préstamo de equipos, marcar como devuelto en salidas
@@ -400,7 +421,13 @@ export function NotificacionesProvider({ children }) {
         fechaHoraActual: relojSimulado
       });
 
-      setNotificaciones((prev) => [nuevaNotif, ...prev]);
+      setNotificaciones((prev) => {
+        const existe = prev.some(
+          (n) => n.reservaId === reserva.id && n.tipo === nuevaNotif.tipo
+        );
+        if (existe) return prev;
+        return [nuevaNotif, ...prev];
+      });
 
       return nuevaNotif;
     },
