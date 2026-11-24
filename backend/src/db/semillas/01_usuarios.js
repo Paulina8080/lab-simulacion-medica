@@ -39,14 +39,6 @@ const USUARIOS = [
     estadoCuenta: 'activa'
   },
   {
-    id: 'usr-mon-001',
-    nombre: 'Paramédico Andrés Gómez',
-    correo: 'monitor@demo.local',
-    passwordHash: HASH_DEMO,
-    rol: 'monitor',
-    estadoCuenta: 'activa'
-  },
-  {
     id: 'usr-doc-002',
     nombre: 'Dr. Luis Pérez Montoya',
     correo: 'docente.pendiente@demo.local',

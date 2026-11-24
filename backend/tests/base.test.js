@@ -144,10 +144,10 @@ test('6. Docente recibe 403 en GET /api/usuarios; Coordinación recibe la lista'
   assert.equal(respCoord.status, 200);
   assert.equal(respCoord.data.ok, true);
   assert.ok(Array.isArray(respCoord.data.data));
-  assert.ok(respCoord.data.data.length >= 5);
+  assert.ok(respCoord.data.data.length >= 4);
 });
 
-test('7. POST /api/auth/registro crea cuenta pendiente; con rol tecnico responde 400', async () => {
+test('7. POST /api/auth/registro crea cuenta pendiente solo para docente; con rol tecnico o monitor responde 400', async () => {
   // Rol técnico en registro público debe fallar con 400 VALIDACION
   const intentoTecnico = await peticion('/api/auth/registro', {
     method: 'POST',
@@ -161,8 +161,8 @@ test('7. POST /api/auth/registro crea cuenta pendiente; con rol tecnico responde
   assert.equal(intentoTecnico.status, 400);
   assert.equal(intentoTecnico.data.error.codigo, 'VALIDACION');
 
-  // Rol monitor permitido, cuenta nace pendiente
-  const registroMonitor = await peticion('/api/auth/registro', {
+  // Rol monitor ya no existe y debe fallar con 400 VALIDACION
+  const intentoMonitor = await peticion('/api/auth/registro', {
     method: 'POST',
     body: {
       nombre: 'Nuevo Monitor',
@@ -171,9 +171,22 @@ test('7. POST /api/auth/registro crea cuenta pendiente; con rol tecnico responde
       rol: 'monitor'
     }
   });
-  assert.equal(registroMonitor.status, 201);
-  assert.equal(registroMonitor.data.ok, true);
-  assert.equal(registroMonitor.data.data.usuario.estadoCuenta, 'pendiente');
+  assert.equal(intentoMonitor.status, 400);
+  assert.equal(intentoMonitor.data.error.codigo, 'VALIDACION');
+
+  // Rol docente permitido, cuenta nace pendiente
+  const registroDocente = await peticion('/api/auth/registro', {
+    method: 'POST',
+    body: {
+      nombre: 'Nuevo Docente',
+      correo: 'nuevo.docente@demo.local',
+      password: 'Password123!',
+      rol: 'docente'
+    }
+  });
+  assert.equal(registroDocente.status, 201);
+  assert.equal(registroDocente.data.ok, true);
+  assert.equal(registroDocente.data.data.usuario.estadoCuenta, 'pendiente');
 });
 
 test('8. Registrar un correo repetido responde 409', async () => {

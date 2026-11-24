@@ -18,7 +18,9 @@ const crearUsuarioEsquema = z.object({
   nombre: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
   correo: z.string().email('Correo electrónico no válido'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
-  rol: z.enum(['docente', 'monitor', 'tecnico', 'coordinacion']),
+  rol: z.enum(['docente', 'tecnico', 'coordinacion'], {
+    errorMap: () => ({ message: 'El rol debe ser docente, tecnico o coordinacion' })
+  }),
   facultad: z.string().optional(),
   programa: z.string().optional(),
   cargo: z.string().optional(),
