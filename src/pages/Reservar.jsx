@@ -581,7 +581,7 @@ export default function Reservar() {
  
   // Filtrado de Mis Reservas
   const misReservas = useMemo(() => {
-    if (rolActual === "Docente" || rolActual === "Monitor") {
+    if (rolActual === "Docente") {
       return reservas.filter(
         (r) =>
           r.docente === usuarioActual?.nombre || r.creadaPor === usuarioActual?.nombre
@@ -701,11 +701,14 @@ export default function Reservar() {
               practicas={practicas}
               espacios={espacios}
               equipos={equipos}
+              reservas={reservas}
               resultadoValidacion={resultadoValidacion}
               equipoAdicionalId={equipoAdicionalId}
               setEquipoAdicionalId={setEquipoAdicionalId}
               equipoAdicionalMotivo={equipoAdicionalMotivo}
               setEquipoAdicionalMotivo={setEquipoAdicionalMotivo}
+              equipoAdicionalCantidad={equipoAdicionalCantidad}
+              setEquipoAdicionalCantidad={setEquipoAdicionalCantidad}
               errorAdicional={errorAdicional}
               agregarEquipoAdicional={agregarEquipoAdicional}
               removerEquipoAdicional={removerEquipoAdicional}
@@ -849,11 +852,14 @@ function PasoFormulario({
   practicas,
   espacios,
   equipos,
+  reservas,
   resultadoValidacion,
   equipoAdicionalId,
   setEquipoAdicionalId,
   equipoAdicionalMotivo,
   setEquipoAdicionalMotivo,
+  equipoAdicionalCantidad,
+  setEquipoAdicionalCantidad,
   errorAdicional,
   agregarEquipoAdicional,
   removerEquipoAdicional,
@@ -1998,6 +2004,9 @@ function MisReservas({
     {
       header: "Estado",
       render: (r) => {
+        if (r.estado === "hecho" || r.estado === "hecha") {
+          return <EtiquetaEstado estado="hecho" textoPersonalizado="Hecho" />;
+        }
         if (r.estado === "usada") {
           return <EtiquetaEstado estado="confirmada" textoPersonalizado="Usada" />;
         }
@@ -2062,7 +2071,7 @@ function MisReservas({
         <div>
           <span>Viendo reservas de: </span>
           <span className="reservar-usuario-tag">
-            {rolActual === "Docente" || rolActual === "Monitor"
+            {rolActual === "Docente"
               ? usuarioActual?.nombre
               : `Todas las reservas (${rolActual})`}
           </span>

@@ -10,14 +10,12 @@ import "./Login.css";
 const ICONO_ROL = {
   "Coordinación": ShieldCheck,
   "Docente": GraduationCap,
-  "Monitor": Users,
   "Técnico": Wrench
 };
 
 const DESCRIPCION_ROL = {
   "Coordinación": "Aprueba reservas y administra cuentas",
   "Docente": "Solicita y consulta sus reservas",
-  "Monitor": "Reserva a nombre de un docente",
   "Técnico": "Prepara espacios, equipos e instrumental"
 };
 
@@ -34,7 +32,7 @@ export default function Login() {
   if (usuarioActual) return <Navigate to="/" replace />;
 
   // Un usuario de prueba por perfil
-  const pruebas = ["Coordinación", "Docente", "Monitor", "Técnico"]
+  const pruebas = ["Coordinación", "Docente", "Técnico"]
     .map((rol) => usuarios.find((u) => u.rol === rol && u.estado === "activo"))
     .filter(Boolean);
 
@@ -49,7 +47,7 @@ export default function Login() {
       setError(res.error);
       return;
     }
-    const destino = location.state?.desde || (res.usuario.rol === "Docente" || res.usuario.rol === "Monitor" ? "/reservar" : "/");
+    const destino = location.state?.desde || (res.usuario.rol === "Docente" ? "/reservar" : "/");
     navigate(destino, { replace: true });
   };
 

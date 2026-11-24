@@ -3,16 +3,16 @@
  * { id, nombre, usuario, contrasena, rol, correo, programa, afiliacion, telefono, estado: 'activo' | 'inactivo', creado }
  */
 
-export const ROLES = ["Docente", "Monitor", "Técnico", "Coordinación"];
+export const ROLES = ["Docente", "Técnico", "Coordinación"];
 
 export const usuariosIniciales = [
   {
     id: "usr-001",
-    nombre: "Adrian Gil",
+    nombre: "Adriana Gil",
     usuario: "coordinacion",
     contrasena: "coord123",
     rol: "Coordinación",
-    correo: "adrian.gil@udea.edu.co",
+    correo: "adriana.gil@udea.edu.co",
     programa: "Coordinación Laboratorio de Simulación",
     afiliacion: "Facultad de Medicina",
     telefono: "604 219 6000 ext. 1201",
@@ -31,19 +31,6 @@ export const usuariosIniciales = [
     telefono: "300 456 7812",
     estado: "activo",
     creado: "2026-08-05"
-  },
-  {
-    id: "usr-003",
-    nombre: "Paramédico Andrés Gómez",
-    usuario: "monitor",
-    contrasena: "monitor123",
-    rol: "Monitor",
-    correo: "andres.gomez@udea.edu.co",
-    programa: "Tecnología en APH",
-    afiliacion: "Facultad de Medicina",
-    telefono: "311 222 9087",
-    estado: "activo",
-    creado: "2026-08-10"
   },
   {
     id: "usr-004",

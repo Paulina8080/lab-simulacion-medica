@@ -52,6 +52,13 @@
   border: 1px solid rgba(19, 117, 152, 0.32);
 }
 
+/* Hecho / Completado */
+.estado-hecho {
+  background-color: rgba(19, 117, 152, 0.12);
+  color: var(--color-azul);
+  border: 1px solid rgba(19, 117, 152, 0.28);
+}
+
 /* Por defecto */
 .estado-desconocido {
   background-color: #eceff1;

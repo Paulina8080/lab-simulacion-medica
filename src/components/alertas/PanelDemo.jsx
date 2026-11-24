@@ -48,7 +48,6 @@ export default function PanelDemo() {
       return;
     }
     actualizarEstadoReserva(reservaPendiente.id, "confirmada");
-    mostrarNotificacion(`Reserva #${reservaPendiente.id} aprobada. Se generó notificación y correo para el docente.`, "exito");
   };
 
   const handleSimularRechazo = () => {
@@ -61,7 +60,6 @@ export default function PanelDemo() {
       "rechazada",
       "Conflicto de disponibilidad: mantenimiento programado de la torre de anestesia simulada."
     );
-    mostrarNotificacion(`Reserva #${reservaPendiente.id} rechazada con motivo. Correo simulado generado.`, "aviso");
   };
 
   const handleSimularCancelacion = () => {
@@ -74,14 +72,12 @@ export default function PanelDemo() {
       "cancelada",
       "Docente solicitó cancelación por reprogramación de rotación clínica."
     );
-    mostrarNotificacion(`Reserva #${reservaConfirmada.id} cancelada. Correo de cancelación generado.`, "aviso");
   };
 
   const usuariosDemo = [
     { rol: "Técnico", id: "usr-004", nombre: "Tec. Santiago Ruiz" },
     { rol: "Docente", id: "usr-002", nombre: "Dra. Carmen Salazar" },
-    { rol: "Coordinación", id: "usr-001", nombre: "Adrian Gil" },
-    { rol: "Monitor", id: "usr-003", nombre: "Paramédico Andrés Gómez" }
+    { rol: "Coordinación", id: "usr-001", nombre: "Adriana Gil" }
   ];
 
   return (

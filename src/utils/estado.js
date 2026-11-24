@@ -190,6 +190,16 @@ export function mapearConfigEstado(estado) {
       texto: "Cancelada",
       colorVariable: "var(--color-rojo)",
       bgClase: "estado-cancelada"
+    },
+    hecho: {
+      texto: "Hecho",
+      colorVariable: "var(--color-azul)",
+      bgClase: "estado-hecho"
+    },
+    hecha: {
+      texto: "Hecho",
+      colorVariable: "var(--color-azul)",
+      bgClase: "estado-hecho"
     }
   };
 

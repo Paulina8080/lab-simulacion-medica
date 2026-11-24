@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   CalendarDays,
@@ -20,6 +20,8 @@ import Boton from "../components/Boton";
 import EtiquetaEstado from "../components/EtiquetaEstado";
 import Tabla from "../components/Tabla";
 import Alerta from "../components/Alerta";
+import Modal from "../components/Modal";
+import CampoFormulario from "../components/CampoFormulario";
 import { formatearFecha } from "../utils/estado";
 import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
@@ -27,6 +29,21 @@ import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
 
 export default function Tablero() {
   const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
+
+  const [reservaARechazar, setReservaARechazar] = useState(null);
+  const [motivoRechazo, setMotivoRechazo] = useState("");
+  const [errorRechazo, setErrorRechazo] = useState("");
+
+  const confirmarRechazo = () => {
+    if (!motivoRechazo.trim()) {
+      setErrorRechazo("El motivo de rechazo es obligatorio.");
+      return;
+    }
+    actualizarEstadoReserva(reservaARechazar.id, "rechazada", motivoRechazo.trim());
+    setReservaARechazar(null);
+    setMotivoRechazo("");
+    setErrorRechazo("");
+  };
 
   // Fecha de referencia del mockup (2026-11-10)
   const hoyStr = "2026-11-10";
@@ -138,6 +155,15 @@ export default function Tablero() {
       header: "Acción",
       align: "right",
       render: (fila) => {
+        // Coordinación está en modo solo seguimiento (no ejecuta gestión operativa)
+        if (rolActual === "Coordinación") {
+          return (
+            <span style={{ fontSize: "0.8rem", color: "var(--texto-suave)", fontStyle: "italic" }}>
+              Solo seguimiento
+            </span>
+          );
+        }
+
         // Regla de negocio crítica: Bloqueo de aprobación si salida de bienes no está aprobada (Ítem 5 - B.3)
         const salidaPendiente = fila.salidaBienes && fila.salidaBienes.estado !== "aprobada";
 
@@ -160,7 +186,11 @@ export default function Tablero() {
               <Boton
                 variante="peligro"
                 tamaño="sm"
-                onClick={() => actualizarEstadoReserva(fila.id, "rechazada")}
+                onClick={() => {
+                  setReservaARechazar(fila);
+                  setMotivoRechazo("");
+                  setErrorRechazo("");
+                }}
                 title="Rechazar reserva"
               >
                 Rechazar
@@ -337,6 +367,75 @@ export default function Tablero() {
           </Tarjeta>
         </div>
       </div>
+
+      {/* Modal para solicitar motivo al rechazar desde el Tablero */}
+      <Modal
+        estaAbierto={Boolean(reservaARechazar)}
+        onCerrar={() => {
+          setReservaARechazar(null);
+          setMotivoRechazo("");
+          setErrorRechazo("");
+        }}
+        titulo="Rechazar Solicitud de Reserva"
+        acciones={
+          <>
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setReservaARechazar(null);
+                setMotivoRechazo("");
+                setErrorRechazo("");
+              }}
+            >
+              Cancelar
+            </Boton>
+            <Boton
+              variante="peligro"
+              disabled={!motivoRechazo.trim()}
+              onClick={confirmarRechazo}
+            >
+              Confirmar rechazo
+            </Boton>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--texto)" }}>
+            Indica el motivo obligatorio por el cual se rechaza esta solicitud. Esta justificación quedará registrada en el historial y será visible para el solicitante.
+          </p>
+          {reservaARechazar && (
+            <div
+              style={{
+                backgroundColor: "var(--fondo-suave)",
+                padding: "0.75rem",
+                borderRadius: "var(--radio-md)",
+                fontSize: "0.85rem",
+                lineHeight: "1.4"
+              }}
+            >
+              <strong>Reserva:</strong> #{reservaARechazar.id}
+              <br />
+              <strong>Docente:</strong> {reservaARechazar.docente}
+              <br />
+              <strong>Fecha:</strong> {reservaARechazar.fecha} ({reservaARechazar.horaInicio} - {reservaARechazar.horaFin})
+            </div>
+          )}
+          <CampoFormulario
+            label="Motivo del rechazo"
+            nombre="motivoRechazo"
+            tipo="textarea"
+            requerido
+            filas={3}
+            valor={motivoRechazo}
+            onChange={(e) => {
+              setMotivoRechazo(e.target.value);
+              if (errorRechazo) setErrorRechazo("");
+            }}
+            error={errorRechazo}
+            placeholder="Describe detalladamente el motivo de rechazo..."
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

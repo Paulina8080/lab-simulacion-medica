@@ -27,6 +27,7 @@
 export const notificacionesIniciales = [
   {
     id: "not-001",
+    claveDeduplicacion: "reserva-aprobada-res-001",
     tipo: "reserva_aprobada",
     destinatarioRol: "docente",
     destinatario: "Dra. Carmen Salazar",
@@ -70,6 +71,7 @@ Facultad de Medicina • Universidad de Antioquia`
   },
   {
     id: "not-002",
+    claveDeduplicacion: "proxima-res-001",
     tipo: "practica_proxima",
     destinatarioRol: "tecnico",
     destinatario: null,
@@ -88,6 +90,7 @@ Facultad de Medicina • Universidad de Antioquia`
   },
   {
     id: "not-003",
+    claveDeduplicacion: "montaje-res-001",
     tipo: "montaje_pendiente",
     destinatarioRol: "tecnico",
     destinatario: null,
@@ -106,6 +109,7 @@ Facultad de Medicina • Universidad de Antioquia`
   },
   {
     id: "not-004",
+    claveDeduplicacion: "prestamo-sal-001",
     tipo: "prestamo_vencido",
     destinatarioRol: "tecnico",
     destinatario: null,
@@ -124,6 +128,7 @@ Facultad de Medicina • Universidad de Antioquia`
   },
   {
     id: "not-005",
+    claveDeduplicacion: "prestamo-sal-002",
     tipo: "prestamo_por_vencer",
     destinatarioRol: "tecnico",
     destinatario: null,
@@ -142,6 +147,7 @@ Facultad de Medicina • Universidad de Antioquia`
   },
   {
     id: "not-006",
+    claveDeduplicacion: "reserva-rechazada-res-002-ejemplo",
     tipo: "reserva_rechazada",
     destinatarioRol: "docente",
     destinatario: "Dr. Jorge Restrepo",

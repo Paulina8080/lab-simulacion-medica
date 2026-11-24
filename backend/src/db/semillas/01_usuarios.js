@@ -31,11 +31,11 @@ const USUARIOS = [
   },
   {
     id: 'usr-coo-001',
-    nombre: 'Adrian Gil',
+    nombre: 'Adriana Gil',
     correo: 'coordinacion@demo.local',
     passwordHash: HASH_DEMO,
     rol: 'coordinacion',
-    cargo: 'Coordinador del Laboratorio de Simulación Médica',
+    cargo: 'Coordinadora del Laboratorio de Simulación Médica',
     estadoCuenta: 'activa'
   },
   {

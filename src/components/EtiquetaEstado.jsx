@@ -14,6 +14,8 @@ export default function EtiquetaEstado({ estado, mostrarIcono = true, textoPerso
     switch (estado) {
       case "disponible":
       case "confirmada":
+      case "hecho":
+      case "hecha":
         return <CheckCircle2 size={13} className="etiqueta-icono" />;
       case "reservado":
       case "pendiente":
