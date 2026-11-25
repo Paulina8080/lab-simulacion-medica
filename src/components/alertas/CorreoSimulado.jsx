@@ -104,36 +104,60 @@ export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notifica
           {/* Contenido formateado del mensaje */}
           <div className="correo-cuerpo-texto">
             {correo.cuerpo.split("\n\n").map((parrafo, idx) => {
-              if (parrafo.startsWith("Observación del laboratorio:\n")) {
-                // Bloque de observación: subtítulos en negrita, equipos en viñetas e indicaciones tal cual
+              if (parrafo.startsWith("Observaciones del laboratorio:\n")) {
+                // Texto corrido: párrafo + tabla sobria de equipos + salvedad, y luego las indicaciones
                 const lineas = parrafo.split("\n").slice(1);
-                const equipos = [];
+                const filas = [];
+                const textoPrevio = [];
+                const textoPosterior = [];
                 const indicaciones = [];
-                let seccion = "";
+                let enIndicaciones = false;
                 lineas.forEach((l) => {
-                  if (seccion === "indicaciones") indicaciones.push(l);
-                  else if (l === "Equipos con disponibilidad limitada:") seccion = "equipos";
-                  else if (l === "Indicaciones del laboratorio:") seccion = "indicaciones";
-                  else if (seccion === "equipos") equipos.push(l.replace(/^•\s*/, ""));
+                  if (enIndicaciones) indicaciones.push(l);
+                  else if (l.startsWith("Indicaciones: ")) {
+                    enIndicaciones = true;
+                    indicaciones.push(l.slice("Indicaciones: ".length));
+                  } else if (l.startsWith("Equipo: ") && l.split(" | ").length === 3) {
+                    const [eq, rec, req] = l.split(" | ");
+                    filas.push({
+                      equipo: eq.replace(/^Equipo:\s*/, ""),
+                      aRecibir: rec.replace(/^A recibir:\s*/, ""),
+                      requeridas: req.replace(/^Requeridas:\s*/, "")
+                    });
+                  } else if (filas.length === 0) textoPrevio.push(l);
+                  else textoPosterior.push(l);
                 });
                 return (
                   <div key={idx} className="correo-observacion">
-                    <strong>Observación del laboratorio</strong>
-                    {equipos.length > 0 && (
-                      <>
-                        <strong className="correo-subtitulo">Equipos con disponibilidad limitada</strong>
-                        <ul className="correo-lista-bullets">
-                          {equipos.map((n, i) => (
-                            <li key={i}>{n}</li>
-                          ))}
-                        </ul>
-                      </>
+                    <strong className="correo-subtitulo">Observaciones del laboratorio</strong>
+                    {textoPrevio.length > 0 && <p className="correo-parrafo">{textoPrevio.join("\n")}</p>}
+                    {filas.length > 0 && (
+                      <div className="correo-tabla-contenedor">
+                        <table className="correo-tabla">
+                          <thead>
+                            <tr>
+                              <th scope="col">Equipo</th>
+                              <th scope="col" className="correo-tabla-cifra">A recibir</th>
+                              <th scope="col" className="correo-tabla-cifra">Requeridas por la práctica</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filas.map((f, i) => (
+                              <tr key={i}>
+                                <td>{f.equipo}</td>
+                                <td className="correo-tabla-cifra">{f.aRecibir}</td>
+                                <td className="correo-tabla-cifra">{f.requeridas}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
+                    {textoPosterior.length > 0 && <p className="correo-salvedad">{textoPosterior.join("\n")}</p>}
                     {indicaciones.length > 0 && (
-                      <>
-                        <strong className="correo-subtitulo">Indicaciones del laboratorio</strong>
-                        <p className="correo-parrafo">{indicaciones.join("\n")}</p>
-                      </>
+                      <p className="correo-parrafo">
+                        <strong>Indicaciones:</strong> {indicaciones.join("\n")}
+                      </p>
                     )}
                   </div>
                 );

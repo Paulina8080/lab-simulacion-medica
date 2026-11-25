@@ -58,12 +58,17 @@ export function formatearIndicaciones(texto) {
  */
 export function observacionParaDocente(reserva) {
   const indicaciones = formatearIndicaciones(reserva?.observacionTecnico);
-  const equipos =
+  const detalle =
     reserva?.estado === "confirmada" && reserva?.informarFaltantes !== false
-      ? (reserva?.faltantesEquipos || []).map((f) => f.nombre).filter(Boolean)
+      ? (reserva?.faltantesEquipos || []).filter((f) => f?.nombre)
       : [];
-  return { equipos, indicaciones };
+  return { equipos: detalle.map((f) => f.nombre), detalle, indicaciones };
 }
+
+export const TEXTO_INTRO_FALTANTES =
+  "Para esta sesión, los siguientes equipos tienen disponibilidad limitada. Usted recibirá las unidades indicadas en la columna «A recibir»:";
+export const TEXTO_SALVEDAD_FALTANTES =
+  "Las cantidades requeridas se calculan de acuerdo con la estandarización de la práctica.";
 
 /**
  * Genera la vista previa del correo simulado institucional
@@ -88,16 +93,23 @@ export function generarCorreoSimulado({
     estado: tipo === "aprobada" ? "confirmada" : reserva.estado,
     observacionTecnico: esRepeticionMotivo ? "" : obsCruda
   });
+  // Texto plano del bloque (también es lo que se copia). Las cifras de la tabla son lo que el
+  // docente recibirá en su sesión (unidades libres para su horario), nunca el inventario total.
   const partesObs = [];
-  if (tipo === "aprobada" && info.equipos.length) {
-    partesObs.push(`Equipos con disponibilidad limitada:\n${info.equipos.map((n) => `• ${n}`).join("\n")}`);
+  if (tipo === "aprobada" && info.detalle.length) {
+    partesObs.push(TEXTO_INTRO_FALTANTES);
+    info.detalle.forEach((f) => {
+      const aRecibir = Math.max(0, Number(f.libres) || 0);
+      partesObs.push(`Equipo: ${String(f.nombre).replace(/\s*\|\s*/g, " / ")} | A recibir: ${aRecibir} | Requeridas: ${Number(f.necesarias) || 0}`);
+    });
+    partesObs.push(TEXTO_SALVEDAD_FALTANTES);
   }
   if (info.indicaciones) {
     // Un solo párrafo: se compactan las líneas en blanco para no partir el bloque
-    partesObs.push(`Indicaciones del laboratorio:\n${info.indicaciones.replace(/\n\s*\n+/g, "\n")}`);
+    partesObs.push(`Indicaciones: ${info.indicaciones.replace(/\n\s*\n+/g, "\n")}`);
   }
   const bloqueObservacion = partesObs.length
-    ? `\n\nObservación del laboratorio:\n${partesObs.join("\n")}`
+    ? `\n\nObservaciones del laboratorio:\n${partesObs.join("\n")}`
     : "";
   const correo = docenteCorreo || `${nombre.toLowerCase().replace(/[^a-z0-9]/g, ".")}@udea.edu.co`;
   const fechaFormateada = formatearFechaCorta(reserva.fecha);
