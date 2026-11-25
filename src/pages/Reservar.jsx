@@ -138,6 +138,26 @@ function datosDesdeReservaAnterior(reserva, practicas, usuarioActual) {
   };
 }
  
+// Expresa minutos como "45 min", "3 h" o "1 h 30 min"
+function formatoDuracion(minutos) {
+  const m = Math.round(Number(minutos));
+  if (!Number.isFinite(m) || m <= 0) return "";
+  const h = Math.floor(m / 60);
+  const resto = m % 60;
+  if (h === 0) return `${resto} min`;
+  return resto === 0 ? `${h} h` : `${h} h ${resto} min`;
+}
+
+// Minutos → texto en horas con hasta 2 decimales (90 → "1.5")
+const minutosATextoHoras = (min) =>
+  min === "" || !Number.isFinite(Number(min)) ? "" : String(Math.round((Number(min) / 60) * 100) / 100);
+
+// Texto en horas → minutos enteros como texto; vacío si es inválido o no positivo
+const textoHorasAMinutos = (texto) => {
+  const horas = Number(texto);
+  return texto !== "" && Number.isFinite(horas) && horas > 0 ? String(Math.round(horas * 60)) : "";
+};
+
 export default function Reservar() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -982,7 +1002,42 @@ function PasoFormulario({
   const errores = mostrarValidacion ? erroresRaw : [];
   const { rolActual } = useApp();
   const datosBloqueados = rolActual === "Docente";
- 
+
+  // Duración: se guarda siempre en minutos; solo cambia cómo se muestra y escribe
+  const [unidadDuracion, setUnidadDuracion] = useState("min"); // "min" | "h"
+  const [textoHoras, setTextoHoras] = useState(() => minutosATextoHoras(formulario.duracionMinPersonalizada));
+
+  // Si los minutos cambian desde fuera (reinicio, edición), re-sincroniza el texto en horas
+  useEffect(() => {
+    const guardado = formulario.duracionMinPersonalizada;
+    if (guardado !== textoHorasAMinutos(textoHoras)) setTextoHoras(minutosATextoHoras(guardado));
+  }, [formulario.duracionMinPersonalizada]);
+
+  const emitirDuracionMin = (valorMin) =>
+    manejarCambio({ target: { name: "duracionMinPersonalizada", value: valorMin, type: "number" } });
+
+  const cambiarDuracion = (e) => {
+    const { value } = e.target;
+    if (unidadDuracion === "min") {
+      emitirDuracionMin(value);
+      return;
+    }
+    setTextoHoras(value);
+    emitirDuracionMin(textoHorasAMinutos(value));
+  };
+
+  const cambiarUnidadDuracion = (e) => {
+    const nueva = e.target.value;
+    if (nueva === "h") setTextoHoras(minutosATextoHoras(formulario.duracionMinPersonalizada));
+    setUnidadDuracion(nueva);
+  };
+
+  const equivalenciaDuracion = (() => {
+    const min = Number(formulario.duracionMinPersonalizada);
+    if (!formulario.duracionMinPersonalizada || !Number.isFinite(min) || min <= 0) return "";
+    return unidadDuracion === "min" ? `= ${formatoDuracion(min)}` : `= ${Math.round(min)} min`;
+  })();
+
   // Espacio elegido y, si es un módulo, el aula a la que pertenece
   const espacioSeleccionado = espacios.find((e) => e.id === formulario.espacio) || null;
   const aulaDelModulo = espacioSeleccionado?.padre
@@ -1289,20 +1344,39 @@ function PasoFormulario({
               </div>
               <div className="reservar-duracion-editable">
                 <label className="reservar-duracion-label" htmlFor="duracionMinPersonalizada">
-                  Duración real de tu sesión (min)
-                  <span className="reservar-ref-nota"> — el valor de referencia es {practicaSeleccionada.duracionMin} min, ajústalo si necesitas más o menos tiempo</span>
+                  Duración real de tu sesión ({unidadDuracion === "h" ? "horas" : "min"})
+                  <span className="reservar-ref-nota"> — el valor de referencia es {practicaSeleccionada.duracionMin} min ({formatoDuracion(practicaSeleccionada.duracionMin)}), ajústalo si necesitas más o menos tiempo</span>
                 </label>
-                <input
-                  id="duracionMinPersonalizada"
-                  type="number"
-                  name="duracionMinPersonalizada"
-                  className="reservar-duracion-input"
-                  min={30}
-                  max={600}
-                  placeholder={`${practicaSeleccionada.duracionMin}`}
-                  value={formulario.duracionMinPersonalizada}
-                  onChange={manejarCambio}
-                />
+                <div className="reservar-duracion-fila">
+                  <input
+                    id="duracionMinPersonalizada"
+                    type="number"
+                    name="duracionMinPersonalizada"
+                    className="reservar-duracion-input"
+                    min={unidadDuracion === "h" ? 0.5 : 30}
+                    max={unidadDuracion === "h" ? 10 : 600}
+                    step={unidadDuracion === "h" ? 0.25 : undefined}
+                    placeholder={
+                      unidadDuracion === "h"
+                        ? minutosATextoHoras(practicaSeleccionada.duracionMin)
+                        : `${practicaSeleccionada.duracionMin}`
+                    }
+                    value={unidadDuracion === "h" ? textoHoras : formulario.duracionMinPersonalizada}
+                    onChange={cambiarDuracion}
+                  />
+                  <select
+                    className="reservar-duracion-unidad"
+                    aria-label="Unidad de la duración"
+                    value={unidadDuracion}
+                    onChange={cambiarUnidadDuracion}
+                  >
+                    <option value="min">minutos</option>
+                    <option value="h">horas</option>
+                  </select>
+                </div>
+                {equivalenciaDuracion && (
+                  <span className="reservar-duracion-equivalencia">{equivalenciaDuracion}</span>
+                )}
               </div>
             </div>
           )}
