@@ -184,3 +184,34 @@
   }
 }
 
+
+/* --------------------------------------------------------------------------
+   Reservas que exceden el cupo estándar de la práctica
+   -------------------------------------------------------------------------- */
+.tablero-etiqueta-exceso {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #ad6004;
+  border: 1px solid currentColor;
+  border-radius: var(--radio-sm);
+}
+
+.tablero-justificacion-exceso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.2rem;
+  max-width: 260px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #ad6004;
+  text-align: right;
+  white-space: pre-wrap;
+}
+
+.tablero-justificacion-exceso svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}

@@ -19,13 +19,19 @@ const CAMPOS_CRITICOS = [
   "espacio",
   "espaciosUnidos",
   "fechasSemestre",
-  "practica"
+  "practica",
+  "excedeMaximo"
 ];
 const ARRAY_CRITICOS = new Set(["espaciosUnidos", "fechasSemestre"]);
+// Banderas que solo cuentan como cambio crítico al activarse (false/ausente → true)
+const BANDERAS_CRITICAS = new Set(["excedeMaximo"]);
 
 function cambioCampoCritico(reserva, cambios) {
   return CAMPOS_CRITICOS.some((campo) => {
     if (!(campo in cambios)) return false;
+    if (BANDERAS_CRITICAS.has(campo)) {
+      return cambios[campo] === true && !reserva[campo];
+    }
     if (ARRAY_CRITICOS.has(campo)) {
       return JSON.stringify(reserva[campo] || []) !== JSON.stringify(cambios[campo] || []);
     }

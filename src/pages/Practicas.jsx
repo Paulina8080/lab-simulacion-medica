@@ -480,7 +480,7 @@ export default function Practicas() {
               {superaAforoMaximo && (
                 <div style={{ marginTop: "0.75rem", marginBottom: "0.75rem" }}>
                   <Alerta tipo="aviso" titulo="Cupo estándar superado">
-                    El cupo estándar de esta práctica es de {practicaModal.maxEstudiantes} estudiantes según el aforo del espacio. El cálculo de dotación se ajustó automáticamente al cupo estándar de {practicaModal.maxEstudiantes}.
+                    El cupo estándar de esta práctica es de {practicaModal.maxEstudiantes} estudiantes. El cálculo de dotación se ajustó automáticamente al cupo estándar de {practicaModal.maxEstudiantes}.
                   </Alerta>
                 </div>
               )}

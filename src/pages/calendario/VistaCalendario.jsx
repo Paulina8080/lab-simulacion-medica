@@ -11,7 +11,8 @@ import {
   XCircle,
   Clock,
   Download,
-  FileText
+  FileText,
+  Users
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { useNotificaciones } from "../../context/NotificacionesContext";
@@ -289,6 +290,14 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
               <span className="detalle-etiqueta">Estudiantes y programa</span>
               <span>{reservaModalActual.estudiantes} estudiantes • {reservaModalActual.programa}</span>
             </div>
+            {reservaModalActual.excedeMaximo && (
+              <div className="detalle-campo detalle-exceso-cupo">
+                <span className="detalle-etiqueta">
+                  <Users size={13} /> Excede el cupo estándar de la práctica
+                </span>
+                <span>{reservaModalActual.justificacionExceso || "Sin justificación registrada"}</span>
+              </div>
+            )}
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Solicitud</span>
               <span>{formatoFechaHora(reservaModalActual.fechaSolicitud)} por {reservaModalActual.creadaPor || reservaModalActual.docente}</span>
@@ -522,7 +531,18 @@ function GrillaDia({ espacios, reservas, nombrePractica, onSeleccionar, compacta
                     <div className="bloque-reserva">
                       <div className="bloque-titulo"><strong>{nombrePractica(r.practica)}</strong></div>
                       <div className="bloque-profesor">{r.docente}</div>
-                      <div className="bloque-horas">{r.horaInicio} – {r.horaFin} • {r.estudiantes} est.</div>
+                      <div className="bloque-horas">
+                        {r.horaInicio} – {r.horaFin} • {r.estudiantes} est.
+                        {r.excedeMaximo && (
+                          <span
+                            className="bloque-exceso-cupo"
+                            title={`Excede el cupo estándar de la práctica${r.justificacionExceso ? `: ${r.justificacionExceso}` : ""}`}
+                            aria-label="Excede el cupo estándar de la práctica"
+                          >
+                            <Users size={11} />
+                          </span>
+                        )}
+                      </div>
 
                       {/* Semáforo de montaje */}
                       <div
