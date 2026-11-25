@@ -44,7 +44,6 @@ import {
   describirRecurrencia,
   unidadesNecesarias,
   estudiantesPorEstacion,
-  normalizarEstaciones,
   TOPE_ESTUDIANTES
 } from "../utils/reglasReserva";
 import { horaAMinutos, minutosAHora } from "../utils/estado";
@@ -479,14 +478,13 @@ export default function Reservar() {
  
   // Confirmar reserva final
   const confirmarReservaFinal = () => {
-    // Cantidad real por equipo: juego por estación × estaciones
+    // Cantidad estándar por equipo (las estaciones no multiplican los equipos)
     const equiposBase = (practicaSeleccionada?.equipos || []).map((eqId) => ({
       equipoId: eqId,
       cantidad: unidadesNecesarias(
         practicaSeleccionada,
         formulario.estudiantes,
-        equipos.find((e) => e.id === eqId),
-        formulario.estaciones
+        equipos.find((e) => e.id === eqId)
       )
     }));
     const equiposAdic = (formulario.equiposAdicionales || []).map((e) => ({
@@ -1553,7 +1551,7 @@ function PasoFormulario({
                     : "Número de grupos simultáneos"}
                   {Number.isInteger(Number(formulario.estaciones)) && Number(formulario.estaciones) >= 2 && (
                     <span className="reservar-ayuda-estaciones">
-                      Cada estación usa el equipo estándar de la práctica: se reservan {Number(formulario.estaciones)} juegos de equipos. El aforo se cuenta con el total de estudiantes.
+                      Los equipos de la práctica se reservan una sola vez. Si necesitas más para tus estaciones, solicítalos como equipo adicional.
                     </span>
                   )}
                 </>
@@ -2087,16 +2085,15 @@ function PasoResumen({
           {practicaSeleccionada?.recursos?.length > 0 && (
             <div style={{ marginTop: "1rem", paddingTop: "0.75rem", borderTop: "1px dashed var(--borde)" }}>
               <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--color-primario)", display: "block", marginBottom: "0.5rem" }}>
-                Dotación estandarizada calculada ({formulario.estudiantes} estudiantes
-                {normalizarEstaciones(formulario.estaciones) > 1 ? ` · ${textoEstaciones(formulario)}` : ""}):
+                Dotación estandarizada calculada ({formulario.estudiantes} estudiantes):
               </span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem", fontSize: "0.8rem" }}>
                 {calcularRecursos(practicaSeleccionada, formulario.estudiantes).map((rec, i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", background: "var(--fondo-suave)", padding: "0.3rem 0.5rem", borderRadius: "var(--radio-sm)" }}>
                     <span>{rec.nombre}</span>
-                    {/* Misma regla que la validación: juego por estación × estaciones */}
+                    {/* Misma regla que la validación: dotación estándar, sin multiplicar por estaciones */}
                     <strong style={{ color: "var(--color-primario)" }}>
-                      {unidadesNecesarias(practicaSeleccionada, formulario.estudiantes, { tipo: rec.tipo }, formulario.estaciones)}
+                      {unidadesNecesarias(practicaSeleccionada, formulario.estudiantes, { tipo: rec.tipo })}
                     </strong>
                   </div>
                 ))}

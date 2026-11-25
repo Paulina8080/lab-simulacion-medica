@@ -219,16 +219,14 @@ export function estudiantesPorEstacion(estudiantes, estaciones = 1) {
 }
 
 /**
- * Unidades de un equipo que necesita una práctica: el juego de una estación
- * (calculado con los estudiantes por estación) multiplicado por las estaciones.
- * Con 1 estación el resultado es el mismo de siempre.
+ * Unidades de un equipo que necesita una práctica: la dotación estándar según el
+ * total de estudiantes. Las estaciones en paralelo son solo informativas y no
+ * multiplican los equipos (si hacen falta más, se piden como equipo adicional).
  */
-export function unidadesNecesarias(practica, estudiantes, eq, estaciones = 1) {
+export function unidadesNecesarias(practica, estudiantes, eq) {
   if (!eq?.tipo || !practica?.recursos?.length) return 1;
-  const k = normalizarEstaciones(estaciones);
-  const base = k === 1 ? estudiantes : estudiantesPorEstacion(estudiantes, k);
-  const rec = calcularRecursos(practica, base).find((r) => r.tipo === eq.tipo);
-  return rec ? rec.cantidad * k : 1;
+  const rec = calcularRecursos(practica, estudiantes).find((r) => r.tipo === eq.tipo);
+  return rec ? rec.cantidad : 1;
 }
 
 /**
@@ -347,7 +345,6 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
   } else if (nEstudiantes >= 1 && nEstaciones > nEstudiantes) {
     err("estaciones", "Las estaciones no pueden superar el número de estudiantes.");
   }
-  const estacionesUsadas = normalizarEstaciones(nEstaciones);
   if (practica && espacio && nEstudiantes > 0 && nEstudiantes <= practica.maxEstudiantes && aforoExcedido) {
     const nombresEspacios = [espacio, ...unidosEspacios].map((e) => e.nombre).join(" + ");
     advertencias.push(
@@ -489,7 +486,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
             const eq = equipos.find((e) => e.id === id);
             const prev = usoDia.get(id) || { usadas: 0, huellas: [] };
             usoDia.set(id, {
-              usadas: prev.usadas + unidadesNecesarias(rPractica, r.estudiantes, eq, r.estaciones || 1),
+              usadas: prev.usadas + unidadesNecesarias(rPractica, r.estudiantes, eq),
               huellas: [...prev.huellas, huella]
             });
           });
@@ -513,7 +510,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     const libres = Math.max(0, totales - (uso?.usadas || 0));
     const necesarias = idsAdicionales.includes(id) && !(practica?.equipos || []).includes(id)
       ? 1
-      : unidadesNecesarias(practica, datos.estudiantes, eq, estacionesUsadas);
+      : unidadesNecesarias(practica, datos.estudiantes, eq);
     cantidades.set(id, { necesarias, libres, totales: eq.cantidadTotal || 1, suficiente: necesarias <= libres });
     if (eq.estado === "fuera_de_servicio") return;
     if (necesarias > libres) {
@@ -530,7 +527,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
       }
       err(
         "estudiantes",
-        `Se necesitan ${necesarias} unidades de ${eq.nombre} para ${estacionesUsadas} ${estacionesUsadas === 1 ? "estación" : "estaciones"}; solo hay ${libres} libre${libres === 1 ? "" : "s"}${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
+        `Se necesitan ${necesarias} unidades de ${eq.nombre}; solo hay ${libres} libre${libres === 1 ? "" : "s"}${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
       );
     } else if (uso) {
       estadoEquipo.set(id, { estado: "disponible", detalle: `Alcanza: ${libres} libres en esa franja` });
