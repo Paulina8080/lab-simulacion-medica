@@ -161,23 +161,6 @@ const minutosATextoHoras = (min) =>
 // Aviso al docente cuando podrían faltar equipos (sin mostrar cantidades de inventario)
 const MENSAJE_FALTANTES_DOCENTE =
   "Tu solicitud quedó pendiente. El equipo del laboratorio validará si los equipos alcanzan para este número de estudiantes y te informará.";
-const MENSAJE_FALTANTES_RESUMEN =
-  "Tu solicitud quedará pendiente. El equipo del laboratorio validará si los equipos alcanzan para este número de estudiantes y te informará.";
-
-// Solo nombres de equipos con disponibilidad limitada (el docente no ve cifras de inventario)
-function ListaFaltantesDocente({ faltantes, mensaje }) {
-  return (
-    <>
-      <strong>Equipos con disponibilidad limitada:</strong>
-      <ul style={{ margin: "0.3rem 0 0.5rem", paddingLeft: "1.2rem" }}>
-        {faltantes.map((f) => (
-          <li key={f.equipoId || f.nombre}>{f.nombre}</li>
-        ))}
-      </ul>
-      {mensaje}
-    </>
-  );
-}
 
 // "N estaciones · ≈ X estudiantes por estación"
 function textoEstaciones({ estudiantes, estaciones }) {
@@ -1942,7 +1925,7 @@ function PasoResumen({
         {resultadoValidacion.faltantesEquipos?.length > 0 && (
           <div style={{ marginTop: "0.75rem" }}>
             <Alerta tipo="aviso" titulo="Validación de equipos">
-              <ListaFaltantesDocente faltantes={resultadoValidacion.faltantesEquipos} mensaje={MENSAJE_FALTANTES_RESUMEN} />
+              {MENSAJE_FALTANTES_DOCENTE}
             </Alerta>
           </div>
         )}
@@ -2240,7 +2223,7 @@ function PasoExito({
         {reserva.faltantesEquipos?.length > 0 && (
           <div style={{ width: "100%", textAlign: "left" }}>
             <Alerta tipo="aviso" titulo="Validación de equipos">
-              <ListaFaltantesDocente faltantes={reserva.faltantesEquipos} mensaje={MENSAJE_FALTANTES_DOCENTE} />
+              {MENSAJE_FALTANTES_DOCENTE}
             </Alerta>
           </div>
         )}
@@ -2676,7 +2659,7 @@ function IndicadorUnidades({ eq }) {
   const clase = eq.suficiente ? "ok" : "falta";
   return (
     <span className={`reservar-unidades ${clase}`}>
-      {eq.suficiente ? "Disponible" : "Podría no estar disponible. El laboratorio lo validará y te informará."}
+      Necesitas {eq.necesarias} · {eq.libres} libre{eq.libres === 1 ? "" : "s"} de {eq.totales}
     </span>
   );
 }
