@@ -1001,3 +1001,25 @@
 .reservar-fila-exceso .reservar-dato-valor {
   white-space: pre-wrap;
 }
+
+/* --------------------------------------------------------------------------
+   Observación del técnico para el docente (Mis reservas)
+   -------------------------------------------------------------------------- */
+.reservar-estado-con-observacion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.reservar-observacion-tecnico {
+  max-width: 280px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #ad6004;
+  background-color: var(--fondo-suave);
+  border-left: 3px solid #ad6004;
+  border-radius: var(--radio-sm);
+  white-space: pre-wrap;
+}

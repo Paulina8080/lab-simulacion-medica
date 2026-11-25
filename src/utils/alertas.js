@@ -49,9 +49,16 @@ export function generarCorreoSimulado({
   espacioNombre,
   practicaNombre,
   motivo,
+  observacionTecnico,
   fechaEnvio
 }) {
   const nombre = docenteNombre || reserva.docente || "Docente";
+  // Bloque opcional; en un rechazo no se repite si es igual al motivo
+  const obs = String(observacionTecnico || "").trim();
+  const bloqueObservacion =
+    obs && !(tipo === "rechazada" && obs === String(motivo || "").trim())
+      ? `\n\nObservación del laboratorio:\n${obs}`
+      : "";
   const correo = docenteCorreo || `${nombre.toLowerCase().replace(/[^a-z0-9]/g, ".")}@udea.edu.co`;
   const fechaFormateada = formatearFechaCorta(reserva.fecha);
   const horario = `${reserva.horaInicio} a ${reserva.horaFin}`;
@@ -70,7 +77,7 @@ Nos complace informarle que su solicitud de reserva ha sido APROBADA por Coordin
 • Fecha: ${fechaFormateada} (${reserva.fecha})
 • Horario: ${horario}
 • Número de estudiantes: ${reserva.estudiantes || 0}
-• Docente responsable: ${nombre}
+• Docente responsable: ${nombre}${bloqueObservacion}
 
 Recomendaciones del Laboratorio de Simulación Médica:
 1. Recuerde confirmar su asistencia 24 horas antes de la sesión.
@@ -93,7 +100,7 @@ Detalles de la solicitud:
 • Horario solicitado: ${horario}
 
 Motivo del rechazo:
-${motivo || "Cruce de horario o indisponibilidad técnica del espacio solicitado."}
+${motivo || "Cruce de horario o indisponibilidad técnica del espacio solicitado."}${bloqueObservacion}
 
 Le sugerimos ingresar a la plataforma y seleccionar una fecha u horario alternativo en el calendario de disponibilidad.
 
@@ -132,6 +139,7 @@ export function crearNotificacionDocente({
   reserva,
   nuevoEstado,
   motivo,
+  observacionTecnico,
   docenteUsuario,
   espacioNombre,
   practicaNombre,
@@ -140,10 +148,11 @@ export function crearNotificacionDocente({
   const fechaISO = fechaHoraActual || new Date().toISOString();
   const fechaTexto = formatearFechaCorta(reserva.fecha);
   const esp = espacioNombre || reserva.espacio;
+  const obs = String(observacionTecnico || "").trim();
 
   let tipoNotif = "reserva_aprobada";
   let titulo = "Reserva aprobada";
-  let mensaje = `Tu reserva del ${fechaTexto} en ${esp} fue aprobada.`;
+  let mensaje = `Tu reserva del ${fechaTexto} en ${esp} fue aprobada.${obs ? ` Observación del laboratorio: ${obs}` : ""}`;
   let severidad = "exito";
 
   if (nuevoEstado === "rechazada") {
@@ -168,6 +177,7 @@ export function crearNotificacionDocente({
     espacioNombre,
     practicaNombre,
     motivo,
+    observacionTecnico: obs,
     fechaEnvio: fechaISO
   });
 
@@ -183,6 +193,7 @@ export function crearNotificacionDocente({
     titulo,
     mensaje,
     motivo: motivo || null,
+    observacionTecnico: obs || null,
     severidad,
     creadaEn: fechaISO,
     estado: "pendiente",

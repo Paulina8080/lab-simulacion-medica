@@ -215,3 +215,29 @@
   flex-shrink: 0;
   margin-top: 0.1rem;
 }
+
+/* Faltante de equipos en solicitudes que exceden el cupo (el técnico decide) */
+.tablero-faltantes-equipos {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  max-width: 320px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #ad6004;
+}
+
+.tablero-faltantes-equipos svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+/* Resumen de la reserva en el modal de aprobación */
+.tablero-aprobacion-resumen {
+  background-color: var(--fondo-suave);
+  padding: 0.75rem;
+  border-radius: var(--radio-md);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}

@@ -44,7 +44,6 @@ import {
   describirRecurrencia,
   unidadesNecesarias,
   estudiantesPorEstacion,
-  normalizarEstaciones,
   TOPE_ESTUDIANTES
 } from "../utils/reglasReserva";
 import { horaAMinutos, minutosAHora } from "../utils/estado";
@@ -157,6 +156,10 @@ function formatoDuracion(minutos) {
 // Minutos → texto en horas con hasta 2 decimales (90 → "1.5")
 const minutosATextoHoras = (min) =>
   min === "" || !Number.isFinite(Number(min)) ? "" : String(Math.round((Number(min) / 60) * 100) / 100);
+
+// Aviso al docente cuando podrían faltar equipos (sin mostrar cantidades de inventario)
+const MENSAJE_FALTANTES_DOCENTE =
+  "Tu solicitud quedó pendiente. El equipo del laboratorio validará si los equipos alcanzan para este número de estudiantes y te informará.";
 
 // "N estaciones · ≈ X estudiantes por estación"
 function textoEstaciones({ estudiantes, estaciones }) {
@@ -274,6 +277,7 @@ export default function Reservar() {
         fechasElegidas: formulario.fechasElegidas,
         equiposAdicionales: formulario.equiposAdicionales,
         estaciones: formulario.estaciones,
+        justificacionExceso: formulario.justificacionExceso,
         afiliacion: formulario.afiliacion
       },
       {
@@ -474,14 +478,13 @@ export default function Reservar() {
  
   // Confirmar reserva final
   const confirmarReservaFinal = () => {
-    // Cantidad real por equipo: juego por estación × estaciones
+    // Cantidad estándar por equipo (las estaciones no multiplican los equipos)
     const equiposBase = (practicaSeleccionada?.equipos || []).map((eqId) => ({
       equipoId: eqId,
       cantidad: unidadesNecesarias(
         practicaSeleccionada,
         formulario.estudiantes,
-        equipos.find((e) => e.id === eqId),
-        formulario.estaciones
+        equipos.find((e) => e.id === eqId)
       )
     }));
     const equiposAdic = (formulario.equiposAdicionales || []).map((e) => ({
@@ -528,7 +531,9 @@ export default function Reservar() {
       duracionMinPersonalizada: formulario.duracionMinPersonalizada ? Number(formulario.duracionMinPersonalizada) : undefined,
       // Exceso sobre el máximo de la práctica (requiere aprobación especial)
       excedeMaximo: Boolean(resultadoValidacion.excedeMaximo),
-      justificacionExceso: resultadoValidacion.excedeMaximo ? formulario.justificacionExceso.trim() : ""
+      justificacionExceso: resultadoValidacion.excedeMaximo ? formulario.justificacionExceso.trim() : "",
+      // Se recalcula en cada guardado: queda vacío si ya no excede o ya alcanzan los equipos
+      faltantesEquipos: resultadoValidacion.excedeMaximo ? resultadoValidacion.faltantesEquipos || [] : []
     };
 
     if (reservaEnEdicion) {
@@ -1029,8 +1034,17 @@ function PasoFormulario({
 }) {
   const { porCampo: porCampoRaw, errores: erroresRaw, advertencias, esValido, alternativas } =
     resultadoValidacion;
-  const porCampo = mostrarValidacion ? porCampoRaw : {};
-  const errores = mostrarValidacion ? erroresRaw : [];
+  // Justificación vacía y sin escribir: se muestra como ayuda, no como error (la regla sigue bloqueando)
+  const justificacionSinEscribir = !String(formulario.justificacionExceso || "").trim();
+  const errorJustificacionOculto = justificacionSinEscribir ? porCampoRaw.justificacionExceso : null;
+  const porCampo = mostrarValidacion
+    ? errorJustificacionOculto
+      ? { ...porCampoRaw, justificacionExceso: undefined }
+      : porCampoRaw
+    : {};
+  const errores = mostrarValidacion
+    ? erroresRaw.filter((m) => m !== errorJustificacionOculto)
+    : [];
   const { rolActual } = useApp();
   const datosBloqueados = rolActual === "Docente";
 
@@ -1537,7 +1551,7 @@ function PasoFormulario({
                     : "Número de grupos simultáneos"}
                   {Number.isInteger(Number(formulario.estaciones)) && Number(formulario.estaciones) >= 2 && (
                     <span className="reservar-ayuda-estaciones">
-                      Cada estación usa el equipo estándar de la práctica: se reservan {Number(formulario.estaciones)} juegos de equipos. El aforo se cuenta con el total de estudiantes.
+                      Los equipos de la práctica se reservan una sola vez. Si necesitas más para tus estaciones, solicítalos como equipo adicional.
                     </span>
                   )}
                 </>
@@ -1570,7 +1584,7 @@ function PasoFormulario({
                 requerido
                 filas={2}
                 placeholder="Ej. Se unen dos grupos de la misma asignatura por cruce de horario..."
-                ayuda={`Pides ${formulario.estudiantes} estudiantes y la práctica admite ${practicaSeleccionada?.maxEstudiantes ?? "—"}. El técnico debe aprobarlo (mínimo 15 caracteres).`}
+                ayuda="Cuéntanos por qué tu grupo supera el cupo estándar de la práctica (mínimo 15 caracteres)."
               />
             </div>
           )}
@@ -1905,6 +1919,13 @@ function PasoResumen({
             </Alerta>
           </div>
         )}
+        {resultadoValidacion.faltantesEquipos?.length > 0 && (
+          <div style={{ marginTop: "0.75rem" }}>
+            <Alerta tipo="aviso" titulo="Validación de equipos">
+              {MENSAJE_FALTANTES_DOCENTE}
+            </Alerta>
+          </div>
+        )}
       </div>
  
       <div className="reservar-resumen-grid">
@@ -2064,16 +2085,15 @@ function PasoResumen({
           {practicaSeleccionada?.recursos?.length > 0 && (
             <div style={{ marginTop: "1rem", paddingTop: "0.75rem", borderTop: "1px dashed var(--borde)" }}>
               <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--color-primario)", display: "block", marginBottom: "0.5rem" }}>
-                Dotación estandarizada calculada ({formulario.estudiantes} estudiantes
-                {normalizarEstaciones(formulario.estaciones) > 1 ? ` · ${textoEstaciones(formulario)}` : ""}):
+                Dotación estandarizada calculada ({formulario.estudiantes} estudiantes):
               </span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem", fontSize: "0.8rem" }}>
                 {calcularRecursos(practicaSeleccionada, formulario.estudiantes).map((rec, i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", background: "var(--fondo-suave)", padding: "0.3rem 0.5rem", borderRadius: "var(--radio-sm)" }}>
                     <span>{rec.nombre}</span>
-                    {/* Misma regla que la validación: juego por estación × estaciones */}
+                    {/* Misma regla que la validación: dotación estándar, sin multiplicar por estaciones */}
                     <strong style={{ color: "var(--color-primario)" }}>
-                      {unidadesNecesarias(practicaSeleccionada, formulario.estudiantes, { tipo: rec.tipo }, formulario.estaciones)}
+                      {unidadesNecesarias(practicaSeleccionada, formulario.estudiantes, { tipo: rec.tipo })}
                     </strong>
                   </div>
                 ))}
@@ -2193,6 +2213,14 @@ function PasoExito({
           <div style={{ width: "100%", textAlign: "left" }}>
             <Alerta tipo="aviso" titulo="Aprobación especial">
               Tu solicitud requiere aprobación especial del técnico.
+            </Alerta>
+          </div>
+        )}
+
+        {reserva.faltantesEquipos?.length > 0 && (
+          <div style={{ width: "100%", textAlign: "left" }}>
+            <Alerta tipo="aviso" titulo="Validación de equipos">
+              {MENSAJE_FALTANTES_DOCENTE}
             </Alerta>
           </div>
         )}
@@ -2340,19 +2368,25 @@ function MisReservas({
     {
       header: "Estado",
       render: (r) => {
+        let etiqueta = <EtiquetaEstado estado={r.estado} />;
         if (r.estado === "hecho" || r.estado === "hecha") {
-          return <EtiquetaEstado estado="hecho" textoPersonalizado="Hecho" />;
+          etiqueta = <EtiquetaEstado estado="hecho" textoPersonalizado="Hecho" />;
+        } else if (r.estado === "usada") {
+          etiqueta = <EtiquetaEstado estado="confirmada" textoPersonalizado="Usada" />;
+        } else if (r.estado === "rechazada") {
+          etiqueta = <EtiquetaEstado estado="cancelada" textoPersonalizado="Rechazada" />;
+        } else if (r.estado === "no_asistio") {
+          etiqueta = <EtiquetaEstado estado="cancelada" textoPersonalizado="No asistió" />;
         }
-        if (r.estado === "usada") {
-          return <EtiquetaEstado estado="confirmada" textoPersonalizado="Usada" />;
-        }
-        if (r.estado === "rechazada") {
-          return <EtiquetaEstado estado="cancelada" textoPersonalizado="Rechazada" />;
-        }
-        if (r.estado === "no_asistio") {
-          return <EtiquetaEstado estado="cancelada" textoPersonalizado="No asistió" />;
-        }
-        return <EtiquetaEstado estado={r.estado} />;
+        if (!r.observacionTecnico) return etiqueta;
+        return (
+          <div className="reservar-estado-con-observacion">
+            {etiqueta}
+            <span className="reservar-observacion-tecnico">
+              <strong>Observación del laboratorio:</strong> {r.observacionTecnico}
+            </span>
+          </div>
+        );
       }
     },
     {

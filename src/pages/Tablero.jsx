@@ -46,6 +46,32 @@ export default function Tablero() {
     setErrorRechazo("");
   };
 
+  // Aprobación con observación opcional para el docente
+  const [reservaAAprobar, setReservaAAprobar] = useState(null);
+  const [observacionAprobacion, setObservacionAprobacion] = useState("");
+
+  const abrirAprobacion = (fila) => {
+    const faltantes = fila.faltantesEquipos || [];
+    setObservacionAprobacion(
+      faltantes.length > 0
+        ? `Tu solicitud fue aprobada, pero no contamos con la cantidad completa de equipos para todos los estudiantes: ${faltantes
+            .map((f) => `${f.nombre} (necesarias ${f.necesarias}, disponibles ${f.libres})`)
+            .join("; ")}. Por favor ten en cuenta lo siguiente: `
+        : ""
+    );
+    setReservaAAprobar(fila);
+  };
+
+  const cerrarAprobacion = () => {
+    setReservaAAprobar(null);
+    setObservacionAprobacion("");
+  };
+
+  const confirmarAprobacion = () => {
+    actualizarEstadoReserva(reservaAAprobar.id, "confirmada", "", observacionAprobacion.trim());
+    cerrarAprobacion();
+  };
+
   // Fecha de referencia del mockup (2026-11-10)
   const hoyStr = "2026-11-10";
 
@@ -127,6 +153,18 @@ export default function Tablero() {
               Excede el cupo
             </span>
           )}
+          {fila.faltantesEquipos?.length > 0 && (
+            <div className="tablero-faltantes-equipos">
+              <AlertCircle size={12} />
+              <span>
+                Faltan equipos:{" "}
+                {fila.faltantesEquipos
+                  .map((f) => `${f.nombre} (necesarias ${f.necesarias}, libres ${f.libres})`)
+                  .join("; ")}
+                . Puedes aprobar la solicitud aunque no se cumpla la cantidad de equipos; queda a tu criterio.
+              </span>
+            </div>
+          )}
           <div style={{ fontSize: "0.74rem", color: "var(--texto-suave)" }}>
             Solicitada {formatoFechaHora(fila.fechaSolicitud)}
             {fila.creadaPor && fila.creadaPor !== fila.docente ? ` por ${fila.creadaPor}` : ""}
@@ -180,7 +218,7 @@ export default function Tablero() {
                 variante="primario"
                 tamaño="sm"
                 disabled={salidaPendiente}
-                onClick={() => actualizarEstadoReserva(fila.id, "confirmada")}
+                onClick={() => abrirAprobacion(fila)}
                 title={
                   salidaPendiente
                     ? "Bloqueado: La salida de bienes requiere visto bueno formal de Inventarios y Vigilancia antes de aprobar la reserva."
@@ -444,6 +482,51 @@ export default function Tablero() {
             }}
             error={errorRechazo}
             placeholder="Describe detalladamente el motivo de rechazo..."
+          />
+        </div>
+      </Modal>
+
+      {/* Modal para aprobar con observación opcional para el docente */}
+      <Modal
+        estaAbierto={Boolean(reservaAAprobar)}
+        onCerrar={cerrarAprobacion}
+        titulo="Aprobar Solicitud de Reserva"
+        acciones={
+          <>
+            <Boton variante="secundario" onClick={cerrarAprobacion}>
+              Cancelar
+            </Boton>
+            <Boton variante="primario" onClick={confirmarAprobacion}>
+              Confirmar aprobación
+            </Boton>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          {reservaAAprobar && (
+            <div className="tablero-aprobacion-resumen">
+              <strong>Reserva:</strong> #{reservaAAprobar.id}
+              <br />
+              <strong>Docente:</strong> {reservaAAprobar.docente}
+              <br />
+              <strong>Fecha:</strong> {reservaAAprobar.fecha} ({reservaAAprobar.horaInicio} - {reservaAAprobar.horaFin})
+              {reservaAAprobar.excedeMaximo && (
+                <>
+                  <br />
+                  <strong>Excede el cupo:</strong> {reservaAAprobar.justificacionExceso || "sin justificación registrada"}
+                </>
+              )}
+            </div>
+          )}
+          <CampoFormulario
+            label="Observación para el docente"
+            nombre="observacionAprobacion"
+            tipo="textarea"
+            filas={4}
+            valor={observacionAprobacion}
+            onChange={(e) => setObservacionAprobacion(e.target.value)}
+            placeholder="Ej. Aprobada, pero no contamos con todos los equipos para este número de estudiantes. Por favor ten en cuenta que…"
+            ayuda="Opcional. Llegará al docente en la notificación, en el correo y en su reserva."
           />
         </div>
       </Modal>
