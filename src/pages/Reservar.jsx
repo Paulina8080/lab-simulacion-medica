@@ -1371,7 +1371,7 @@ function PasoFormulario({
                   Duración de referencia: <strong>{practicaSeleccionada.duracionMin} min</strong>
                   <span className="reservar-ref-nota"> (ajustable abajo)</span>
                 </span>
-                <span>Cupo máximo: <strong>{practicaSeleccionada.maxEstudiantes} estudiantes</strong></span>
+                <span>Cupo estándar: <strong>{practicaSeleccionada.maxEstudiantes} estudiantes</strong></span>
               </div>
               <div className="reservar-duracion-editable">
                 <label className="reservar-duracion-label" htmlFor="duracionMinPersonalizada">
@@ -1519,7 +1519,7 @@ function PasoFormulario({
               error={porCampo.estudiantes}
               requerido
               placeholder="Ej. 12"
-              ayuda={`Aforo: ${resultadoValidacion.capacidadTotal ?? espacioSeleccionado?.capacidad ?? "—"} · máximo de la práctica: ${practicaSeleccionada?.maxEstudiantes ?? "—"}. Si superas el máximo, la solicitud requiere aprobación especial.`}
+              ayuda={`Aforo del espacio: ${resultadoValidacion.capacidadTotal ?? espacioSeleccionado?.capacidad ?? "—"} · Cupo estándar de la práctica: ${practicaSeleccionada?.maxEstudiantes ?? "—"}. Si pides más, la solicitud requiere aprobación especial.`}
             />
             <CampoFormulario
               label="Estaciones en paralelo"
@@ -1561,7 +1561,7 @@ function PasoFormulario({
           {resultadoValidacion.excedeMaximo && (
             <div className="reservar-exceso-maximo">
               <CampoFormulario
-                label="Justificación del exceso"
+                label="Justificación del exceso de cupo"
                 nombre="justificacionExceso"
                 tipo="textarea"
                 valor={formulario.justificacionExceso}
@@ -2015,7 +2015,7 @@ function PasoResumen({
             )}
             {resultadoValidacion.excedeMaximo && (
               <div className="reservar-dato-fila reservar-fila-exceso">
-                <span className="reservar-dato-label">Excede el máximo de la práctica:</span>
+                <span className="reservar-dato-label">Excede el cupo estándar de la práctica:</span>
                 <span className="reservar-dato-valor">
                   {formulario.estudiantes} de {practicaSeleccionada?.maxEstudiantes ?? "—"} — {formulario.justificacionExceso}
                 </span>
@@ -2228,7 +2228,7 @@ function PasoExito({
           )}
           {reserva.excedeMaximo && (
             <div>
-              <strong>Excede el máximo de la práctica:</strong> {reserva.estudiantes} de {practicaObj?.maxEstudiantes ?? "—"} — {reserva.justificacionExceso}
+              <strong>Excede el cupo estándar de la práctica:</strong> {reserva.estudiantes} de {practicaObj?.maxEstudiantes ?? "—"} — {reserva.justificacionExceso}
             </div>
           )}
         </div>
@@ -2565,7 +2565,7 @@ function DocumentoImprimible({
           )}
           {resultadoValidacion.excedeMaximo && (
             <div>
-              <strong>Excede el máximo de la práctica:</strong> {formulario.estudiantes} de {practicaObj?.maxEstudiantes ?? "—"} — {formulario.justificacionExceso}
+              <strong>Excede el cupo estándar de la práctica:</strong> {formulario.estudiantes} de {practicaObj?.maxEstudiantes ?? "—"} — {formulario.justificacionExceso}
             </div>
           )}
         </div>

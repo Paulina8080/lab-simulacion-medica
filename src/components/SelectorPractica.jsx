@@ -224,7 +224,7 @@ export default function SelectorPractica({
                     <span className="selector-practica-opcion-nombre">{p.nombre}</span>
                     <span className="selector-practica-opcion-meta">
                       {p.categoria && <span className="selector-practica-opcion-cat">{p.categoria} · </span>}
-                      ~{p.duracionMin} min ref. · máx. {p.maxEstudiantes} est.
+                      ~{p.duracionMin} min ref. · cupo estándar {p.maxEstudiantes} est.
                     </span>
                   </div>
                   {esSeleccionado && (
