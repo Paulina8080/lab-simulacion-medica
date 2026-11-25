@@ -2371,19 +2371,25 @@ function MisReservas({
     {
       header: "Estado",
       render: (r) => {
+        let etiqueta = <EtiquetaEstado estado={r.estado} />;
         if (r.estado === "hecho" || r.estado === "hecha") {
-          return <EtiquetaEstado estado="hecho" textoPersonalizado="Hecho" />;
+          etiqueta = <EtiquetaEstado estado="hecho" textoPersonalizado="Hecho" />;
+        } else if (r.estado === "usada") {
+          etiqueta = <EtiquetaEstado estado="confirmada" textoPersonalizado="Usada" />;
+        } else if (r.estado === "rechazada") {
+          etiqueta = <EtiquetaEstado estado="cancelada" textoPersonalizado="Rechazada" />;
+        } else if (r.estado === "no_asistio") {
+          etiqueta = <EtiquetaEstado estado="cancelada" textoPersonalizado="No asistió" />;
         }
-        if (r.estado === "usada") {
-          return <EtiquetaEstado estado="confirmada" textoPersonalizado="Usada" />;
-        }
-        if (r.estado === "rechazada") {
-          return <EtiquetaEstado estado="cancelada" textoPersonalizado="Rechazada" />;
-        }
-        if (r.estado === "no_asistio") {
-          return <EtiquetaEstado estado="cancelada" textoPersonalizado="No asistió" />;
-        }
-        return <EtiquetaEstado estado={r.estado} />;
+        if (!r.observacionTecnico) return etiqueta;
+        return (
+          <div className="reservar-estado-con-observacion">
+            {etiqueta}
+            <span className="reservar-observacion-tecnico">
+              <strong>Observación del laboratorio:</strong> {r.observacionTecnico}
+            </span>
+          </div>
+        );
       }
     },
     {

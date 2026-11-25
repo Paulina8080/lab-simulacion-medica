@@ -644,3 +644,14 @@
   color: #ad6004;
   cursor: help;
 }
+
+/* Observación del técnico para el docente */
+.detalle-observacion-tecnico .detalle-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.detalle-observacion-tecnico > span:last-child {
+  white-space: pre-wrap;
+}

@@ -298,6 +298,14 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                 <span>{reservaModalActual.justificacionExceso || "Sin justificación registrada"}</span>
               </div>
             )}
+            {reservaModalActual.observacionTecnico && (
+              <div className="detalle-campo detalle-observacion-tecnico">
+                <span className="detalle-etiqueta">
+                  <FileText size={13} /> Observación del laboratorio
+                </span>
+                <span>{reservaModalActual.observacionTecnico}</span>
+              </div>
+            )}
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Solicitud</span>
               <span>{formatoFechaHora(reservaModalActual.fechaSolicitud)} por {reservaModalActual.creadaPor || reservaModalActual.docente}</span>

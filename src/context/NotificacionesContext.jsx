@@ -401,7 +401,7 @@ export function NotificacionesProvider({ children }) {
   /* ---------------- Crear Alerta por Cambio de Reserva ---------------- */
 
   const generarNotificacionCambioReserva = useCallback(
-    ({ reserva, nuevoEstado, motivo = "" }) => {
+    ({ reserva, nuevoEstado, motivo = "", observacionTecnico = "" }) => {
       const espacioObj = espacios.find((e) => e.id === reserva.espacio);
       const practicaObj = practicas.find((p) => p.id === reserva.practica);
       const docenteUser = usuarios.find(
@@ -415,6 +415,7 @@ export function NotificacionesProvider({ children }) {
         reserva,
         nuevoEstado,
         motivo,
+        observacionTecnico,
         docenteUsuario: docenteUser,
         espacioNombre: espacioObj?.nombre || reserva.espacio,
         practicaNombre: practicaObj?.nombre || reserva.practica,
@@ -437,13 +438,14 @@ export function NotificacionesProvider({ children }) {
   // Escuchar eventos globales de cambio de reserva
   useEffect(() => {
     const manejarEventoCambioReserva = (e) => {
-      const { id, nuevoEstado, motivo } = e.detail || {};
+      const { id, nuevoEstado, motivo, observacionTecnico } = e.detail || {};
       const res = reservas.find((r) => r.id === id);
       if (res && ["confirmada", "rechazada", "cancelada"].includes(nuevoEstado)) {
         generarNotificacionCambioReserva({
-          reserva: { ...res, estado: nuevoEstado },
+          reserva: { ...res, estado: nuevoEstado, ...(observacionTecnico ? { observacionTecnico } : {}) },
           nuevoEstado,
-          motivo
+          motivo,
+          observacionTecnico
         });
       }
     };
