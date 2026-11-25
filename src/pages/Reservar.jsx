@@ -158,6 +158,10 @@ function formatoDuracion(minutos) {
 const minutosATextoHoras = (min) =>
   min === "" || !Number.isFinite(Number(min)) ? "" : String(Math.round((Number(min) / 60) * 100) / 100);
 
+// Aviso al docente cuando podrían faltar equipos (sin mostrar cantidades de inventario)
+const MENSAJE_FALTANTES_DOCENTE =
+  "Tu solicitud quedó pendiente. El equipo del laboratorio validará si los equipos alcanzan para este número de estudiantes y te informará.";
+
 // "N estaciones · ≈ X estudiantes por estación"
 function textoEstaciones({ estudiantes, estaciones }) {
   const n = Number(estaciones) || 1;
@@ -528,7 +532,9 @@ export default function Reservar() {
       duracionMinPersonalizada: formulario.duracionMinPersonalizada ? Number(formulario.duracionMinPersonalizada) : undefined,
       // Exceso sobre el máximo de la práctica (requiere aprobación especial)
       excedeMaximo: Boolean(resultadoValidacion.excedeMaximo),
-      justificacionExceso: resultadoValidacion.excedeMaximo ? formulario.justificacionExceso.trim() : ""
+      justificacionExceso: resultadoValidacion.excedeMaximo ? formulario.justificacionExceso.trim() : "",
+      // Se recalcula en cada guardado: queda vacío si ya no excede o ya alcanzan los equipos
+      faltantesEquipos: resultadoValidacion.excedeMaximo ? resultadoValidacion.faltantesEquipos || [] : []
     };
 
     if (reservaEnEdicion) {
@@ -1905,6 +1911,13 @@ function PasoResumen({
             </Alerta>
           </div>
         )}
+        {resultadoValidacion.faltantesEquipos?.length > 0 && (
+          <div style={{ marginTop: "0.75rem" }}>
+            <Alerta tipo="aviso" titulo="Validación de equipos">
+              {MENSAJE_FALTANTES_DOCENTE}
+            </Alerta>
+          </div>
+        )}
       </div>
  
       <div className="reservar-resumen-grid">
@@ -2193,6 +2206,14 @@ function PasoExito({
           <div style={{ width: "100%", textAlign: "left" }}>
             <Alerta tipo="aviso" titulo="Aprobación especial">
               Tu solicitud requiere aprobación especial del técnico.
+            </Alerta>
+          </div>
+        )}
+
+        {reserva.faltantesEquipos?.length > 0 && (
+          <div style={{ width: "100%", textAlign: "left" }}>
+            <Alerta tipo="aviso" titulo="Validación de equipos">
+              {MENSAJE_FALTANTES_DOCENTE}
             </Alerta>
           </div>
         )}
