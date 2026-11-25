@@ -40,6 +40,9 @@ export const MONTAJE_POR_DEFECTO_MIN = MONTAJE_FIJO_MIN;
 export const DIAS_ANTICIPACION_RECOMENDADA = 5;
 /** Máximo de sesiones que se generan en una reserva recurrente. */
 export const MAX_SESIONES_RECURRENTE = 40;
+
+/** Tope absoluto de estudiantes por solicitud (aun con aprobación especial). */
+export const TOPE_ESTUDIANTES = 60;
 const PASO_ALTERNATIVAS_MIN = 30;
  
 /* ---------- utilidades de fecha ---------- */
@@ -231,11 +234,11 @@ export function unidadesNecesarias(practica, estudiantes, eq, estaciones = 1) {
 /**
  * @param {object} datos  { id?, practicaId, espacio, espaciosUnidos?, fecha, horaInicio, horaFin,
  *                          estudiantes, estaciones?, tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
- *                          equiposSalida?, fechaRegreso?, afiliacion? }
+ *                          equiposSalida?, fechaRegreso?, afiliacion?, justificacionExceso? }
  * @param {object} ctx    { reservas, espacios, practicas, equipos, hoy? }
  * @returns {{ esValido, errores, advertencias, porCampo, equipos, montajeMin,
  *             inicioMontaje, requiereRevision, fechas, capacidadTotal,
- *             aforoExcedido, modulosParaUnir, alternativas }}
+ *             aforoExcedido, excedeMaximo, modulosParaUnir, alternativas }}
  */
 export function validarReservaCompleta(datos, ctx, opciones = {}) {
   const { reservas = [], espacios = [], practicas = [], equipos = [], hoy = hoyISO() } = ctx;
@@ -311,14 +314,24 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
   });
   basico.advertencias.forEach((m) => advertencias.push(m));
 
-  /* 3. Máximo de estudiantes de la práctica y aforo flexible */
-  if (practica && nEstudiantes > practica.maxEstudiantes) {
-    err(
-      "estudiantes",
-      `La práctica admite máximo ${practica.maxEstudiantes} estudiantes y pusiste ${datos.estudiantes}.`
-    );
+  /* 3. Estudiantes: entero 1–TOPE; superar el máximo de la práctica pide justificación y aprobación especial */
+  const estudiantesValidos = Number.isInteger(nEstudiantes) && nEstudiantes >= 1 && nEstudiantes <= TOPE_ESTUDIANTES;
+  if (datos.estudiantes === "" || datos.estudiantes == null || !Number.isFinite(nEstudiantes) || nEstudiantes < 1) {
+    err("estudiantes", "Indica cuántos estudiantes asistirán.");
+  } else if (!Number.isInteger(nEstudiantes)) {
+    err("estudiantes", "El número de estudiantes debe ser un entero.");
+  } else if (nEstudiantes > TOPE_ESTUDIANTES) {
+    err("estudiantes", `El máximo permitido por solicitud es ${TOPE_ESTUDIANTES} estudiantes.`);
   }
-  if (!(nEstudiantes >= 1)) err("estudiantes", "Indica cuántos estudiantes asistirán.");
+  const excedeMaximo = Boolean(practica && estudiantesValidos && nEstudiantes > practica.maxEstudiantes);
+  if (excedeMaximo) {
+    advertencias.push(
+      `Superas el máximo de la práctica (${practica.maxEstudiantes}). La solicitud quedará sujeta a aprobación especial.`
+    );
+    if (String(datos.justificacionExceso || "").trim().length < 15) {
+      err("justificacionExceso", "Explica por qué necesitas más estudiantes que el máximo de la práctica.");
+    }
+  }
 
   /* 3b. Estaciones en paralelo: entero, 1–10 y no más que estudiantes */
   const rawEstaciones = datos.estaciones ?? 1;
@@ -588,7 +601,8 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     equipos: listaEquipos,
     montajeMin: montaje,
     inicioMontaje: ini >= montaje ? minutosAHora(ini - montaje) : datos.horaInicio,
-    requiereRevision: idsAdicionales.length > 0 || Boolean(datos.salidaDeBienes),
+    requiereRevision: idsAdicionales.length > 0 || Boolean(datos.salidaDeBienes) || excedeMaximo,
+    excedeMaximo,
     fechas,
     capacidadTotal,
     aforoExcedido,

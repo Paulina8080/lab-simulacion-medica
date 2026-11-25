@@ -44,7 +44,8 @@ import {
   describirRecurrencia,
   unidadesNecesarias,
   estudiantesPorEstacion,
-  normalizarEstaciones
+  normalizarEstaciones,
+  TOPE_ESTUDIANTES
 } from "../utils/reglasReserva";
 import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
@@ -103,7 +104,8 @@ function formularioLimpio(u) {
     cantidadPacientes: 1,
     guionCaso: "",
     especSimuladores: "",
-    duracionMinPersonalizada: ""
+    duracionMinPersonalizada: "",
+    justificacionExceso: ""
   };
 }
 
@@ -137,7 +139,8 @@ function datosDesdeReservaAnterior(reserva, practicas, usuarioActual) {
     cantidadPacientes: reserva.cantidadPacientes || 1,
     guionCaso: reserva.guionCaso || "",
     especSimuladores: reserva.especSimuladores || "",
-    duracionMinPersonalizada: reserva.duracionMinPersonalizada ? String(reserva.duracionMinPersonalizada) : ""
+    duracionMinPersonalizada: reserva.duracionMinPersonalizada ? String(reserva.duracionMinPersonalizada) : "",
+    justificacionExceso: reserva.justificacionExceso || ""
   };
 }
  
@@ -289,6 +292,14 @@ export default function Reservar() {
     equipos,
     reservaEnEdicion
   ]);
+
+  // Si deja de exceder el máximo de la práctica, la justificación se limpia
+  const excedeMaximoActual = Boolean(resultadoValidacion.excedeMaximo);
+  useEffect(() => {
+    if (!excedeMaximoActual && formulario.justificacionExceso) {
+      setFormulario((prev) => ({ ...prev, justificacionExceso: "" }));
+    }
+  }, [excedeMaximoActual, formulario.justificacionExceso]);
  
   // Manejo de cambios estándar en inputs del formulario
   const manejarCambio = (e) => {
@@ -514,7 +525,10 @@ export default function Reservar() {
       cantidadPacientes: formulario.pacientesSimulados ? Number(formulario.cantidadPacientes) : 0,
       guionCaso: formulario.pacientesSimulados ? formulario.guionCaso : "",
       especSimuladores: formulario.especSimuladores || "",
-      duracionMinPersonalizada: formulario.duracionMinPersonalizada ? Number(formulario.duracionMinPersonalizada) : undefined
+      duracionMinPersonalizada: formulario.duracionMinPersonalizada ? Number(formulario.duracionMinPersonalizada) : undefined,
+      // Exceso sobre el máximo de la práctica (requiere aprobación especial)
+      excedeMaximo: Boolean(resultadoValidacion.excedeMaximo),
+      justificacionExceso: resultadoValidacion.excedeMaximo ? formulario.justificacionExceso.trim() : ""
     };
 
     if (reservaEnEdicion) {
@@ -588,7 +602,8 @@ export default function Reservar() {
       cantidadPacientes: reserva.cantidadPacientes || 1,
       guionCaso: reserva.guionCaso || "",
       especSimuladores: reserva.especSimuladores || "",
-      duracionMinPersonalizada: reserva.duracionMinPersonalizada ? String(reserva.duracionMinPersonalizada) : ""
+      duracionMinPersonalizada: reserva.duracionMinPersonalizada ? String(reserva.duracionMinPersonalizada) : "",
+      justificacionExceso: reserva.justificacionExceso || ""
     });
     setReservaEnEdicion(reserva);
     setReutilizandoDe(null);
@@ -1498,13 +1513,13 @@ function PasoFormulario({
               nombre="estudiantes"
               tipo="number"
               min={1}
-              max={practicaSeleccionada?.maxEstudiantes ?? 30}
+              max={TOPE_ESTUDIANTES}
               valor={formulario.estudiantes}
               onChange={manejarCambio}
               error={porCampo.estudiantes}
               requerido
               placeholder="Ej. 12"
-              ayuda={`Aforo: ${resultadoValidacion.capacidadTotal ?? espacioSeleccionado?.capacidad ?? "—"} · máximo de la práctica: ${practicaSeleccionada?.maxEstudiantes ?? "—"} (puede superar el aforo con aviso)`}
+              ayuda={`Aforo: ${resultadoValidacion.capacidadTotal ?? espacioSeleccionado?.capacidad ?? "—"} · máximo de la práctica: ${practicaSeleccionada?.maxEstudiantes ?? "—"}. Si superas el máximo, la solicitud requiere aprobación especial.`}
             />
             <CampoFormulario
               label="Estaciones en paralelo"
@@ -1542,7 +1557,24 @@ function PasoFormulario({
               ]}
             />
           </div>
- 
+
+          {resultadoValidacion.excedeMaximo && (
+            <div className="reservar-exceso-maximo">
+              <CampoFormulario
+                label="Justificación del exceso"
+                nombre="justificacionExceso"
+                tipo="textarea"
+                valor={formulario.justificacionExceso}
+                onChange={manejarCambio}
+                error={porCampo.justificacionExceso}
+                requerido
+                filas={2}
+                placeholder="Ej. Se unen dos grupos de la misma asignatura por cruce de horario..."
+                ayuda={`Pides ${formulario.estudiantes} estudiantes y la práctica admite ${practicaSeleccionada?.maxEstudiantes ?? "—"}. El técnico debe aprobarlo (mínimo 15 caracteres).`}
+              />
+            </div>
+          )}
+
           <CampoFormulario
             label="Observaciones o requerimientos particulares"
             nombre="observaciones"
@@ -1981,6 +2013,14 @@ function PasoResumen({
                 </span>
               </div>
             )}
+            {resultadoValidacion.excedeMaximo && (
+              <div className="reservar-dato-fila reservar-fila-exceso">
+                <span className="reservar-dato-label">Excede el máximo de la práctica:</span>
+                <span className="reservar-dato-valor">
+                  {formulario.estudiantes} de {practicaSeleccionada?.maxEstudiantes ?? "—"} — {formulario.justificacionExceso}
+                </span>
+              </div>
+            )}
           </div>
         </Tarjeta>
  
@@ -2149,6 +2189,14 @@ function PasoExito({
           </div>
         )}
 
+        {reserva.excedeMaximo && (
+          <div style={{ width: "100%", textAlign: "left" }}>
+            <Alerta tipo="aviso" titulo="Aprobación especial">
+              Tu solicitud requiere aprobación especial del técnico.
+            </Alerta>
+          </div>
+        )}
+
  
         {/* Resumen del turno */}
         <div className="reservar-exito-resumen-mini">
@@ -2176,6 +2224,11 @@ function PasoExito({
           {reserva.especSimuladores && (
             <div>
               <strong>Especificaciones de simuladores:</strong> {reserva.especSimuladores}
+            </div>
+          )}
+          {reserva.excedeMaximo && (
+            <div>
+              <strong>Excede el máximo de la práctica:</strong> {reserva.estudiantes} de {practicaObj?.maxEstudiantes ?? "—"} — {reserva.justificacionExceso}
             </div>
           )}
         </div>
@@ -2508,6 +2561,11 @@ function DocumentoImprimible({
           {formulario.duracionMinPersonalizada && (
             <div>
               <strong>Duración Personalizada:</strong> {formulario.duracionMinPersonalizada} min
+            </div>
+          )}
+          {resultadoValidacion.excedeMaximo && (
+            <div>
+              <strong>Excede el máximo de la práctica:</strong> {formulario.estudiantes} de {practicaObj?.maxEstudiantes ?? "—"} — {formulario.justificacionExceso}
             </div>
           )}
         </div>

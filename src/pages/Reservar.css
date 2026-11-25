@@ -986,3 +986,18 @@
   margin-top: 0.25rem;
   color: var(--texto-suave);
 }
+
+/* --------------------------------------------------------------------------
+   Exceso sobre el máximo de estudiantes de la práctica
+   -------------------------------------------------------------------------- */
+.reservar-exceso-maximo {
+  margin-top: 0.25rem;
+  padding: 0.75rem 0.9rem;
+  background-color: var(--fondo-suave);
+  border-left: 3px solid var(--color-primario);
+  border-radius: var(--radio-sm);
+}
+
+.reservar-fila-exceso .reservar-dato-valor {
+  white-space: pre-wrap;
+}
