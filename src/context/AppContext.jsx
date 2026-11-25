@@ -247,7 +247,7 @@ export function AppProvider({ children }) {
     return reservaCompleta;
   };
 
-  const actualizarEstadoReserva = (id, nuevoEstado, motivo = "", observacionTecnico = "") => {
+  const actualizarEstadoReserva = (id, nuevoEstado, motivo = "", observacionTecnico = "", informarFaltantes = true) => {
     const resActual = reservas.find((r) => r.id === id);
 
     // Regla Tarea 10: Si tiene salida de bienes, no puede aprobarse si la salida no está aprobada
@@ -281,12 +281,14 @@ export function AppProvider({ children }) {
           por,
           fecha: ahora,
           motivo: motivo || undefined,
-          observacionTecnico: observacion || undefined
+          observacionTecnico: observacion || undefined,
+          ...(nuevoEstado === "confirmada" ? { informarFaltantes: informarFaltantes !== false } : {})
         };
         return {
           ...r,
           estado: nuevoEstado,
           ...(esDecision ? { observacionTecnico: observacion } : {}),
+          ...(nuevoEstado === "confirmada" ? { informarFaltantes: informarFaltantes !== false } : {}),
           ...(nuevoEstado === "rechazada" ? { motivoRechazo: motivo, motivo } : {}),
           ...(nuevoEstado === "cancelada" ? { motivoCancelacion: motivo, motivo } : {}),
           ...(nuevoEstado === "confirmada" ? { fechaAprobacion: ahora, aprobadaPor: por, estadoMontaje: r.estadoMontaje || "pendiente_montaje" } : {}),
@@ -296,7 +298,7 @@ export function AppProvider({ children }) {
     );
     try {
       window.dispatchEvent(
-        new CustomEvent('reserva-estado-cambiado', { detail: { id, nuevoEstado, motivo, observacionTecnico: observacion } })
+        new CustomEvent('reserva-estado-cambiado', { detail: { id, nuevoEstado, motivo, observacionTecnico: observacion, informarFaltantes: informarFaltantes !== false } })
       );
     } catch (e) {}
     mostrarNotificacion(`Reserva #${id} actualizada a estado: ${nuevoEstado}`, "info");

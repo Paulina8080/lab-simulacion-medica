@@ -102,3 +102,13 @@
   }
 }
 
+
+/* Cuerpo con scroll interno; cabecera y pie (botones) siempre visibles */
+.modal-cuerpo {
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.modal-cabecera,
+.modal-pie {
+  flex-shrink: 0;
+}

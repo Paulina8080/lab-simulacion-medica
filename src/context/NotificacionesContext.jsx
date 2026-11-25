@@ -438,11 +438,16 @@ export function NotificacionesProvider({ children }) {
   // Escuchar eventos globales de cambio de reserva
   useEffect(() => {
     const manejarEventoCambioReserva = (e) => {
-      const { id, nuevoEstado, motivo, observacionTecnico } = e.detail || {};
+      const { id, nuevoEstado, motivo, observacionTecnico, informarFaltantes } = e.detail || {};
       const res = reservas.find((r) => r.id === id);
       if (res && ["confirmada", "rechazada", "cancelada"].includes(nuevoEstado)) {
         generarNotificacionCambioReserva({
-          reserva: { ...res, estado: nuevoEstado, ...(observacionTecnico ? { observacionTecnico } : {}) },
+          reserva: {
+            ...res,
+            estado: nuevoEstado,
+            ...(observacionTecnico ? { observacionTecnico } : {}),
+            ...(informarFaltantes === false ? { informarFaltantes: false } : {})
+          },
           nuevoEstado,
           motivo,
           observacionTecnico

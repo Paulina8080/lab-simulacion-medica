@@ -55,7 +55,7 @@ export function FormularioPrestamo({ onVerMisPrestamos }) {
 
   const opciones = equipos
     .filter((eq) => eq.estado !== "fuera_de_servicio" && !elementos.some((el) => el.id === eq.id))
-    .map((eq) => ({ valor: eq.id, texto: `${eq.nombre} — ${libres[eq.id]} disponible(s)`, deshabilitado: libres[eq.id] === 0 }));
+    .map((eq) => ({ valor: eq.id, texto: eq.nombre }));
 
   const nombre = (id) => equipos.find((e) => e.id === id)?.nombre || id;
 
@@ -69,9 +69,6 @@ export function FormularioPrestamo({ onVerMisPrestamos }) {
     if (!seleccion.id) return setErrores((p) => ({ ...p, elemento: "Elige un elemento del inventario." }));
     const cantidad = Number(seleccion.cantidad);
     if (!(cantidad >= 1)) return setErrores((p) => ({ ...p, elemento: "La cantidad debe ser al menos 1." }));
-    if (cantidad > libres[seleccion.id]) {
-      return setErrores((p) => ({ ...p, elemento: `Solo hay ${libres[seleccion.id]} unidad(es) de ${nombre(seleccion.id)} disponibles en esas fechas.` }));
-    }
     setElementos((prev) => [...prev, { id: seleccion.id, cantidad }]);
     setSeleccion({ id: "", cantidad: 1 });
     setErrores((p) => ({ ...p, elemento: undefined, elementos: undefined }));
@@ -80,9 +77,6 @@ export function FormularioPrestamo({ onVerMisPrestamos }) {
   const enviar = () => {
     const e = {};
     if (!elementos.length) e.elementos = "Agrega al menos un elemento.";
-    elementos.forEach((el) => {
-      if (el.cantidad > libres[el.id]) e.elementos = `${nombre(el.id)}: solo hay ${libres[el.id]} disponible(s) en las fechas elegidas.`;
-    });
     if (!form.destino.trim()) e.destino = "Indica el aula o lugar donde se usará.";
     if (!form.fechaSalida) e.fechaSalida = "Elige la fecha de retiro.";
     else if (form.fechaSalida < hoyISO()) e.fechaSalida = "La fecha de retiro no puede ser en el pasado.";
@@ -134,7 +128,7 @@ export function FormularioPrestamo({ onVerMisPrestamos }) {
           Úsalo cuando solo necesitas sacar elementos del laboratorio, por ejemplo para una clase en un aula externa.
         </Alerta>
 
-        <Tarjeta titulo="1. Elementos que necesitas" subtitulo="Solo aparecen los elementos disponibles en las fechas elegidas">
+        <Tarjeta titulo="1. Elementos que necesitas" subtitulo="El laboratorio validará la disponibilidad de lo que solicites">
           <div className="prestamo-agregar">
             <CampoFormulario
               label="Elemento"
@@ -151,7 +145,7 @@ export function FormularioPrestamo({ onVerMisPrestamos }) {
               nombre="cantidadPrestamo"
               tipo="number"
               min={1}
-              max={seleccion.id ? libres[seleccion.id] : undefined}
+              max={99}
               valor={seleccion.cantidad}
               onChange={(e) => setSeleccion((p) => ({ ...p, cantidad: e.target.value }))}
             />
@@ -169,7 +163,7 @@ export function FormularioPrestamo({ onVerMisPrestamos }) {
                   <span>
                     <strong>{nombre(el.id)}</strong>
                     <span className={`reservar-unidades ${el.cantidad <= libres[el.id] ? "ok" : "falta"}`}>
-                      Pides {el.cantidad} · {libres[el.id]} disponible(s)
+                      {el.cantidad <= libres[el.id] ? "Disponible" : "Esta cantidad podría no estar disponible. El laboratorio lo validará y te informará."}
                     </span>
                   </span>
                   <button type="button" className="btn-quitar-elemento" onClick={() => setElementos((prev) => prev.filter((x) => x.id !== el.id))} aria-label={`Quitar ${nombre(el.id)}`}>

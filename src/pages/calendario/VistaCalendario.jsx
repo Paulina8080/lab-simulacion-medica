@@ -24,6 +24,7 @@ import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
 import { fechasDe } from "../../utils/reglasReserva";
 import { estadoDeSesion } from "../../utils/sesiones";
+import { observacionParaDocente } from "../../utils/alertas";
 import {
   ESTADOS_MONTAJE,
   ORDEN_MONTAJE,
@@ -298,14 +299,21 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                 <span>{reservaModalActual.justificacionExceso || "Sin justificación registrada"}</span>
               </div>
             )}
-            {reservaModalActual.observacionTecnico && (
-              <div className="detalle-campo detalle-observacion-tecnico">
-                <span className="detalle-etiqueta">
-                  <FileText size={13} /> Observación del laboratorio
-                </span>
-                <span>{reservaModalActual.observacionTecnico}</span>
-              </div>
-            )}
+            {(() => {
+              const obsLab = observacionParaDocente(reservaModalActual);
+              if (!obsLab.indicaciones && obsLab.equipos.length === 0) return null;
+              return (
+                <div className="detalle-campo detalle-observacion-tecnico">
+                  <span className="detalle-etiqueta">
+                    <FileText size={13} /> Observación del laboratorio
+                  </span>
+                  {obsLab.equipos.length > 0 && (
+                    <span>Equipos con disponibilidad limitada: {obsLab.equipos.join(", ")}.</span>
+                  )}
+                  {obsLab.indicaciones && <span>Indicaciones: {obsLab.indicaciones}</span>}
+                </div>
+              );
+            })()}
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Solicitud</span>
               <span>{formatoFechaHora(reservaModalActual.fechaSolicitud)} por {reservaModalActual.creadaPor || reservaModalActual.docente}</span>

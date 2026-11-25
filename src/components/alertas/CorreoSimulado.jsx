@@ -104,6 +104,69 @@ export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notifica
           {/* Contenido formateado del mensaje */}
           <div className="correo-cuerpo-texto">
             {correo.cuerpo.split("\n\n").map((parrafo, idx) => {
+              if (parrafo.startsWith("Observación del laboratorio:\n")) {
+                // Bloque de observación: subtítulos en negrita, equipos en viñetas e indicaciones tal cual
+                const lineas = parrafo.split("\n").slice(1);
+                const equipos = [];
+                const indicaciones = [];
+                let seccion = "";
+                lineas.forEach((l) => {
+                  if (seccion === "indicaciones") indicaciones.push(l);
+                  else if (l === "Equipos con disponibilidad limitada:") seccion = "equipos";
+                  else if (l === "Indicaciones del laboratorio:") seccion = "indicaciones";
+                  else if (seccion === "equipos") equipos.push(l.replace(/^•\s*/, ""));
+                });
+                return (
+                  <div key={idx} className="correo-observacion">
+                    <strong>Observación del laboratorio</strong>
+                    {equipos.length > 0 && (
+                      <>
+                        <strong className="correo-subtitulo">Equipos con disponibilidad limitada</strong>
+                        <ul className="correo-lista-bullets">
+                          {equipos.map((n, i) => (
+                            <li key={i}>{n}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {indicaciones.length > 0 && (
+                      <>
+                        <strong className="correo-subtitulo">Indicaciones del laboratorio</strong>
+                        <p className="correo-parrafo">{indicaciones.join("\n")}</p>
+                      </>
+                    )}
+                  </div>
+                );
+              }
+              // Encabezado seguido de viñetas o numeración: el encabezado va en negrita, no como ítem
+              const primera = parrafo.split("\n")[0];
+              const resto = parrafo.split("\n").slice(1);
+              if (
+                primera.endsWith(":") &&
+                !primera.toLowerCase().startsWith("motivo") &&
+                resto.length > 0 &&
+                resto.every((l) => /^(•|\d+\.)\s/.test(l))
+              ) {
+                const numerada = /^\d+\./.test(resto[0]);
+                const Lista = numerada ? "ol" : "ul";
+                return (
+                  <div key={idx} className="correo-bloque-titulado">
+                    <strong className="correo-subtitulo">{primera.replace(/:$/, "")}</strong>
+                    <Lista className={numerada ? "correo-lista-numerada" : "correo-lista-bullets"}>
+                      {resto.map((linea, lIdx) => (
+                        <li key={lIdx}>{linea.replace(/^(•|\d+\.)\s*/, "")}</li>
+                      ))}
+                    </Lista>
+                  </div>
+                );
+              }
+              if (primera.endsWith(":") && primera.length <= 60 && resto.length === 0 && !primera.toLowerCase().startsWith("motivo")) {
+                return (
+                  <strong key={idx} className="correo-subtitulo">
+                    {primera.replace(/:$/, "")}
+                  </strong>
+                );
+              }
               if (parrafo.startsWith("•") || parrafo.includes("\n•")) {
                 const lineas = parrafo.split("\n");
                 return (

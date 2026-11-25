@@ -50,6 +50,7 @@ import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
 import { formatoFechaHora } from "../utils/fechas";
 import { calcularDisponibilidadEquipo } from "../utils/trazabilidad";
+import { observacionParaDocente } from "../utils/alertas";
 import { FormularioPrestamo, MisPrestamos } from "./reservar/Prestamo";
 import "./Reservar.css";
  
@@ -1583,6 +1584,7 @@ function PasoFormulario({
                 error={porCampo.justificacionExceso}
                 requerido
                 filas={2}
+                maxLength={500}
                 placeholder="Ej. Se unen dos grupos de la misma asignatura por cruce de horario..."
                 ayuda="Cuéntanos por qué tu grupo supera el cupo estándar de la práctica (mínimo 15 caracteres)."
               />
@@ -1597,6 +1599,7 @@ function PasoFormulario({
             onChange={manejarCambio}
             placeholder="Especificaciones de calibración, simuladores especiales o condiciones requeridas..."
             filas={2}
+            maxLength={500}
           />
 
           {/* Sección: Pacientes Simulados */}
@@ -2378,12 +2381,25 @@ function MisReservas({
         } else if (r.estado === "no_asistio") {
           etiqueta = <EtiquetaEstado estado="cancelada" textoPersonalizado="No asistió" />;
         }
-        if (!r.observacionTecnico) return etiqueta;
+        const obsLab = observacionParaDocente(r);
+        if (!obsLab.indicaciones && obsLab.equipos.length === 0) return etiqueta;
         return (
           <div className="reservar-estado-con-observacion">
             {etiqueta}
             <span className="reservar-observacion-tecnico">
-              <strong>Observación del laboratorio:</strong> {r.observacionTecnico}
+              <strong>Observación del laboratorio:</strong>
+              {obsLab.equipos.length > 0 && (
+                <>
+                  <br />
+                  Equipos con disponibilidad limitada: {obsLab.equipos.join(", ")}.
+                </>
+              )}
+              {obsLab.indicaciones && (
+                <>
+                  <br />
+                  Indicaciones: {obsLab.indicaciones}
+                </>
+              )}
             </span>
           </div>
         );

@@ -39,6 +39,33 @@ export function formatearFechaCorta(fechaStr) {
 }
 
 /**
+ * Indicaciones del técnico tal como las escribió; si vienen enteramente en
+ * MAYÚSCULAS se pasan a formato de oración.
+ */
+export function formatearIndicaciones(texto) {
+  const t = String(texto || "").trim();
+  if (!t) return "";
+  const tieneLetras = /[a-záéíóúñü]/i.test(t);
+  if (!tieneLetras || t !== t.toUpperCase()) return t;
+  return t
+    .toLowerCase()
+    .replace(/(^|[.!?¡¿]\s+|\n\s*)([a-záéíóúñü])/g, (m, pre, letra) => pre + letra.toUpperCase());
+}
+
+/**
+ * Observación del laboratorio para el docente (sin cifras de inventario).
+ * Los equipos solo se incluyen en reservas aprobadas con informarFaltantes distinto de false.
+ */
+export function observacionParaDocente(reserva) {
+  const indicaciones = formatearIndicaciones(reserva?.observacionTecnico);
+  const equipos =
+    reserva?.estado === "confirmada" && reserva?.informarFaltantes !== false
+      ? (reserva?.faltantesEquipos || []).map((f) => f.nombre).filter(Boolean)
+      : [];
+  return { equipos, indicaciones };
+}
+
+/**
  * Genera la vista previa del correo simulado institucional
  */
 export function generarCorreoSimulado({
@@ -54,11 +81,24 @@ export function generarCorreoSimulado({
 }) {
   const nombre = docenteNombre || reserva.docente || "Docente";
   // Bloque opcional; en un rechazo no se repite si es igual al motivo
-  const obs = String(observacionTecnico || "").trim();
-  const bloqueObservacion =
-    obs && !(tipo === "rechazada" && obs === String(motivo || "").trim())
-      ? `\n\nObservación del laboratorio:\n${obs}`
-      : "";
+  const obsCruda = String(observacionTecnico || "").trim();
+  const esRepeticionMotivo = tipo === "rechazada" && obsCruda === String(motivo || "").trim();
+  const info = observacionParaDocente({
+    ...reserva,
+    estado: tipo === "aprobada" ? "confirmada" : reserva.estado,
+    observacionTecnico: esRepeticionMotivo ? "" : obsCruda
+  });
+  const partesObs = [];
+  if (tipo === "aprobada" && info.equipos.length) {
+    partesObs.push(`Equipos con disponibilidad limitada:\n${info.equipos.map((n) => `• ${n}`).join("\n")}`);
+  }
+  if (info.indicaciones) {
+    // Un solo párrafo: se compactan las líneas en blanco para no partir el bloque
+    partesObs.push(`Indicaciones del laboratorio:\n${info.indicaciones.replace(/\n\s*\n+/g, "\n")}`);
+  }
+  const bloqueObservacion = partesObs.length
+    ? `\n\nObservación del laboratorio:\n${partesObs.join("\n")}`
+    : "";
   const correo = docenteCorreo || `${nombre.toLowerCase().replace(/[^a-z0-9]/g, ".")}@udea.edu.co`;
   const fechaFormateada = formatearFechaCorta(reserva.fecha);
   const horario = `${reserva.horaInicio} a ${reserva.horaFin}`;
@@ -80,6 +120,7 @@ Nos complace informarle que su solicitud de reserva ha sido APROBADA por Coordin
 • Docente responsable: ${nombre}${bloqueObservacion}
 
 Recomendaciones del Laboratorio de Simulación Médica:
+
 1. Recuerde confirmar su asistencia 24 horas antes de la sesión.
 2. Presentarse con al menos 10 minutos de anticipación para el ingreso de estudiantes.
 3. Uso obligatorio de bata blanca institucional y zapatos cerrados.
@@ -152,7 +193,19 @@ export function crearNotificacionDocente({
 
   let tipoNotif = "reserva_aprobada";
   let titulo = "Reserva aprobada";
-  let mensaje = `Tu reserva del ${fechaTexto} en ${esp} fue aprobada.${obs ? ` Observación del laboratorio: ${obs}` : ""}`;
+  const info = observacionParaDocente({ ...reserva, estado: "confirmada", observacionTecnico: obs });
+  const lineasAprobacion = ["Tu solicitud fue aprobada."];
+  if (info.equipos.length) {
+    const visibles = info.equipos.slice(0, 3);
+    const resto = info.equipos.length - visibles.length;
+    const lista = resto > 0 ? `${visibles.join(", ")} y ${resto} más` : visibles.join(", ");
+    lineasAprobacion.push(`Equipos con disponibilidad limitada: ${lista}.`);
+  }
+  if (info.indicaciones) {
+    const plano = info.indicaciones.replace(/\s+/g, " ");
+    lineasAprobacion.push(`Indicaciones del laboratorio: ${plano.length > 140 ? `${plano.slice(0, 140).trimEnd()}…` : plano}`);
+  }
+  let mensaje = lineasAprobacion.join("\n");
   let severidad = "exito";
 
   if (nuevoEstado === "rechazada") {

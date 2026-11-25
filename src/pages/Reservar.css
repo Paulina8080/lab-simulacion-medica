@@ -1023,3 +1023,10 @@
   border-radius: var(--radio-sm);
   white-space: pre-wrap;
 }
+
+/* Observación del laboratorio en "Mis reservas": sin desbordes con texto largo */
+.reservar-observacion-tecnico {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  white-space: pre-line;
+}

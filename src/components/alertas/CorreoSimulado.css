@@ -186,3 +186,41 @@
   width: 100%;
 }
 
+
+/* Bloque "Observación del laboratorio" y subtítulos */
+.correo-cuerpo-texto,
+.correo-parrafo,
+.correo-caja-motivo {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.correo-subtitulo {
+  display: block;
+  font-weight: 700;
+}
+
+.correo-bloque-titulado,
+.correo-observacion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.correo-observacion {
+  padding: 0.75rem 1rem;
+  background-color: #fef7ee;
+  border-left: 3px solid var(--color-naranja);
+  border-radius: var(--radio-sm);
+}
+
+.correo-observacion .correo-parrafo {
+  white-space: pre-line;
+}
+
+.correo-lista-bullets li,
+.correo-lista-numerada li {
+  overflow-wrap: anywhere;
+}

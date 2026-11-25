@@ -12,8 +12,7 @@ import {
   Cpu,
   UserX,
   Layers,
-  ShieldAlert,
-  Users
+  ShieldAlert
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Tarjeta from "../components/Tarjeta";
@@ -27,6 +26,58 @@ import { formatearFecha } from "../utils/estado";
 import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
 import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
+
+/* Resumen de una línea con detalle desplegable (estado local por fila, no se guarda) */
+function DetalleFila({ fila }) {
+  const [abierto, setAbierto] = useState(false);
+  const faltantes = fila.faltantesEquipos || [];
+  const resumen = [];
+  if (fila.excedeMaximo) resumen.push("Excede el cupo");
+  if (faltantes.length > 0) resumen.push(`Faltan equipos (${faltantes.length})`);
+  if (resumen.length === 0) return null;
+  const idDetalle = `detalle-fila-${fila.id}`;
+
+  return (
+    <div className="tablero-detalle-fila">
+      <div className="tablero-detalle-resumen">
+        <span className="tablero-detalle-texto" title="Supera el cupo estándar o faltan equipos: el técnico decide">
+          <AlertCircle size={12} /> {resumen.join(" · ")}
+        </span>
+        <button
+          type="button"
+          className="tablero-btn-vermas"
+          aria-expanded={abierto}
+          aria-controls={idDetalle}
+          onClick={() => setAbierto((v) => !v)}
+        >
+          {abierto ? "Ver menos" : "Ver más"}
+        </button>
+      </div>
+      {abierto && (
+        <div id={idDetalle} className="tablero-detalle-contenido">
+          {fila.excedeMaximo && (
+            <p>
+              <strong>Justificación del docente:</strong> {fila.justificacionExceso || "sin justificación registrada"}
+            </p>
+          )}
+          {faltantes.length > 0 && (
+            <div>
+              <strong>Equipos con disponibilidad limitada:</strong>
+              <ul>
+                {faltantes.map((f) => (
+                  <li key={f.equipoId || f.nombre}>
+                    {f.nombre} <span className="tablero-cifras">(necesarias {f.necesarias}, libres {f.libres})</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="tablero-cifras">Puedes aprobar la solicitud aunque no se cumpla la cantidad de equipos; queda a tu criterio.</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Tablero() {
   const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
@@ -50,25 +101,29 @@ export default function Tablero() {
   const [reservaAAprobar, setReservaAAprobar] = useState(null);
   const [observacionAprobacion, setObservacionAprobacion] = useState("");
 
+  const [informarFaltantes, setInformarFaltantes] = useState(true);
+
   const abrirAprobacion = (fila) => {
-    const faltantes = fila.faltantesEquipos || [];
-    setObservacionAprobacion(
-      faltantes.length > 0
-        ? `Tu solicitud fue aprobada, pero no contamos con la cantidad completa de equipos para todos los estudiantes: ${faltantes
-            .map((f) => `${f.nombre} (necesarias ${f.necesarias}, disponibles ${f.libres})`)
-            .join("; ")}. Por favor ten en cuenta lo siguiente: `
-        : ""
-    );
+    setObservacionAprobacion("");
+    setInformarFaltantes(true);
     setReservaAAprobar(fila);
   };
 
   const cerrarAprobacion = () => {
     setReservaAAprobar(null);
     setObservacionAprobacion("");
+    setInformarFaltantes(true);
   };
 
   const confirmarAprobacion = () => {
-    actualizarEstadoReserva(reservaAAprobar.id, "confirmada", "", observacionAprobacion.trim());
+    const hayFaltantes = (reservaAAprobar.faltantesEquipos || []).length > 0;
+    actualizarEstadoReserva(
+      reservaAAprobar.id,
+      "confirmada",
+      "",
+      observacionAprobacion.trim(),
+      hayFaltantes ? informarFaltantes : true
+    );
     cerrarAprobacion();
   };
 
@@ -148,23 +203,7 @@ export default function Tablero() {
           <span style={{ fontSize: "0.78rem", color: "var(--texto-suave)" }}>
             {fila.programa} ({fila.estudiantes} est.)
           </span>
-          {fila.excedeMaximo && (
-            <span className="tablero-etiqueta-exceso" title="Supera el cupo estándar de la práctica: requiere aprobación especial">
-              Excede el cupo
-            </span>
-          )}
-          {fila.faltantesEquipos?.length > 0 && (
-            <div className="tablero-faltantes-equipos">
-              <AlertCircle size={12} />
-              <span>
-                Faltan equipos:{" "}
-                {fila.faltantesEquipos
-                  .map((f) => `${f.nombre} (necesarias ${f.necesarias}, libres ${f.libres})`)
-                  .join("; ")}
-                . Puedes aprobar la solicitud aunque no se cumpla la cantidad de equipos; queda a tu criterio.
-              </span>
-            </div>
-          )}
+          <DetalleFila fila={fila} />
           <div style={{ fontSize: "0.74rem", color: "var(--texto-suave)" }}>
             Solicitada {formatoFechaHora(fila.fechaSolicitud)}
             {fila.creadaPor && fila.creadaPor !== fila.docente ? ` por ${fila.creadaPor}` : ""}
@@ -243,11 +282,6 @@ export default function Tablero() {
             {salidaPendiente && (
               <span style={{ fontSize: "0.7rem", color: "#ad6004", fontWeight: 500, display: "flex", alignItems: "center", gap: "0.2rem" }}>
                 <ShieldAlert size={12} /> Requiere V.B. salida
-              </span>
-            )}
-            {fila.excedeMaximo && (
-              <span className="tablero-justificacion-exceso">
-                <Users size={12} /> Excede el cupo: {fila.justificacionExceso || "sin justificación registrada"}
               </span>
             )}
           </div>
@@ -518,14 +552,37 @@ export default function Tablero() {
               )}
             </div>
           )}
+          {rolActual === "Técnico" && reservaAAprobar?.faltantesEquipos?.length > 0 && (
+            <div className="tablero-aprobacion-faltantes">
+              <strong>Equipos con disponibilidad limitada:</strong>
+              <ul>
+                {reservaAAprobar.faltantesEquipos.map((f) => (
+                  <li key={f.equipoId || f.nombre}>
+                    {f.nombre} <span className="tablero-cifras">(necesarias {f.necesarias}, libres {f.libres})</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {reservaAAprobar?.faltantesEquipos?.length > 0 && (
+            <label className="tablero-casilla-informar">
+              <input
+                type="checkbox"
+                checked={informarFaltantes}
+                onChange={(e) => setInformarFaltantes(e.target.checked)}
+              />
+              <span>Informar al docente sobre los equipos con disponibilidad limitada</span>
+            </label>
+          )}
           <CampoFormulario
-            label="Observación para el docente"
+            label="Indicaciones para el docente"
             nombre="observacionAprobacion"
             tipo="textarea"
             filas={4}
+            maxLength={500}
             valor={observacionAprobacion}
             onChange={(e) => setObservacionAprobacion(e.target.value)}
-            placeholder="Ej. Aprobada, pero no contamos con todos los equipos para este número de estudiantes. Por favor ten en cuenta que…"
+            placeholder="Ej. Comparte los equipos entre estaciones o trae el material adicional X"
             ayuda="Opcional. Llegará al docente en la notificación, en el correo y en su reserva."
           />
         </div>

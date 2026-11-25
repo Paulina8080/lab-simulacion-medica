@@ -368,3 +368,19 @@
   }
 }
 
+
+/* Texto de usuario: respeta saltos de línea, no desborda y no crece sin límite */
+.item-mensaje {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.item-motivo-caja {
+  overflow-wrap: anywhere;
+}
