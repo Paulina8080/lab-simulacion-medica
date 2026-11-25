@@ -437,3 +437,9 @@ div.texto-mini { display: flex; }
   color: #ad6004;
 }
 
+
+/* Solicitud de salida a la que se llegó desde una notificación */
+.tarjeta-resaltada {
+  box-shadow: 0 0 0 2px var(--color-naranja);
+  background-color: #fff6e0;
+}

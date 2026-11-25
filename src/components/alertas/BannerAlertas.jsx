@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   AlertCircle,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { useNotificaciones } from "../../context/NotificacionesContext";
 import { configSeveridad } from "../../utils/alertas";
+import useIrANotificacion from "../../hooks/useIrANotificacion";
 import "./BannerAlertas.css";
 
 export default function BannerAlertas() {
@@ -29,6 +29,7 @@ export default function BannerAlertas() {
     abrirCorreoModal
   } = useNotificaciones();
 
+  const { rutaDe, etiquetaDe, ir } = useIrANotificacion();
   const [expandido, setExpandido] = useState(false);
   const [menuPosponerAbierto, setMenuPosponerAbierto] = useState(null); // id de alerta activa con menú abierto
 
@@ -62,7 +63,23 @@ export default function BannerAlertas() {
             {renderIcono(alerta.severidad, alerta.tipo)}
           </div>
 
-          <div className="banner-textos">
+          <div
+            className={`banner-textos ${rutaDe(alerta) ? "banner-textos-clicable" : ""}`}
+            {...(rutaDe(alerta)
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  title: "Ir a atenderlo",
+                  onClick: () => ir(alerta),
+                  onKeyDown: (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      ir(alerta);
+                    }
+                  }
+                }
+              : {})}
+          >
             <div className="banner-cabecera-linea">
               <span className={`banner-badge-sev badge-${alerta.severidad}`}>
                 {config.etiqueta}
@@ -115,16 +132,17 @@ export default function BannerAlertas() {
             </button>
           )}
 
-          {/* Enlace al calendario si es de reserva */}
-          {alerta.reservaId && (
-            <Link
-              to="/calendario"
+          {/* Enlace directo a lo que hay que atender (según tipo y rol) */}
+          {rutaDe(alerta) && (
+            <button
+              type="button"
               className="btn-banner btn-banner-enlace"
-              title="Ver en el calendario de espacios"
+              onClick={() => ir(alerta)}
+              title="Ir directamente a atenderlo"
             >
               <Calendar size={13} />
-              <span>Ver reserva</span>
-            </Link>
+              <span>{etiquetaDe(alerta)}</span>
+            </button>
           )}
 
           {/* Menú de Posponer */}

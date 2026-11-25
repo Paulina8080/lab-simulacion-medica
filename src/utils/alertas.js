@@ -65,6 +65,50 @@ export function observacionParaDocente(reserva) {
   return { equipos: detalle.map((f) => f.nombre), detalle, indicaciones };
 }
 
+/**
+ * Destino al que lleva el clic en una notificación, según su tipo y el rol de quien la ve.
+ * `reservas` (opcional) permite conocer la fecha de la sesión. Devuelve null si no hay destino claro
+ * o si el rol no puede ver la pantalla destino.
+ */
+export function rutaDeNotificacion(notificacion, rol, reservas = []) {
+  if (!notificacion) return null;
+  const r = String(rol || "").toLowerCase();
+  const esDocente = r.includes("docente");
+  const esGestion = r.includes("téc") || r.includes("tec") || r.includes("coord");
+  const { tipo, reservaId, prestamoId } = notificacion;
+  const enc = (v) => encodeURIComponent(v);
+
+  const calendario = () => {
+    if (!reservaId) return null;
+    const res = reservas.find((x) => x.id === reservaId);
+    const fecha = notificacion.fechaSesion || res?.fecha;
+    return `/calendario?${fecha ? `fecha=${enc(fecha)}&` : ""}reserva=${enc(reservaId)}`;
+  };
+
+  switch (tipo) {
+    case "solicitud_reserva_pendiente":
+      return esGestion && reservaId ? `/?reserva=${enc(reservaId)}` : null;
+    case "solicitud_prestamo_pendiente":
+    case "prestamo_vencido":
+    case "prestamo_por_vencer":
+      return esGestion && prestamoId ? `/equipos?salida=${enc(prestamoId)}` : null;
+    case "reserva_aprobada":
+    case "reserva_rechazada":
+    case "reserva_cancelada":
+      if (esDocente) {
+        if (prestamoId) return `/reservar?salida=${enc(prestamoId)}`;
+        return reservaId ? `/reservar?reserva=${enc(reservaId)}` : null;
+      }
+      return esGestion ? calendario() : null;
+    case "montaje_pendiente":
+    case "practica_proxima":
+    case "asistencia_pendiente":
+      return esGestion ? calendario() : null;
+    default:
+      return null;
+  }
+}
+
 export const TEXTO_INTRO_FALTANTES =
   "Para esta sesión, los siguientes equipos tienen disponibilidad limitada. Usted recibirá las unidades indicadas en la columna «A recibir»:";
 export const TEXTO_SALVEDAD_FALTANTES =

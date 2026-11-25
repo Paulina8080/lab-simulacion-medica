@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Plus, User, MapPin, CalendarClock, Check, X, Truck, Undo2, AlertTriangle, Download, ShieldCheck } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import Tarjeta from "../../components/Tarjeta";
@@ -39,11 +39,21 @@ function EstadoSalida({ salida, hoy }) {
   return <EtiquetaEstado estado={estado} textoPersonalizado={texto} />;
 }
 
-export default function PanelSalidas({ salidas, setSalidas, inventario }) {
+export default function PanelSalidas({ salidas, setSalidas, inventario, resaltada }) {
   const { rolActual, usuarioActual, mostrarNotificacion, actualizarSalida } = useApp();
   const hoy = hoyISO();
 
   const [filtro, setFiltro] = useState("todas");
+
+  // Llegada desde una notificación: desplaza hasta el elemento resaltado
+  useEffect(() => {
+    if (!resaltada) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-fila-id="${CSS.escape(resaltada)}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [resaltada]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [form, setForm] = useState(FORM_VACIO);
   const [errores, setErrores] = useState({});
@@ -157,7 +167,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
           const paso = PASO_POR_ESTADO[s.estado];
           const dias = diasTexto(s);
           return (
-            <Tarjeta key={s.id} className={`salida-tarjeta ${estaVencida(s, hoy) ? "salida-vencida" : ""}`} padding="compacto">
+            <Tarjeta key={s.id} data-fila-id={s.id} className={`salida-tarjeta ${estaVencida(s, hoy) ? "salida-vencida" : ""} ${s.id === resaltada ? "tarjeta-resaltada" : ""}`} padding="compacto">
               <div className="salida-cabecera">
                 <div>
                   <strong>

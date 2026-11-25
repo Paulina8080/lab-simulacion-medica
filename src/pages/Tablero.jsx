@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   Clock,
@@ -28,8 +28,8 @@ import { formatoFechaHora } from "../utils/fechas";
 import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
 
 /* Resumen de una línea con detalle desplegable (estado local por fila, no se guarda) */
-function DetalleFila({ fila }) {
-  const [abierto, setAbierto] = useState(false);
+function DetalleFila({ fila, abiertoInicial = false }) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
   const faltantes = fila.faltantesEquipos || [];
   const resumen = [];
   if (fila.excedeMaximo) resumen.push("Excede el cupo");
@@ -81,6 +81,19 @@ function DetalleFila({ fila }) {
 
 export default function Tablero() {
   const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
+
+  // Llegada desde una notificación: ?reserva=ID resalta y despliega esa solicitud
+  const [searchParams] = useSearchParams();
+  const ubicacion = useLocation();
+  const reservaResaltada = searchParams.get("reserva");
+  useEffect(() => {
+    if (!reservaResaltada) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-fila-id="${CSS.escape(reservaResaltada)}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [reservaResaltada, ubicacion.key]);
 
   const [reservaARechazar, setReservaARechazar] = useState(null);
   const [motivoRechazo, setMotivoRechazo] = useState("");
@@ -203,7 +216,7 @@ export default function Tablero() {
           <span style={{ fontSize: "0.78rem", color: "var(--texto-suave)" }}>
             {fila.programa} ({fila.estudiantes} est.)
           </span>
-          <DetalleFila fila={fila} />
+          <DetalleFila fila={fila} abiertoInicial={fila.id === reservaResaltada} />
           <div style={{ fontSize: "0.74rem", color: "var(--texto-suave)" }}>
             Solicitada {formatoFechaHora(fila.fechaSolicitud)}
             {fila.creadaPor && fila.creadaPor !== fila.docente ? ` por ${fila.creadaPor}` : ""}
@@ -399,7 +412,14 @@ export default function Tablero() {
           >
             <Tabla
               columnas={columnasReservas}
-              datos={reservas.slice(0, 5)}
+              datos={(() => {
+                const primeras = reservas.slice(0, 5);
+                const destacada = reservaResaltada && reservas.find((r) => r.id === reservaResaltada);
+                return destacada && !primeras.some((r) => r.id === destacada.id)
+                  ? [destacada, ...primeras.slice(0, 4)]
+                  : primeras;
+              })()}
+              claseFila={(f) => (f.id === reservaResaltada ? "tabla-fila-resaltada" : "")}
               mensajeVacio="No hay reservas registradas en el sistema."
             />
           </Tarjeta>

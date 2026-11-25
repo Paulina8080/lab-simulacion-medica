@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useNotificaciones } from "../../context/NotificacionesContext";
 import { configSeveridad } from "../../utils/alertas";
+import useIrANotificacion from "../../hooks/useIrANotificacion";
 import { formatoFechaHora } from "../../utils/fechas";
 import "./PanelNotificaciones.css";
 
@@ -28,6 +29,7 @@ export default function PanelNotificaciones({ onCerrar }) {
     marcarTodasRevisadas,
     abrirCorreoModal
   } = useNotificaciones();
+  const { rutaDe, ir } = useIrANotificacion();
 
   const [filtro, setFiltro] = useState("todas"); // 'todas' | 'pendientes' | 'revisadas'
   const [posponerId, setPosponerId] = useState(null);
@@ -146,6 +148,23 @@ export default function PanelNotificaciones({ onCerrar }) {
                 className={`panel-item-notif ${esPendiente ? "item-pendiente" : "item-atendida"}`}
                 style={{ borderLeftColor: config.borde }}
               >
+                <div
+                  className={rutaDe(item) ? "item-zona-clic" : undefined}
+                  {...(rutaDe(item)
+                    ? {
+                        role: "button",
+                        tabIndex: 0,
+                        title: "Ir a atenderlo",
+                        onClick: () => ir(item, onCerrar),
+                        onKeyDown: (e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            ir(item, onCerrar);
+                          }
+                        }
+                      }
+                    : {})}
+                >
                 <div className="item-fila-superior">
                   <div className="item-icono-sev" style={{ color: config.colorTexto }}>
                     {renderIcono(item.severidad, item.tipo)}
@@ -160,6 +179,7 @@ export default function PanelNotificaciones({ onCerrar }) {
                 </div>
 
                 <p className="item-mensaje">{item.mensaje}</p>
+                </div>
 
                 {item.motivo && (
                   <div className="item-motivo-caja">

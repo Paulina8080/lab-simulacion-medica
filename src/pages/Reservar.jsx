@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Calendar,
   Clock,
@@ -191,6 +191,14 @@ export default function Reservar() {
  
   // Selector de pestañas principales: 'nueva' | 'mis-reservas'
   const [pestanaActiva, setPestanaActiva] = useState("nueva");
+
+  // Llegada desde una notificación: ?reserva=ID o ?salida=ID abre "Mis solicitudes" resaltando el elemento
+  const reservaResaltada = searchParams.get("reserva");
+  const salidaResaltada = searchParams.get("salida");
+  const llaveUbicacion = useLocation().key;
+  useEffect(() => {
+    if (reservaResaltada || salidaResaltada) setPestanaActiva("mis-reservas");
+  }, [reservaResaltada, salidaResaltada, llaveUbicacion]);
   // 'espacio' = reserva de práctica con espacio | 'prestamo' = solo sacar elementos
   const [tipoSolicitud, setTipoSolicitud] = useState("espacio");
  
@@ -921,12 +929,13 @@ export default function Reservar() {
           practicas={practicas}
           espacios={espacios}
           rolActual={rolActual}
+          resaltada={reservaResaltada}
           onEditar={iniciarEdicion}
           onReutilizar={reutilizarReserva}
           onSolicitarCancelar={(r) => setReservaACancelar(r)}
         />
       )}
-      {pestanaActiva === "mis-reservas" && <MisPrestamos />}
+      {pestanaActiva === "mis-reservas" && <MisPrestamos resaltada={salidaResaltada} />}
  
       {/* Modal accesible de cancelación */}
       <Modal
@@ -2321,11 +2330,22 @@ function MisReservas({
   practicas,
   espacios,
   rolActual,
+  resaltada,
   onEditar,
   onReutilizar,
   onSolicitarCancelar
 }) {
   const hoy = hoyISO();
+  // Llegada desde una notificación: desplaza hasta el elemento resaltado
+  useEffect(() => {
+    if (!resaltada) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-fila-id="${CSS.escape(resaltada)}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [resaltada]);
+
   const { usuarioActual } = useApp();
  
   const columnas = [
@@ -2471,6 +2491,7 @@ function MisReservas({
         <Tabla
           columnas={columnas}
           datos={reservas}
+          claseFila={(r) => (r.id === resaltada ? "tabla-fila-resaltada" : "")}
           mensajeVacio="No tienes reservas registradas en este momento."
         />
       </Tarjeta>

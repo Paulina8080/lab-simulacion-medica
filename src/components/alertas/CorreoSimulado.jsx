@@ -4,10 +4,12 @@ import Modal from "../Modal";
 import Boton from "../Boton";
 import logoUdeA from "../../assets/logo-udea-medicina.png";
 import { formatoFechaHora } from "../../utils/fechas";
+import useIrANotificacion from "../../hooks/useIrANotificacion";
 import "./CorreoSimulado.css";
 
 export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notificacion }) {
   const [copiado, setCopiado] = useState(false);
+  const { rutaDe, etiquetaDe, ir } = useIrANotificacion();
 
   if (!estaAbierto || !correo) return null;
 
@@ -31,6 +33,11 @@ export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notifica
       ancho="amplio"
       acciones={
         <div className="correo-modal-acciones">
+          {notificacion && rutaDe(notificacion) && (
+            <Boton variante="secundario" tamaño="sm" onClick={() => ir(notificacion, onCerrar)}>
+              {etiquetaDe(notificacion)}
+            </Boton>
+          )}
           <Boton
             variante="secundario"
             tamaño="sm"

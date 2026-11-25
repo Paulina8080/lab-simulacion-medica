@@ -384,3 +384,22 @@
 .item-motivo-caja {
   overflow-wrap: anywhere;
 }
+
+/* Zona clicable que lleva a la pantalla donde se atiende la notificación */
+.item-zona-clic {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--radio-sm);
+}
+
+.item-zona-clic:hover .item-titulo {
+  text-decoration: underline;
+}
+
+.item-zona-clic:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
