@@ -10,7 +10,7 @@ import equiposRouter from './equipos/rutas.js';
 import reservasRouter from './reservas/rutas.js';
 import salidasBienesRouter from './salidas-bienes/rutas.js';
 import notificacionesRouter from './notificaciones/rutas.js';
-import estadisticasRouter from './estadisticas/rutas.js';
+import seguimientoRouter from './seguimiento/rutas.js';
 
 export const modulos = [
   { prefijo: '/auth', router: authRouter },
@@ -21,5 +21,5 @@ export const modulos = [
   { prefijo: '/reservas', router: reservasRouter },
   { prefijo: '/salidas-bienes', router: salidasBienesRouter },
   { prefijo: '/notificaciones', router: notificacionesRouter },
-  { prefijo: '/estadisticas', router: estadisticasRouter }
+  { prefijo: '/seguimiento', router: seguimientoRouter }
 ];

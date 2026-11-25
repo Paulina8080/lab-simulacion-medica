@@ -6,9 +6,11 @@
  * @param {import('express').Response} res
  * @param {any} data
  * @param {number} status  Código HTTP (default 200)
+ * @param {object} [meta]  Metadatos opcionales (ej. paginación: { total, pagina, porPagina })
  */
-export function ok(res, data, status = 200) {
-  res.status(status).json({ ok: true, data });
+export function ok(res, data, status = 200, meta = undefined) {
+  const cuerpo = meta !== undefined ? { ok: true, data, meta } : { ok: true, data };
+  res.status(status).json(cuerpo);
 }
 
 /**

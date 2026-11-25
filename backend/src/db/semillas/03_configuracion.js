@@ -6,8 +6,8 @@ import { obtenerDB } from '../index.js';
 const CONFIG = [
   {
     clave: 'tiempoMontajeMin',
-    valor: '30',
-    descripcion: 'Minutos entre prácticas del mismo espacio para montaje y desmontaje'
+    valor: '15',
+    descripcion: 'Minutos fijos entre prácticas del mismo espacio para montaje y desmontaje (promedio para todas las prácticas)'
   },
   {
     clave: 'horaApertura',

@@ -15,5 +15,8 @@ export const config = {
   dbRuta: process.env.DB_PATH || './data/reservas.db',
   jwtSecreto: process.env.JWT_SECRET || JWT_SECRET_EJEMPLO,
   jwtExpiraEn: process.env.JWT_EXPIRA_EN || '8h',
-  corsOrigen: process.env.CORS_ORIGEN || 'http://localhost:5173'
+  corsOrigen: process.env.CORS_ORIGEN || 'http://localhost:5173',
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  googleDominioPermitido: process.env.GOOGLE_DOMINIO_PERMITIDO || 'udea.edu.co',
+  loginPasswordHabilitado: (process.env.LOGIN_PASSWORD_HABILITADO || 'true').toLowerCase() !== 'false'
 };

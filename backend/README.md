@@ -83,14 +83,44 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
 | **Técnico** | `tecnico@demo.local` | `Demo1234!` | Activa |
 | **Docente** | `docente@demo.local` | `Demo1234!` | Activa |
 | **Coordinación** | `coordinacion@demo.local` | `Demo1234!` | Activa |
-| **Monitor** | `monitor@demo.local` | `Demo1234!` | Activa |
 | **Docente pendiente** | `docente.pendiente@demo.local` | `Demo1234!` | **Pendiente** (para probar validación) |
 
 > ⚠️ **ADVERTENCIA DE SEGURIDAD**: Las contraseñas de desarrollo (`Demo1234!`) y el valor predeterminado de `JWT_SECRET` son exclusivamente para entornos locales de desarrollo y pruebas. Deben cambiarse obligatoriamente antes de cualquier despliegue a producción.
 
 ---
 
-## 7. Convenciones para los siguientes pasos
+## 7. Matriz de permisos
+
+| Acción | Docente | Técnico | Coordinación |
+| --- | --- | --- | --- |
+| Crear, editar y cancelar **sus** reservas | sí | no | no |
+| Ver reservas | solo las suyas | todas | todas (solo lectura) |
+| Aprobar o rechazar reservas | no | **sí** | no |
+| Cambiar estado de montaje y registrar asistencia | no | **sí** | no |
+| Inventario, instrumental y salidas de bienes (gestión y visto bueno) | no | **sí** | solo lectura |
+| Notificaciones operativas (por autorizar, práctica próxima, montaje, préstamos) | no | **sí** | no |
+| Notificaciones de **sus** reservas y salidas | **sí** | no | no |
+| Administrar usuarios y validar cuentas | no | no | **sí** |
+
+---
+
+## 8. Módulos registrados
+
+| Prefijo | Módulo | Estado |
+| --- | --- | --- |
+| `/api/auth` | `auth` | Implementado |
+| `/api/usuarios` | `usuarios` | Implementado |
+| `/api/espacios` | `espacios` | Pendiente (501) |
+| `/api/practicas` | `practicas` | Pendiente (501) |
+| `/api/equipos` | `equipos` | Pendiente (501) |
+| `/api/reservas` | `reservas` | Pendiente (501) |
+| `/api/salidas-bienes` | `salidas-bienes` | Pendiente (501) |
+| `/api/notificaciones` | `notificaciones` | Implementado |
+| `/api/seguimiento` | `seguimiento` | Pendiente (501) |
+
+---
+
+## 9. Convenciones para los siguientes pasos
 
 1. **Acceso a la base de datos**:
    - Todo acceso pasa **únicamente** por `src/db/index.js` (`obtener`, `listar`, `ejecutar`, `transaccion`).
