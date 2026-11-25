@@ -13,7 +13,10 @@
  *   estadoMontaje: 'pendiente_montaje' | 'en_montaje' | 'montaje_terminado' | 'desmontado',
  *   asistencia: null | 'asistio' | 'no_asistio',
  *   salidaBienes?: null | object,
- *   equipos?: Array<{ equipoId: string, cantidad: number } | string>
+ *   equipos?: Array<{ equipoId: string, cantidad: number } | string>,
+ *   espaciosUnidos?: string[],
+ *   estadoPorFecha?: Record<string, string>,
+ *   historial?: Array<{ accion: string, por: string, fecha: string, motivo?: string }>
  * }
  */
 

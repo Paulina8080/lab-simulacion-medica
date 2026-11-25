@@ -11,7 +11,8 @@ import {
   XCircle,
   Clock,
   Download,
-  FileText
+  FileText,
+  Users
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { useNotificaciones } from "../../context/NotificacionesContext";
@@ -22,6 +23,7 @@ import Modal from "../../components/Modal";
 import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
 import { fechasDe } from "../../utils/reglasReserva";
+import { estadoDeSesion } from "../../utils/sesiones";
 import {
   ESTADOS_MONTAJE,
   ORDEN_MONTAJE,
@@ -80,15 +82,18 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
   const activas = reservas.filter((r) => !INACTIVAS.includes(r.estado));
 
   const delDia = (dia) =>
-    activas.filter((r) => {
-      const matchFecha = fechasDe(r).includes(dia);
-      const matchEspacio = espaciosVisibles.some((e) => e.id === r.espacio);
-      if (!matchFecha || !matchEspacio) return false;
-      if (filtroMontajesPendientes) {
-        return r.estadoMontaje !== "montaje_terminado" && r.estadoMontaje !== "desmontado";
-      }
-      return true;
-    });
+    activas
+      .filter((r) => {
+        const matchFecha = fechasDe(r).includes(dia);
+        const matchEspacio = espaciosVisibles.some((e) => e.id === r.espacio);
+        if (!matchFecha || !matchEspacio) return false;
+        if (filtroMontajesPendientes) {
+          return r.estadoMontaje !== "montaje_terminado" && r.estadoMontaje !== "desmontado";
+        }
+        return true;
+      })
+      .map((r) => ({ ...r, estado: estadoDeSesion(r, dia) }))
+      .filter((r) => !INACTIVAS.includes(r.estado));
 
   const semana = diasSemana(fecha);
   const paso = vista === "semana" ? 7 : 1;
@@ -101,13 +106,23 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
   const abrirPantalla = () => window.open("/pantalla/calendario", "calendario-laboratorio", "noopener");
 
   // Mantener reserva seleccionada sincronizada con los cambios de estado en tiempo real
-  const reservaModalActual = reservaModal
+  const reservaBaseModal = reservaModal
     ? reservas.find((r) => r.id === reservaModal.id) || reservaModal
+    : null;
+  const fechaSesionModal = reservaModal?.fechaSesion || reservaBaseModal?.fecha || null;
+  const reservaModalActual = reservaBaseModal
+    ? {
+        ...reservaBaseModal,
+        estado: estadoDeSesion(reservaBaseModal, fechaSesionModal),
+        asistencia:
+          reservaBaseModal.asistenciaPorFecha?.[fechaSesionModal] ??
+          (reservaBaseModal.fechasSemestre?.length > 1 ? null : reservaBaseModal.asistencia)
+      }
     : null;
 
   // Validación de inicio de sesión según reloj simulado para habilitar asistencia
-  const inicioSesion = reservaModalActual
-    ? new Date(`${reservaModalActual.fecha}T${reservaModalActual.horaInicio}:00`)
+  const inicioSesion = reservaModalActual && fechaSesionModal
+    ? new Date(`${fechaSesionModal}T${reservaModalActual.horaInicio}:00`)
     : null;
   const fechaHoraActual = new Date(relojSimulado);
   const sesionIniciada = Boolean(
@@ -196,7 +211,12 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
 
       {vista === "dia" ? (
         <Tarjeta padding="ninguno" className="tarjeta-grilla-calendario">
-          <GrillaDia espacios={espaciosVisibles} reservas={delDia(fecha)} nombrePractica={nombrePractica} onSeleccionar={setReservaModal} />
+          <GrillaDia
+            espacios={espaciosVisibles}
+            reservas={delDia(fecha)}
+            nombrePractica={nombrePractica}
+            onSeleccionar={(r) => setReservaModal({ ...r, fechaSesion: fecha })}
+          />
         </Tarjeta>
       ) : (
         <div className="semana-bloques">
@@ -227,7 +247,13 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                   </div>
                 </header>
                 {lista.length > 0 && (
-                  <GrillaDia espacios={espaciosVisibles} reservas={lista} nombrePractica={nombrePractica} onSeleccionar={setReservaModal} compacta />
+                  <GrillaDia
+                    espacios={espaciosVisibles}
+                    reservas={lista}
+                    nombrePractica={nombrePractica}
+                    onSeleccionar={(r) => setReservaModal({ ...r, fechaSesion: dia })}
+                    compacta
+                  />
                 )}
               </section>
             );
@@ -254,7 +280,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
             </div>
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Horario</span>
-              <span>{formatearFecha(reservaModalActual.fecha)} | {reservaModalActual.horaInicio} a {reservaModalActual.horaFin}</span>
+              <span>{formatearFecha(fechaSesionModal)} | {reservaModalActual.horaInicio} a {reservaModalActual.horaFin}</span>
             </div>
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Docente</span>
@@ -264,6 +290,14 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
               <span className="detalle-etiqueta">Estudiantes y programa</span>
               <span>{reservaModalActual.estudiantes} estudiantes • {reservaModalActual.programa}</span>
             </div>
+            {reservaModalActual.excedeMaximo && (
+              <div className="detalle-campo detalle-exceso-cupo">
+                <span className="detalle-etiqueta">
+                  <Users size={13} /> Excede el cupo estándar de la práctica
+                </span>
+                <span>{reservaModalActual.justificacionExceso || "Sin justificación registrada"}</span>
+              </div>
+            )}
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Solicitud</span>
               <span>{formatoFechaHora(reservaModalActual.fechaSolicitud)} por {reservaModalActual.creadaPor || reservaModalActual.docente}</span>
@@ -341,7 +375,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                     cursor: puedeEditarOperacion && sesionIniciada ? "pointer" : "not-allowed"
                   }}
                   disabled={!puedeEditarOperacion || !sesionIniciada}
-                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "asistio")}
+                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "asistio", fechaSesionModal)}
                   title={!puedeEditarOperacion ? "Solo Técnico puede registrar asistencia" : ""}
                 >
                   <CheckCircle2 size={15} style={{ color: "#43b649" }} />
@@ -359,7 +393,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                     cursor: puedeEditarOperacion && sesionIniciada ? "pointer" : "not-allowed"
                   }}
                   disabled={!puedeEditarOperacion || !sesionIniciada}
-                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "no_asistio")}
+                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "no_asistio", fechaSesionModal)}
                   title={!puedeEditarOperacion ? "Solo Técnico puede registrar asistencia" : ""}
                 >
                   <XCircle size={15} style={{ color: "#ef434d" }} />
@@ -497,7 +531,18 @@ function GrillaDia({ espacios, reservas, nombrePractica, onSeleccionar, compacta
                     <div className="bloque-reserva">
                       <div className="bloque-titulo"><strong>{nombrePractica(r.practica)}</strong></div>
                       <div className="bloque-profesor">{r.docente}</div>
-                      <div className="bloque-horas">{r.horaInicio} – {r.horaFin} • {r.estudiantes} est.</div>
+                      <div className="bloque-horas">
+                        {r.horaInicio} – {r.horaFin} • {r.estudiantes} est.
+                        {r.excedeMaximo && (
+                          <span
+                            className="bloque-exceso-cupo"
+                            title={`Excede el cupo estándar de la práctica${r.justificacionExceso ? `: ${r.justificacionExceso}` : ""}`}
+                            aria-label="Excede el cupo estándar de la práctica"
+                          >
+                            <Users size={11} />
+                          </span>
+                        )}
+                      </div>
 
                       {/* Semáforo de montaje */}
                       <div

@@ -287,7 +287,7 @@ export default function Practicas() {
                   <div className="parametro-item">
                     <Users size={16} className="icono-param" aria-hidden="true" />
                     <div>
-                      <span className="param-label">Cupo Máx.</span>
+                      <span className="param-label">Cupo estándar</span>
                       <strong>{practica.maxEstudiantes} estudiantes</strong>
                     </div>
                   </div>
@@ -428,7 +428,7 @@ export default function Practicas() {
               <div className="ficha-item">
                 <span className="ficha-label">Capacidad de estudiantes</span>
                 <strong className="ficha-valor">
-                  Máximo {practicaModal.maxEstudiantes} personas
+                  Cupo estándar: {practicaModal.maxEstudiantes} personas
                 </strong>
                 <span className="texto-suave ficha-subvalor">
                   Grupo base: {practicaModal.grupoReferencia} estudiantes
@@ -479,8 +479,8 @@ export default function Practicas() {
 
               {superaAforoMaximo && (
                 <div style={{ marginTop: "0.75rem", marginBottom: "0.75rem" }}>
-                  <Alerta tipo="aviso" titulo="Capacidad máxima superada">
-                    El cupo máximo para esta práctica es de {practicaModal.maxEstudiantes} estudiantes según el aforo del espacio. El cálculo de dotación se ajustó automáticamente al límite máximo de {practicaModal.maxEstudiantes}.
+                  <Alerta tipo="aviso" titulo="Cupo estándar superado">
+                    El cupo estándar de esta práctica es de {practicaModal.maxEstudiantes} estudiantes. El cálculo de dotación se ajustó automáticamente al cupo estándar de {practicaModal.maxEstudiantes}.
                   </Alerta>
                 </div>
               )}

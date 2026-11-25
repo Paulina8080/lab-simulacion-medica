@@ -32,12 +32,17 @@ export const ESTADOS_ACTIVOS = ["pendiente", "confirmada", "usada"];
  */
 export const ESPACIOS_SILENCIO = ["esp-maternidad", "esp-uci"];
  
-/** Montaje por defecto si la práctica no lo define. */
-export const MONTAJE_POR_DEFECTO_MIN = 15;
+/** Montaje fijo para todas las prácticas (en minutos). */
+export const MONTAJE_FIJO_MIN = 15;
+/** Alias mantenido por compatibilidad. */
+export const MONTAJE_POR_DEFECTO_MIN = MONTAJE_FIJO_MIN;
 /** Anticipación recomendada (días): 1 semana o 5 días según el cliente. */
 export const DIAS_ANTICIPACION_RECOMENDADA = 5;
 /** Máximo de sesiones que se generan en una reserva recurrente. */
 export const MAX_SESIONES_RECURRENTE = 40;
+
+/** Tope absoluto de estudiantes por solicitud (aun con aprobación especial). */
+export const TOPE_ESTUDIANTES = 60;
 const PASO_ALTERNATIVAS_MIN = 30;
  
 /* ---------- utilidades de fecha ---------- */
@@ -169,29 +174,71 @@ export function equiposDeReserva(reserva, practicas) {
   return [...new Set([...(p?.equipos || []), ...idsEquiposAdicionales(reserva)])];
 }
  
-function montajeDe(reserva, practicas) {
-  const p = buscarPractica(practicas, reserva.practica || reserva.practicaId);
-  return p?.tiempoMontajeMin ?? MONTAJE_POR_DEFECTO_MIN;
+function montajeDe() {
+  return MONTAJE_FIJO_MIN;
 }
- 
+
+function espaciosDeReserva(r) {
+  const extras = Array.isArray(r.espaciosUnidos) ? r.espaciosUnidos : [];
+  return [...new Set([r.espacio, ...extras].filter(Boolean))];
+}
+
+function reservaActivaEnFecha(r, fecha, excludeId) {
+  return (
+    r.id !== excludeId &&
+    ESTADOS_ACTIVOS.includes(r.estado) &&
+    fechasDe(r).includes(fecha) &&
+    !["cancelada", "rechazada"].includes(r.estadoPorFecha?.[fecha])
+  );
+}
+
+function conflictoEspacioReserva(r, ini, fin, montaje) {
+  const rIni = horaAMinutos(r.horaInicio);
+  const rFin = horaAMinutos(r.horaFin);
+  const rMontaje = MONTAJE_FIJO_MIN;
+  if (solapa(ini, fin, rIni, rFin)) return { tipo: "solapa", rIni, rFin, rMontaje };
+  if (rFin <= ini && ini - rFin < montaje) return { tipo: "montajeAntes", rIni, rFin, rMontaje };
+  if (fin <= rIni && rIni - fin < rMontaje) return { tipo: "montajeDespues", rIni, rFin, rMontaje };
+  return null;
+}
+
 const solapa = (ini1, fin1, ini2, fin2) => ini1 < fin2 && ini2 < fin1;
- 
+
 /* ---------- validación principal ---------- */
- 
-/** Unidades de un equipo que necesita una práctica según el número de estudiantes. */
-export function unidadesNecesarias(practica, estudiantes, eq) {
-  if (!eq?.tipo || !practica?.recursos?.length) return 1;
-  const rec = calcularRecursos(practica, estudiantes).find((r) => r.tipo === eq.tipo);
-  return rec ? rec.cantidad : 1;
+
+/** Estaciones como entero >= 1 (valor ausente o inválido cuenta como 1). */
+export function normalizarEstaciones(valor) {
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
 }
- 
+
+/** Estudiantes por estación = ceil(estudiantes / estaciones). */
+export function estudiantesPorEstacion(estudiantes, estaciones = 1) {
+  const n = Number(estudiantes) || 0;
+  return Math.ceil(n / normalizarEstaciones(estaciones));
+}
+
 /**
- * @param {object} datos  { id?, practicaId, espacio, fecha, horaInicio, horaFin, estudiantes,
- *                          tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
- *                          equiposSalida?, fechaRegreso?, afiliacion? }
+ * Unidades de un equipo que necesita una práctica: el juego de una estación
+ * (calculado con los estudiantes por estación) multiplicado por las estaciones.
+ * Con 1 estación el resultado es el mismo de siempre.
+ */
+export function unidadesNecesarias(practica, estudiantes, eq, estaciones = 1) {
+  if (!eq?.tipo || !practica?.recursos?.length) return 1;
+  const k = normalizarEstaciones(estaciones);
+  const base = k === 1 ? estudiantes : estudiantesPorEstacion(estudiantes, k);
+  const rec = calcularRecursos(practica, base).find((r) => r.tipo === eq.tipo);
+  return rec ? rec.cantidad * k : 1;
+}
+
+/**
+ * @param {object} datos  { id?, practicaId, espacio, espaciosUnidos?, fecha, horaInicio, horaFin,
+ *                          estudiantes, estaciones?, tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
+ *                          equiposSalida?, fechaRegreso?, afiliacion?, justificacionExceso? }
  * @param {object} ctx    { reservas, espacios, practicas, equipos, hoy? }
  * @returns {{ esValido, errores, advertencias, porCampo, equipos, montajeMin,
- *             inicioMontaje, requiereRevision, fechas, alternativas }}
+ *             inicioMontaje, requiereRevision, fechas, capacidadTotal,
+ *             aforoExcedido, excedeMaximo, modulosParaUnir, alternativas }}
  */
 export function validarReservaCompleta(datos, ctx, opciones = {}) {
   const { reservas = [], espacios = [], practicas = [], equipos = [], hoy = hoyISO() } = ctx;
@@ -202,28 +249,57 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     errores.push(msg);
     if (campo && !porCampo[campo]) porCampo[campo] = msg;
   };
- 
+
   const practica = practicas.find((p) => p.id === datos.practicaId) || null;
   const espacio = espacios.find((e) => e.id === datos.espacio) || null;
-  const relacionados = espaciosRelacionados(datos.espacio, espacios);
-  const montaje = practica?.tiempoMontajeMin ?? MONTAJE_POR_DEFECTO_MIN;
+  const rawUnidos = Array.isArray(datos.espaciosUnidos) ? datos.espaciosUnidos.filter(Boolean) : [];
+  const unidosIds = [...new Set(rawUnidos)];
+  const unidosEspacios = [];
+  if (unidosIds.length > 0) {
+    let unionValida = Boolean(espacio?.padre);
+    for (const uId of unidosIds) {
+      const uEsp = espacios.find((e) => e.id === uId);
+      if (!uEsp || uId === datos.espacio || !uEsp.padre || uEsp.padre !== espacio?.padre) {
+        unionValida = false;
+      } else {
+        unidosEspacios.push(uEsp);
+      }
+    }
+    if (!unionValida) {
+      err("espacio", "Solo se pueden unir módulos del mismo aula.");
+    }
+  }
+
+  const relPrincipal = espaciosRelacionados(datos.espacio, espacios);
+  const relPorUnido = unidosEspacios.map((u) => ({
+    espacio: u,
+    rel: espaciosRelacionados(u.id, espacios)
+  }));
+  const relacionados = new Set(relPrincipal);
+  relPorUnido.forEach(({ rel }) => rel.forEach((id) => relacionados.add(id)));
+
+  const montaje = MONTAJE_FIJO_MIN;
   const ini = horaAMinutos(datos.horaInicio);
   const fin = horaAMinutos(datos.horaFin);
   const fechas = fechasSolicitadas(datos);
   const prefijo = (f) => (fechas.length > 1 ? `(${f}) ` : "");
- 
+  const capacidadTotal =
+    (espacio?.capacidad || 0) + unidosEspacios.reduce((sum, e) => sum + (e.capacidad || 0), 0);
+  const nEstudiantes = Number(datos.estudiantes);
+  const aforoExcedido = Boolean(espacio && nEstudiantes > capacidadTotal);
+
   /* 1. Práctica y fecha */
   if (!datos.practicaId) err("practicaId", "Selecciona una práctica.");
   if (!datos.fecha) err("fecha", "Indica la fecha de la práctica.");
- 
-  /* 2. Reglas compartidas de estado.js (horario, fin > inicio, capacidad) */
+
+  /* 2. Reglas compartidas de estado.js (horario y fin > inicio; capacidad se evalúa aparte) */
   const basico = validarBasico(
     {
       espacio: datos.espacio,
       fecha: datos.fecha,
       horaInicio: datos.horaInicio,
       horaFin: datos.horaFin,
-      estudiantes: Number(datos.estudiantes)
+      estudiantes: 0
     },
     [],
     espacios
@@ -233,21 +309,51 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
       ? "horaInicio"
       : m.includes("finalización")
         ? "horaFin"
-        : m.includes("capacidad")
-          ? "estudiantes"
-          : null;
+        : null;
     err(campo, m);
   });
   basico.advertencias.forEach((m) => advertencias.push(m));
- 
-  /* 3. Máximo de estudiantes de la práctica */
-  if (practica && Number(datos.estudiantes) > practica.maxEstudiantes) {
-    err(
-      "estudiantes",
-      `La práctica admite máximo ${practica.maxEstudiantes} estudiantes y pusiste ${datos.estudiantes}.`
+
+  /* 3. Estudiantes: entero 1–TOPE; superar el máximo de la práctica pide justificación y aprobación especial */
+  const estudiantesValidos = Number.isInteger(nEstudiantes) && nEstudiantes >= 1 && nEstudiantes <= TOPE_ESTUDIANTES;
+  if (datos.estudiantes === "" || datos.estudiantes == null || !Number.isFinite(nEstudiantes) || nEstudiantes < 1) {
+    err("estudiantes", "Indica cuántos estudiantes asistirán.");
+  } else if (!Number.isInteger(nEstudiantes)) {
+    err("estudiantes", "El número de estudiantes debe ser un entero.");
+  } else if (nEstudiantes > TOPE_ESTUDIANTES) {
+    err("estudiantes", `El máximo permitido por solicitud es ${TOPE_ESTUDIANTES} estudiantes.`);
+  }
+  const excedeMaximo = Boolean(practica && estudiantesValidos && nEstudiantes > practica.maxEstudiantes);
+  if (excedeMaximo) {
+    advertencias.push(
+      `Superas el cupo estándar de la práctica (${practica.maxEstudiantes}). La solicitud quedará sujeta a aprobación especial.`
+    );
+    if (String(datos.justificacionExceso || "").trim().length < 15) {
+      err("justificacionExceso", "Explica por qué necesitas más estudiantes que el cupo estándar de la práctica.");
+    }
+  }
+
+  /* 3b. Estaciones en paralelo: entero, 1–10 y no más que estudiantes */
+  const rawEstaciones = datos.estaciones ?? 1;
+  const nEstaciones = Number(rawEstaciones);
+  if (rawEstaciones === "" || !Number.isFinite(nEstaciones)) {
+    err("estaciones", "Indica cuántas estaciones en paralelo habrá.");
+  } else if (!Number.isInteger(nEstaciones)) {
+    err("estaciones", "Las estaciones deben ser un número entero.");
+  } else if (nEstaciones < 1) {
+    err("estaciones", "Debe haber al menos 1 estación.");
+  } else if (nEstaciones > 10) {
+    err("estaciones", "Se permiten como máximo 10 estaciones en paralelo.");
+  } else if (nEstudiantes >= 1 && nEstaciones > nEstudiantes) {
+    err("estaciones", "Las estaciones no pueden superar el número de estudiantes.");
+  }
+  const estacionesUsadas = normalizarEstaciones(nEstaciones);
+  if (practica && espacio && nEstudiantes > 0 && nEstudiantes <= practica.maxEstudiantes && aforoExcedido) {
+    const nombresEspacios = [espacio, ...unidosEspacios].map((e) => e.nombre).join(" + ");
+    advertencias.push(
+      `${nEstudiantes} estudiantes superan el aforo (${capacidadTotal}) de ${nombresEspacios}. La práctica permite hasta ${practica.maxEstudiantes}; considera unir otro módulo.`
     );
   }
-  if (!(Number(datos.estudiantes) >= 1)) err("estudiantes", "Indica cuántos estudiantes asistirán.");
  
   /* 4. Duración distinta a la de la práctica (solo aviso) */
   if (practica && fin > ini && fin - ini !== practica.duracionMin) {
@@ -314,41 +420,48 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
   if (fin > ini && datos.espacio) {
     fechas.forEach((f) => {
       const usoDia = new Map();
-      const otras = reservas.filter(
-        (r) =>
-          r.id !== datos.id &&
-          ESTADOS_ACTIVOS.includes(r.estado) &&
-          fechasDe(r).includes(f)
-      );
- 
+      const otras = reservas.filter((r) => reservaActivaEnFecha(r, f, datos.id));
+
       otras.forEach((r) => {
         const rIni = horaAMinutos(r.horaInicio);
         const rFin = horaAMinutos(r.horaFin);
-        const rMontaje = montajeDe(r, practicas);
+        const rEspaciosIds = espaciosDeReserva(r);
         const rEspacio = espacios.find((e) => e.id === r.espacio);
         const huella = `${r.horaInicio} a ${r.horaFin} (${r.id})`;
- 
-        /* mismo espacio */
-        if (relacionados.has(r.espacio)) {
-          const quien =
-            r.espacio === datos.espacio
-              ? espacio?.nombre || "El espacio"
-              : `${rEspacio?.nombre || r.espacio} (comparte espacio con ${espacio?.nombre || "este"})`;
-          if (solapa(ini, fin, rIni, rFin)) {
-            err(
-              "horaInicio",
-              `${prefijo(f)}${quien} ya está reservado de ${huella}.`
-            );
-          } else if (rFin <= ini && ini - rFin < montaje) {
-            err(
-              "horaInicio",
-              `${prefijo(f)}Falta tiempo de montaje: la reserva anterior termina a las ${r.horaFin} y esta práctica necesita ${montaje} min. Puede empezar desde las ${minutosAHora(rFin + montaje)}.`
-            );
-          } else if (fin <= rIni && rIni - fin < rMontaje) {
-            err(
-              "horaFin",
-              `${prefijo(f)}Falta tiempo de montaje: la reserva siguiente empieza a las ${r.horaInicio} y necesita ${rMontaje} min. Debe terminar antes de las ${minutosAHora(rIni - rMontaje)}.`
-            );
+
+        /* mismo espacio (principal o módulos unidos) */
+        const rEnPrincipal = rEspaciosIds.find((id) => relPrincipal.has(id));
+        const choqueUnido = !rEnPrincipal
+          ? relPorUnido.find(({ rel }) => rEspaciosIds.some((id) => rel.has(id)))
+          : null;
+
+        if (rEnPrincipal || choqueUnido) {
+          const conflicto = conflictoEspacioReserva(r, ini, fin, montaje);
+          if (conflicto) {
+            const idChoque = rEnPrincipal || rEspaciosIds.find((id) => choqueUnido.rel.has(id));
+            const espChoque = espacios.find((e) => e.id === idChoque);
+            const u = choqueUnido?.espacio;
+            const quien = u
+              ? idChoque === u.id
+                ? `${u.nombre} (módulo unido)`
+                : `${espChoque?.nombre || idChoque} (comparte espacio con ${u.nombre})`
+              : idChoque === datos.espacio
+                ? espacio?.nombre || "El espacio"
+                : `${espChoque?.nombre || idChoque} (comparte espacio con ${espacio?.nombre || "este"})`;
+            const enModulo = u ? ` en ${u.nombre}` : "";
+            if (conflicto.tipo === "solapa") {
+              err("horaInicio", `${prefijo(f)}${quien} ya está reservado de ${huella}.`);
+            } else if (conflicto.tipo === "montajeAntes") {
+              err(
+                "horaInicio",
+                `${prefijo(f)}Falta tiempo de montaje${enModulo}: la reserva anterior termina a las ${r.horaFin} y esta práctica necesita ${montaje} min. Puede empezar desde las ${minutosAHora(conflicto.rFin + montaje)}.`
+              );
+            } else {
+              err(
+                "horaFin",
+                `${prefijo(f)}Falta tiempo de montaje${enModulo}: la reserva siguiente empieza a las ${r.horaInicio} y necesita ${conflicto.rMontaje} min. Debe terminar antes de las ${minutosAHora(conflicto.rIni - conflicto.rMontaje)}.`
+              );
+            }
           }
         }
  
@@ -376,7 +489,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
             const eq = equipos.find((e) => e.id === id);
             const prev = usoDia.get(id) || { usadas: 0, huellas: [] };
             usoDia.set(id, {
-              usadas: prev.usadas + unidadesNecesarias(rPractica, r.estudiantes, eq),
+              usadas: prev.usadas + unidadesNecesarias(rPractica, r.estudiantes, eq, r.estaciones || 1),
               huellas: [...prev.huellas, huella]
             });
           });
@@ -398,7 +511,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     const libres = Math.max(0, totales - (uso?.usadas || 0));
     const necesarias = idsAdicionales.includes(id) && !(practica?.equipos || []).includes(id)
       ? 1
-      : unidadesNecesarias(practica, datos.estudiantes, eq);
+      : unidadesNecesarias(practica, datos.estudiantes, eq, estacionesUsadas);
     cantidades.set(id, { necesarias, libres, totales: eq.cantidadTotal || 1, suficiente: necesarias <= libres });
     if (eq.estado === "fuera_de_servicio") return;
     if (necesarias > libres) {
@@ -408,7 +521,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
       });
       err(
         "estudiantes",
-        `${eq.nombre}: se necesitan ${necesarias} para ${datos.estudiantes} estudiantes y solo hay ${libres} disponible(s)${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
+        `Se necesitan ${necesarias} unidades de ${eq.nombre} para ${estacionesUsadas} ${estacionesUsadas === 1 ? "estación" : "estaciones"}; solo hay ${libres} libre${libres === 1 ? "" : "s"}${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
       );
     } else if (uso) {
       estadoEquipo.set(id, { estado: "disponible", detalle: `Alcanza: ${libres} libres en esa franja` });
@@ -457,6 +570,29 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     })
     .filter(Boolean);
  
+  const modulosParaUnir =
+    espacio?.padre && fin > ini && fechas.length > 0
+      ? espacios
+          .filter(
+            (cand) =>
+              cand.id !== espacio.id &&
+              cand.padre === espacio.padre &&
+              cand.estado !== "mantenimiento" &&
+              !unidosIds.includes(cand.id)
+          )
+          .filter((cand) => {
+            const candRel = espaciosRelacionados(cand.id, espacios);
+            return !fechas.some((f) =>
+              reservas.some((r) => {
+                if (!reservaActivaEnFecha(r, f, datos.id)) return false;
+                if (!espaciosDeReserva(r).some((id) => candRel.has(id))) return false;
+                return Boolean(conflictoEspacioReserva(r, ini, fin, montaje));
+              })
+            );
+          })
+          .map((e) => ({ id: e.id, nombre: e.nombre, capacidad: e.capacidad }))
+      : [];
+
   const resultado = {
     esValido: errores.length === 0,
     errores,
@@ -465,19 +601,23 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     equipos: listaEquipos,
     montajeMin: montaje,
     inicioMontaje: ini >= montaje ? minutosAHora(ini - montaje) : datos.horaInicio,
-    requiereRevision: idsAdicionales.length > 0 || Boolean(datos.salidaDeBienes),
+    requiereRevision: idsAdicionales.length > 0 || Boolean(datos.salidaDeBienes) || excedeMaximo,
+    excedeMaximo,
     fechas,
+    capacidadTotal,
+    aforoExcedido,
+    modulosParaUnir,
     alternativas: { horarios: [], espacios: [] }
   };
- 
+
   if (!resultado.esValido && !opciones.sinAlternativas && fin > ini && datos.fecha) {
     resultado.alternativas = sugerirAlternativas(datos, ctx);
   }
   return resultado;
 }
- 
+
 /* ---------- alternativas ---------- */
- 
+
 /** Horarios libres en el mismo espacio y otros espacios libres a la misma hora. */
 export function sugerirAlternativas(datos, ctx, max = 3) {
   const ini = horaAMinutos(datos.horaInicio);
@@ -487,7 +627,7 @@ export function sugerirAlternativas(datos, ctx, max = 3) {
   const cierre = horaAMinutos(HORA_CIERRE);
   const libre = (cand) =>
     validarReservaCompleta(cand, ctx, { sinAlternativas: true }).errores.length === 0;
- 
+
   const horarios = [];
   for (let s = apertura; s + dur <= cierre; s += PASO_ALTERNATIVAS_MIN) {
     if (s === ini) continue;
@@ -495,10 +635,10 @@ export function sugerirAlternativas(datos, ctx, max = 3) {
     if (libre(cand)) horarios.push({ horaInicio: cand.horaInicio, horaFin: cand.horaFin, cerca: Math.abs(s - ini) });
   }
   horarios.sort((a, b) => a.cerca - b.cerca);
- 
+
   const espacios = (ctx.espacios || [])
     .filter((e) => e.id !== datos.espacio && e.estado !== "mantenimiento")
-    .filter((e) => libre({ ...datos, espacio: e.id }))
+    .filter((e) => libre({ ...datos, espacio: e.id, espaciosUnidos: [] }))
     .map((e) => ({ id: e.id, nombre: e.nombre, capacidad: e.capacidad }));
  
   return {

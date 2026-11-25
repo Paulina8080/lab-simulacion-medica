@@ -621,3 +621,26 @@
   gap: 0.4rem;
 }
 
+
+/* --------------------------------------------------------------------------
+   Reservas que exceden el cupo estándar de la práctica
+   -------------------------------------------------------------------------- */
+.detalle-exceso-cupo .detalle-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #ad6004;
+}
+
+.detalle-exceso-cupo > span:last-child {
+  white-space: pre-wrap;
+}
+
+.bloque-exceso-cupo {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.3rem;
+  vertical-align: middle;
+  color: #ad6004;
+  cursor: help;
+}

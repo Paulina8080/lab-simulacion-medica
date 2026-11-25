@@ -12,7 +12,8 @@ import {
   Cpu,
   UserX,
   Layers,
-  ShieldAlert
+  ShieldAlert,
+  Users
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Tarjeta from "../components/Tarjeta";
@@ -121,6 +122,11 @@ export default function Tablero() {
           <span style={{ fontSize: "0.78rem", color: "var(--texto-suave)" }}>
             {fila.programa} ({fila.estudiantes} est.)
           </span>
+          {fila.excedeMaximo && (
+            <span className="tablero-etiqueta-exceso" title="Supera el cupo estándar de la práctica: requiere aprobación especial">
+              Excede el cupo
+            </span>
+          )}
           <div style={{ fontSize: "0.74rem", color: "var(--texto-suave)" }}>
             Solicitada {formatoFechaHora(fila.fechaSolicitud)}
             {fila.creadaPor && fila.creadaPor !== fila.docente ? ` por ${fila.creadaPor}` : ""}
@@ -199,6 +205,11 @@ export default function Tablero() {
             {salidaPendiente && (
               <span style={{ fontSize: "0.7rem", color: "#ad6004", fontWeight: 500, display: "flex", alignItems: "center", gap: "0.2rem" }}>
                 <ShieldAlert size={12} /> Requiere V.B. salida
+              </span>
+            )}
+            {fila.excedeMaximo && (
+              <span className="tablero-justificacion-exceso">
+                <Users size={12} /> Excede el cupo: {fila.justificacionExceso || "sin justificación registrada"}
               </span>
             )}
           </div>

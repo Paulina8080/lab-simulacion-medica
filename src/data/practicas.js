@@ -39,7 +39,7 @@ export const practicasIniciales = [
       "eq-botiquin-primeros-auxilios",
     ],
     paquetes: [],
-    tiempoMontajeMin: 45,
+    tiempoMontajeMin: 15,
     duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 14,
     grupoReferencia: 14,
@@ -103,7 +103,7 @@ export const practicasIniciales = [
       "eq-fuente-oxigeno",
     ],
     paquetes: ["paq-004"], // Kit de vía aérea difícil e intubación (paquetes.js)
-    tiempoMontajeMin: 45,
+    tiempoMontajeMin: 15,
     duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 12,
     grupoReferencia: 12,
@@ -161,7 +161,7 @@ export const practicasIniciales = [
       "eq-torre-oxigeno",
     ],
     paquetes: [],
-    tiempoMontajeMin: 30,
+    tiempoMontajeMin: 15,
     duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 10,
     grupoReferencia: 10,
@@ -215,7 +215,7 @@ export const practicasIniciales = [
       "eq-camilla",
     ],
     paquetes: [],
-    tiempoMontajeMin: 45,
+    tiempoMontajeMin: 15,
     duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 12,
     grupoReferencia: 12,
@@ -274,7 +274,7 @@ export const practicasIniciales = [
       "eq-cincha-pelvica",
     ],
     paquetes: [],
-    tiempoMontajeMin: 45,
+    tiempoMontajeMin: 15,
     duracionMin: 180, // Valor de referencia estándar (3h) — editable libremente por el docente al reservar
     maxEstudiantes: 12,
     grupoReferencia: 12,
