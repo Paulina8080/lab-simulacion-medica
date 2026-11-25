@@ -43,7 +43,8 @@ import {
   diasEfectivos,
   describirRecurrencia,
   unidadesNecesarias,
-  estudiantesPorEstacion
+  estudiantesPorEstacion,
+  normalizarEstaciones
 } from "../utils/reglasReserva";
 import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
@@ -1515,9 +1516,16 @@ function PasoFormulario({
               onChange={manejarCambio}
               error={porCampo.estaciones}
               ayuda={
-                Number(formulario.estudiantes) > 0 && Number(formulario.estaciones) >= 1
-                  ? `≈ ${estudiantesPorEstacion(formulario.estudiantes, formulario.estaciones)} estudiantes por estación`
-                  : "Número de grupos simultáneos"
+                <>
+                  {Number(formulario.estudiantes) > 0 && Number(formulario.estaciones) >= 1
+                    ? `≈ ${estudiantesPorEstacion(formulario.estudiantes, formulario.estaciones)} estudiantes por estación`
+                    : "Número de grupos simultáneos"}
+                  {Number.isInteger(Number(formulario.estaciones)) && Number(formulario.estaciones) >= 2 && (
+                    <span className="reservar-ayuda-estaciones">
+                      Cada estación usa el equipo estándar de la práctica: se reservan {Number(formulario.estaciones)} juegos de equipos. El aforo se cuenta con el total de estudiantes.
+                    </span>
+                  )}
+                </>
               }
             />
             <CampoFormulario
@@ -2016,13 +2024,17 @@ function PasoResumen({
           {practicaSeleccionada?.recursos?.length > 0 && (
             <div style={{ marginTop: "1rem", paddingTop: "0.75rem", borderTop: "1px dashed var(--borde)" }}>
               <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--color-primario)", display: "block", marginBottom: "0.5rem" }}>
-                Dotación estandarizada calculada ({formulario.estudiantes} estudiantes):
+                Dotación estandarizada calculada ({formulario.estudiantes} estudiantes
+                {normalizarEstaciones(formulario.estaciones) > 1 ? ` · ${textoEstaciones(formulario)}` : ""}):
               </span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem", fontSize: "0.8rem" }}>
                 {calcularRecursos(practicaSeleccionada, formulario.estudiantes).map((rec, i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", background: "var(--fondo-suave)", padding: "0.3rem 0.5rem", borderRadius: "var(--radio-sm)" }}>
                     <span>{rec.nombre}</span>
-                    <strong style={{ color: "var(--color-primario)" }}>{rec.cantidad}</strong>
+                    {/* Misma regla que la validación: juego por estación × estaciones */}
+                    <strong style={{ color: "var(--color-primario)" }}>
+                      {unidadesNecesarias(practicaSeleccionada, formulario.estudiantes, { tipo: rec.tipo }, formulario.estaciones)}
+                    </strong>
                   </div>
                 ))}
               </div>
