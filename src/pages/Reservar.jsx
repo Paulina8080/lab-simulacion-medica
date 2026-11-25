@@ -274,6 +274,7 @@ export default function Reservar() {
         fechasElegidas: formulario.fechasElegidas,
         equiposAdicionales: formulario.equiposAdicionales,
         estaciones: formulario.estaciones,
+        justificacionExceso: formulario.justificacionExceso,
         afiliacion: formulario.afiliacion
       },
       {
