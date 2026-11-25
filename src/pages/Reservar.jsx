@@ -94,11 +94,7 @@ function formularioLimpio(u) {
     estaciones: 1,
     apoyoTecnico: "",
     observaciones: "",
-    salidaDeBienes: false,
     equiposAdicionales: [], // [{ id, motivo }]
-    equiposSalida: [], // [id]
-    fechaRegreso: "",
-    destino: "",
     // Pacientes simulados, especificaciones y duración editable
     pacientesSimulados: false,
     cantidadPacientes: 1,
@@ -133,11 +129,7 @@ function datosDesdeReservaAnterior(reserva, practicas, usuarioActual) {
     estaciones: reserva.estaciones || 1,
     apoyoTecnico: reserva.apoyoTecnico || "",
     observaciones: reserva.observaciones || "",
-    salidaDeBienes: false,
     equiposAdicionales: reserva.equiposAdicionales || [],
-    equiposSalida: [],
-    fechaRegreso: "",
-    destino: "",
     pacientesSimulados: reserva.pacientesSimulados || false,
     cantidadPacientes: reserva.cantidadPacientes || 1,
     guionCaso: reserva.guionCaso || "",
@@ -157,7 +149,6 @@ export default function Reservar() {
     agregarReserva,
     actualizarReserva,
     actualizarEstadoReserva,
-    agregarSalida,
     rolActual,
     usuarioActual
   } = useApp();
@@ -183,7 +174,6 @@ export default function Reservar() {
   // Reserva recién creada o actualizada para mostrar en el comprobante de éxito
   const [reservaCreada, setReservaCreada] = useState(null);
   const [fueEdicion, setFueEdicion] = useState(false);
-  const [salidaGenerada, setSalidaGenerada] = useState(false);
 
   // Cancelación de reservas
   const [reservaACancelar, setReservaACancelar] = useState(null);
@@ -214,7 +204,6 @@ export default function Reservar() {
           horaFin: finCalculada,
           estudiantes: pObj.grupoReferencia || pObj.maxEstudiantes || prev.estudiantes,
           equiposAdicionales: adicionalesLimpios,
-          equiposSalida: []
         };
       });
       setFormularioTocado(true);
@@ -252,9 +241,6 @@ export default function Reservar() {
         diasSemana: formulario.diasSemana,
         fechasElegidas: formulario.fechasElegidas,
         equiposAdicionales: formulario.equiposAdicionales,
-        salidaDeBienes: formulario.salidaDeBienes,
-        equiposSalida: formulario.equiposSalida,
-        fechaRegreso: formulario.fechaRegreso,
         afiliacion: formulario.afiliacion
       },
       {
@@ -357,7 +343,6 @@ export default function Reservar() {
         horaFin: finCalculada,
         estudiantes: nuevosEstudiantes,
         equiposAdicionales: adicionalesLimpios,
-        equiposSalida: []
       };
     });
   };
@@ -410,7 +395,6 @@ export default function Reservar() {
     setFormulario((prev) => ({
       ...prev,
       equiposAdicionales: prev.equiposAdicionales.filter((e) => e.id !== id),
-      equiposSalida: prev.equiposSalida.filter((eqId) => eqId !== id)
     }));
   };
  
@@ -427,19 +411,6 @@ export default function Reservar() {
     });
   };
 
-  // Manejo de salida de bienes
-  const alternarEquipoSalida = (id) => {
-    setFormularioTocado(true);
-    setFormulario((prev) => {
-      const existe = prev.equiposSalida.includes(id);
-      return {
-        ...prev,
-        equiposSalida: existe
-          ? prev.equiposSalida.filter((eqId) => eqId !== id)
-          : [...prev.equiposSalida, id]
-      };
-    });
-  };
  
   // Aplicar sugerencias de horarios y espacios alternativos
   const aplicarHorarioAlternativo = (horaInicio, horaFin) => {
@@ -472,11 +443,6 @@ export default function Reservar() {
       motivo: e.motivo
     }));
 
-    const tieneSalida = Boolean(formulario.salidaDeBienes && formulario.equiposSalida?.length);
-    const salidaId = tieneSalida
-      ? reservaEnEdicion?.salidaBienes?.id || `sal-res-${Date.now().toString().slice(-4)}`
-      : null;
-
     const payload = {
       practica: formulario.practicaId, // ID pr-00X
       espacio: formulario.espacio,
@@ -489,23 +455,11 @@ export default function Reservar() {
       estudiantes: Number(formulario.estudiantes),
       programa: formulario.programa,
       tipo: formulario.tipo,
-      salidaDeBienes: Boolean(formulario.salidaDeBienes),
       observaciones: formulario.observaciones,
       ...(!reservaEnEdicion
-        ? { estadoMontaje: "pendiente_montaje", asistencia: null }
+        ? { estadoMontaje: "pendiente_montaje", asistencia: null, salidaDeBienes: false }
         : {}),
       equipos: [...equiposBase, ...equiposAdic],
-      salidaBienes: tieneSalida
-        ? {
-            id: salidaId,
-            estado: reservaEnEdicion?.salidaBienes?.estado || "pendiente",
-            destino: formulario.destino || "Práctica extramural",
-            responsable: formulario.docente,
-            fechaSalida: formulario.fecha,
-            fechaRegreso: formulario.fechaRegreso || formulario.fecha,
-            equipos: formulario.equiposSalida
-          }
-        : null,
       // Extras y complementos acordados
       correo: formulario.correo,
       afiliacion: formulario.afiliacion,
@@ -513,9 +467,6 @@ export default function Reservar() {
       estaciones: Number(formulario.estaciones),
       apoyoTecnico: formulario.apoyoTecnico || "Sin apoyo",
       equiposAdicionales: formulario.equiposAdicionales,
-      equiposSalida: formulario.equiposSalida,
-      fechaRegreso: formulario.fechaRegreso,
-      destino: formulario.destino,
       fechaHasta: formulario.fechaHasta,
       frecuencia: formulario.frecuencia,
       diasSemana: formulario.diasSemana,
@@ -534,28 +485,10 @@ export default function Reservar() {
       const actualizada = actualizarReserva(reservaEnEdicion.id, payload);
       setReservaCreada(actualizada);
       setFueEdicion(true);
-      setSalidaGenerada(false);
     } else {
       const nueva = agregarReserva(payload);
-      if (tieneSalida) {
-        agregarSalida({
-          id: salidaId,
-          reservaId: nueva.id,
-          equipo: formulario.equiposSalida[0],
-          elementos: formulario.equiposSalida.map((eqId) => ({ id: eqId, cantidad: 1 })),
-          solicitante: formulario.docente,
-          destino: formulario.destino || "Práctica extramural",
-          motivo: practicaSeleccionada?.nombre ? `Docencia — ${practicaSeleccionada.nombre}` : "Docencia",
-          fechaSalida: formulario.fecha,
-          fechaRegreso: formulario.fechaRegreso || formulario.fecha,
-          vistoBuenoInventarios: false,
-          vistoBuenoVigilancia: false,
-          observacion: formulario.observaciones || undefined
-        });
-      }
       setReservaCreada(nueva);
       setFueEdicion(false);
-      setSalidaGenerada(tieneSalida);
     }
 
     setReservaEnEdicion(null);
@@ -572,7 +505,6 @@ export default function Reservar() {
     setFormularioTocado(false);
     setReservaCreada(null);
     setFueEdicion(false);
-    setSalidaGenerada(false);
     setPaso(1);
   };
  
@@ -615,11 +547,7 @@ export default function Reservar() {
       estaciones: reserva.estaciones || 1,
       apoyoTecnico: reserva.apoyoTecnico || "Montaje y desmontaje",
       observaciones: reserva.observaciones || "",
-      salidaDeBienes: Boolean(reserva.salidaDeBienes),
       equiposAdicionales: reserva.equiposAdicionales || [],
-      equiposSalida: reserva.equiposSalida || reserva.salidaBienes?.equipos || [],
-      fechaRegreso: reserva.fechaRegreso || reserva.salidaBienes?.fechaRegreso || "",
-      destino: reserva.destino || reserva.salidaBienes?.destino || "",
       pacientesSimulados: reserva.pacientesSimulados || false,
       cantidadPacientes: reserva.cantidadPacientes || 1,
       guionCaso: reserva.guionCaso || "",
@@ -631,7 +559,6 @@ export default function Reservar() {
     setDecisionPrecarga(null);
     setFormularioTocado(true);
     setFueEdicion(false);
-    setSalidaGenerada(false);
     setPaso(1);
     setPestanaActiva("nueva");
   };
@@ -643,7 +570,6 @@ export default function Reservar() {
     setReservaEnEdicion(null);
     setReservaCreada(null);
     setFueEdicion(false);
-    setSalidaGenerada(false);
     setReutilizandoDe(reserva.id);
     setDecisionPrecarga("si");
     setFormularioTocado(true);
@@ -890,7 +816,6 @@ export default function Reservar() {
                 agregarEquipoAdicional={agregarEquipoAdicional}
                 removerEquipoAdicional={removerEquipoAdicional}
                 alternarModuloUnido={alternarModuloUnido}
-                alternarEquipoSalida={alternarEquipoSalida}
                 aplicarHorarioAlternativo={aplicarHorarioAlternativo}
                 aplicarEspacioAlternativo={aplicarEspacioAlternativo}
                 onContinuar={() => setPaso(2)}
@@ -920,7 +845,6 @@ export default function Reservar() {
             <PasoExito
               reserva={reservaCreada}
               fueEdicion={fueEdicion}
-              salidaGenerada={salidaGenerada}
               practicas={practicas}
               espacios={espacios}
               equipos={equipos}
@@ -1046,7 +970,6 @@ function PasoFormulario({
   agregarEquipoAdicional,
   removerEquipoAdicional,
   alternarModuloUnido,
-  alternarEquipoSalida,
   aplicarHorarioAlternativo,
   aplicarEspacioAlternativo,
   onContinuar,
@@ -1578,71 +1501,6 @@ function PasoFormulario({
             ayuda="Configuraciones o escenarios específicos que el técnico debe preparar en los simuladores"
           />
 
-          {/* Salida de bienes */}
-          <div className="reservar-checkbox-salida">
-            <label className="reservar-label-checkbox">
-              <input
-                type="checkbox"
-                name="salidaDeBienes"
-                checked={formulario.salidaDeBienes}
-                onChange={manejarCambio}
-              />
-              <span>
-                Requiere solicitud de <strong>Salida de Bienes</strong> (traslado de equipos e instrumental fuera de las instalaciones).
-              </span>
-            </label>
-
-            {formulario.salidaDeBienes && (
-              <div className="reservar-salida-detalles">
-                <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--texto)" }}>
-                  Equipos de esta reserva a retirar:
-                </span>
-                {porCampo.equiposSalida && (
-                  <span className="campo-mensaje-error">{porCampo.equiposSalida}</span>
-                )}
-                <div className="reservar-salida-equipos-lista">
-                  {resultadoValidacion.equipos.length === 0 ? (
-                    <span className="texto-suave" style={{ fontSize: "0.85rem" }}>
-                      Selecciona una práctica para cargar los equipos disponibles.
-                    </span>
-                  ) : (
-                    resultadoValidacion.equipos.map((eq) => (
-                      <label key={eq.id} className="reservar-salida-equipo-check">
-                        <input
-                          type="checkbox"
-                          checked={formulario.equiposSalida.includes(eq.id)}
-                          onChange={() => alternarEquipoSalida(eq.id)}
-                        />
-                        <span>
-                          <strong>{eq.nombre}</strong> (Serial: {eq.serial})
-                        </span>
-                      </label>
-                    ))
-                  )}
-                </div>
-
-                <div className="reservar-fila-doble">
-                  <CampoFormulario
-                    label="Fecha tentativa de regreso"
-                    nombre="fechaRegreso"
-                    tipo="date"
-                    min={formulario.fecha || hoyISO()}
-                    valor={formulario.fechaRegreso}
-                    onChange={manejarCambio}
-                    error={porCampo.fechaRegreso}
-                    requerido
-                  />
-                  <CampoFormulario
-                    label="Destino o sede externa"
-                    nombre="destino"
-                    valor={formulario.destino}
-                    onChange={manejarCambio}
-                    placeholder="Ej. Hospital San Vicente, Sede Robledo..."
-                  />
-                </div>
-              </div>
-            )}
-          </div>
         </Tarjeta>
  
         {/* Botones de acción del formulario */}
@@ -2113,30 +1971,6 @@ function PasoResumen({
               </div>
             )}
             <div className="reservar-dato-fila">
-              <span className="reservar-dato-label">Salida de bienes:</span>
-              <span className="reservar-dato-valor">
-                {formulario.salidaDeBienes ? "Sí, solicitada" : "No requiere"}
-              </span>
-            </div>
-            {formulario.salidaDeBienes && (
-              <>
-                <div className="reservar-dato-fila">
-                  <span className="reservar-dato-label">Fecha de regreso:</span>
-                  <span className="reservar-dato-valor">{formulario.fechaRegreso}</span>
-                </div>
-                <div className="reservar-dato-fila">
-                  <span className="reservar-dato-label">Destino:</span>
-                  <span className="reservar-dato-valor">{formulario.destino || "No especificado"}</span>
-                </div>
-                <div className="reservar-dato-fila">
-                  <span className="reservar-dato-label">Equipos a retirar:</span>
-                  <span className="reservar-dato-valor">
-                    {formulario.equiposSalida.length} equipos marcados
-                  </span>
-                </div>
-              </>
-            )}
-            <div className="reservar-dato-fila">
               <span className="reservar-dato-label">Observaciones generales:</span>
               <span className="reservar-dato-valor">
                 {formulario.observaciones || "Sin observaciones adicionales"}
@@ -2171,7 +2005,6 @@ function PasoResumen({
 function PasoExito({
   reserva,
   fueEdicion = false,
-  salidaGenerada = false,
   practicas,
   espacios,
   equipos,
@@ -2210,13 +2043,6 @@ function PasoExito({
           </div>
         )}
 
-        {salidaGenerada && (
-          <div style={{ width: "100%", textAlign: "left" }}>
-            <Alerta tipo="info" titulo="Salida de bienes">
-              Se generó la solicitud de salida de bienes.
-            </Alerta>
-          </div>
-        )}
  
         {/* Resumen del turno */}
         <div className="reservar-exito-resumen-mini">
@@ -2534,9 +2360,6 @@ function DocumentoImprimible({
           </div>
           <div>
             <strong>Apoyo Técnico Requerido:</strong> {formulario.apoyoTecnico || "No especificado"}
-          </div>
-          <div>
-            <strong>Salida de Bienes:</strong> {formulario.salidaDeBienes ? "Sí, solicitada" : "No"}
           </div>
         </div>
       </div>
