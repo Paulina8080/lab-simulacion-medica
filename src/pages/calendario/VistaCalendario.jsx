@@ -105,13 +105,23 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
   const abrirPantalla = () => window.open("/pantalla/calendario", "calendario-laboratorio", "noopener");
 
   // Mantener reserva seleccionada sincronizada con los cambios de estado en tiempo real
-  const reservaModalActual = reservaModal
+  const reservaBaseModal = reservaModal
     ? reservas.find((r) => r.id === reservaModal.id) || reservaModal
+    : null;
+  const fechaSesionModal = reservaModal?.fechaSesion || reservaBaseModal?.fecha || null;
+  const reservaModalActual = reservaBaseModal
+    ? {
+        ...reservaBaseModal,
+        estado: estadoDeSesion(reservaBaseModal, fechaSesionModal),
+        asistencia:
+          reservaBaseModal.asistenciaPorFecha?.[fechaSesionModal] ??
+          (reservaBaseModal.fechasSemestre?.length > 1 ? null : reservaBaseModal.asistencia)
+      }
     : null;
 
   // Validación de inicio de sesión según reloj simulado para habilitar asistencia
-  const inicioSesion = reservaModalActual
-    ? new Date(`${reservaModalActual.fecha}T${reservaModalActual.horaInicio}:00`)
+  const inicioSesion = reservaModalActual && fechaSesionModal
+    ? new Date(`${fechaSesionModal}T${reservaModalActual.horaInicio}:00`)
     : null;
   const fechaHoraActual = new Date(relojSimulado);
   const sesionIniciada = Boolean(
@@ -200,7 +210,12 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
 
       {vista === "dia" ? (
         <Tarjeta padding="ninguno" className="tarjeta-grilla-calendario">
-          <GrillaDia espacios={espaciosVisibles} reservas={delDia(fecha)} nombrePractica={nombrePractica} onSeleccionar={setReservaModal} />
+          <GrillaDia
+            espacios={espaciosVisibles}
+            reservas={delDia(fecha)}
+            nombrePractica={nombrePractica}
+            onSeleccionar={(r) => setReservaModal({ ...r, fechaSesion: fecha })}
+          />
         </Tarjeta>
       ) : (
         <div className="semana-bloques">
@@ -231,7 +246,13 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                   </div>
                 </header>
                 {lista.length > 0 && (
-                  <GrillaDia espacios={espaciosVisibles} reservas={lista} nombrePractica={nombrePractica} onSeleccionar={setReservaModal} compacta />
+                  <GrillaDia
+                    espacios={espaciosVisibles}
+                    reservas={lista}
+                    nombrePractica={nombrePractica}
+                    onSeleccionar={(r) => setReservaModal({ ...r, fechaSesion: dia })}
+                    compacta
+                  />
                 )}
               </section>
             );
@@ -258,7 +279,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
             </div>
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Horario</span>
-              <span>{formatearFecha(reservaModalActual.fecha)} | {reservaModalActual.horaInicio} a {reservaModalActual.horaFin}</span>
+              <span>{formatearFecha(fechaSesionModal)} | {reservaModalActual.horaInicio} a {reservaModalActual.horaFin}</span>
             </div>
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Docente</span>
@@ -345,7 +366,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                     cursor: puedeEditarOperacion && sesionIniciada ? "pointer" : "not-allowed"
                   }}
                   disabled={!puedeEditarOperacion || !sesionIniciada}
-                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "asistio")}
+                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "asistio", fechaSesionModal)}
                   title={!puedeEditarOperacion ? "Solo Técnico puede registrar asistencia" : ""}
                 >
                   <CheckCircle2 size={15} style={{ color: "#43b649" }} />
@@ -363,7 +384,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                     cursor: puedeEditarOperacion && sesionIniciada ? "pointer" : "not-allowed"
                   }}
                   disabled={!puedeEditarOperacion || !sesionIniciada}
-                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "no_asistio")}
+                  onClick={() => puedeEditarOperacion && registrarAsistenciaReserva(reservaModalActual.id, "no_asistio", fechaSesionModal)}
                   title={!puedeEditarOperacion ? "Solo Técnico puede registrar asistencia" : ""}
                 >
                   <XCircle size={15} style={{ color: "#ef434d" }} />

@@ -362,7 +362,53 @@ export function AppProvider({ children }) {
     mostrarNotificacion(`Estado de montaje actualizado: ${nuevoEstadoMontaje.replace('_', ' ')}`, "info");
   };
 
-  const registrarAsistenciaReserva = (id, asistencia) => {
+  const registrarAsistenciaReserva = (id, asistencia, fecha) => {
+    const resActual = reservas.find((r) => r.id === id);
+    const fechas = resActual?.fechasSemestre?.length ? resActual.fechasSemestre : [];
+    const esRecurrente = fechas.length > 1;
+
+    if (esRecurrente && fecha) {
+      const nuevoEstado =
+        asistencia === "no_asistio"
+          ? "no_asistio"
+          : asistencia === "asistio"
+            ? "usada"
+            : null;
+      if (nuevoEstado) {
+        actualizarEstadoSesion(id, fecha, nuevoEstado);
+      }
+      setReservas((prev) =>
+        prev.map((r) =>
+          r.id === id
+            ? {
+                ...r,
+                asistenciaPorFecha: {
+                  ...(r.asistenciaPorFecha || {}),
+                  [fecha]: asistencia
+                }
+              }
+            : r
+        )
+      );
+      try {
+        window.dispatchEvent(
+          new CustomEvent("asistencia-registrada", {
+            detail: { id, asistencia, fecha }
+          })
+        );
+      } catch (e) {}
+
+      if (asistencia === "no_asistio") {
+        mostrarNotificacion(
+          `Sesión ${fecha} de reserva #${id}: Se registró NO ASISTENCIA. El espacio queda liberado en esa fecha.`,
+          "aviso"
+        );
+      } else {
+        mostrarNotificacion(`Sesión ${fecha} de reserva #${id}: Asistencia confirmada.`, "exito");
+      }
+      return;
+    }
+
     const ahora = ahoraISO();
     const por = usuarioActual?.nombre || "Técnico";
     setReservas((prev) =>
