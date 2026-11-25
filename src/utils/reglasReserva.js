@@ -203,16 +203,34 @@ const solapa = (ini1, fin1, ini2, fin2) => ini1 < fin2 && ini2 < fin1;
 
 /* ---------- validación principal ---------- */
 
-/** Unidades de un equipo que necesita una práctica según el número de estudiantes. */
-export function unidadesNecesarias(practica, estudiantes, eq) {
+/** Estaciones como entero >= 1 (valor ausente o inválido cuenta como 1). */
+export function normalizarEstaciones(valor) {
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+/** Estudiantes por estación = ceil(estudiantes / estaciones). */
+export function estudiantesPorEstacion(estudiantes, estaciones = 1) {
+  const n = Number(estudiantes) || 0;
+  return Math.ceil(n / normalizarEstaciones(estaciones));
+}
+
+/**
+ * Unidades de un equipo que necesita una práctica: el juego de una estación
+ * (calculado con los estudiantes por estación) multiplicado por las estaciones.
+ * Con 1 estación el resultado es el mismo de siempre.
+ */
+export function unidadesNecesarias(practica, estudiantes, eq, estaciones = 1) {
   if (!eq?.tipo || !practica?.recursos?.length) return 1;
-  const rec = calcularRecursos(practica, estudiantes).find((r) => r.tipo === eq.tipo);
-  return rec ? rec.cantidad : 1;
+  const k = normalizarEstaciones(estaciones);
+  const base = k === 1 ? estudiantes : estudiantesPorEstacion(estudiantes, k);
+  const rec = calcularRecursos(practica, base).find((r) => r.tipo === eq.tipo);
+  return rec ? rec.cantidad * k : 1;
 }
 
 /**
  * @param {object} datos  { id?, practicaId, espacio, espaciosUnidos?, fecha, horaInicio, horaFin,
- *                          estudiantes, tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
+ *                          estudiantes, estaciones?, tipo, fechaHasta?, equiposAdicionales?, salidaDeBienes?,
  *                          equiposSalida?, fechaRegreso?, afiliacion? }
  * @param {object} ctx    { reservas, espacios, practicas, equipos, hoy? }
  * @returns {{ esValido, errores, advertencias, porCampo, equipos, montajeMin,
@@ -301,6 +319,22 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     );
   }
   if (!(nEstudiantes >= 1)) err("estudiantes", "Indica cuántos estudiantes asistirán.");
+
+  /* 3b. Estaciones en paralelo: entero, 1–10 y no más que estudiantes */
+  const rawEstaciones = datos.estaciones ?? 1;
+  const nEstaciones = Number(rawEstaciones);
+  if (rawEstaciones === "" || !Number.isFinite(nEstaciones)) {
+    err("estaciones", "Indica cuántas estaciones en paralelo habrá.");
+  } else if (!Number.isInteger(nEstaciones)) {
+    err("estaciones", "Las estaciones deben ser un número entero.");
+  } else if (nEstaciones < 1) {
+    err("estaciones", "Debe haber al menos 1 estación.");
+  } else if (nEstaciones > 10) {
+    err("estaciones", "Se permiten como máximo 10 estaciones en paralelo.");
+  } else if (nEstudiantes >= 1 && nEstaciones > nEstudiantes) {
+    err("estaciones", "Las estaciones no pueden superar el número de estudiantes.");
+  }
+  const estacionesUsadas = normalizarEstaciones(nEstaciones);
   if (practica && espacio && nEstudiantes > 0 && nEstudiantes <= practica.maxEstudiantes && aforoExcedido) {
     const nombresEspacios = [espacio, ...unidosEspacios].map((e) => e.nombre).join(" + ");
     advertencias.push(
@@ -442,7 +476,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
             const eq = equipos.find((e) => e.id === id);
             const prev = usoDia.get(id) || { usadas: 0, huellas: [] };
             usoDia.set(id, {
-              usadas: prev.usadas + unidadesNecesarias(rPractica, r.estudiantes, eq),
+              usadas: prev.usadas + unidadesNecesarias(rPractica, r.estudiantes, eq, r.estaciones || 1),
               huellas: [...prev.huellas, huella]
             });
           });
@@ -464,7 +498,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     const libres = Math.max(0, totales - (uso?.usadas || 0));
     const necesarias = idsAdicionales.includes(id) && !(practica?.equipos || []).includes(id)
       ? 1
-      : unidadesNecesarias(practica, datos.estudiantes, eq);
+      : unidadesNecesarias(practica, datos.estudiantes, eq, estacionesUsadas);
     cantidades.set(id, { necesarias, libres, totales: eq.cantidadTotal || 1, suficiente: necesarias <= libres });
     if (eq.estado === "fuera_de_servicio") return;
     if (necesarias > libres) {
@@ -474,7 +508,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
       });
       err(
         "estudiantes",
-        `${eq.nombre}: se necesitan ${necesarias} para ${datos.estudiantes} estudiantes y solo hay ${libres} disponible(s)${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
+        `Se necesitan ${necesarias} unidades de ${eq.nombre} para ${estacionesUsadas} ${estacionesUsadas === 1 ? "estación" : "estaciones"}; solo hay ${libres} libre${libres === 1 ? "" : "s"}${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
       );
     } else if (uso) {
       estadoEquipo.set(id, { estado: "disponible", detalle: `Alcanza: ${libres} libres en esa franja` });

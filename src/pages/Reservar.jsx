@@ -41,7 +41,9 @@ import {
   sumarDias,
   DIAS_SEMANA,
   diasEfectivos,
-  describirRecurrencia
+  describirRecurrencia,
+  unidadesNecesarias,
+  estudiantesPorEstacion
 } from "../utils/reglasReserva";
 import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
@@ -152,6 +154,12 @@ function formatoDuracion(minutos) {
 const minutosATextoHoras = (min) =>
   min === "" || !Number.isFinite(Number(min)) ? "" : String(Math.round((Number(min) / 60) * 100) / 100);
 
+// "N estaciones · ≈ X estudiantes por estación"
+function textoEstaciones({ estudiantes, estaciones }) {
+  const n = Number(estaciones) || 1;
+  return `${n} ${n === 1 ? "estación" : "estaciones"} · ≈ ${estudiantesPorEstacion(estudiantes, n)} estudiantes por estación`;
+}
+
 // Texto en horas → minutos enteros como texto; vacío si es inválido o no positivo
 const textoHorasAMinutos = (texto) => {
   const horas = Number(texto);
@@ -261,6 +269,7 @@ export default function Reservar() {
         diasSemana: formulario.diasSemana,
         fechasElegidas: formulario.fechasElegidas,
         equiposAdicionales: formulario.equiposAdicionales,
+        estaciones: formulario.estaciones,
         afiliacion: formulario.afiliacion
       },
       {
@@ -453,9 +462,15 @@ export default function Reservar() {
  
   // Confirmar reserva final
   const confirmarReservaFinal = () => {
+    // Cantidad real por equipo: juego por estación × estaciones
     const equiposBase = (practicaSeleccionada?.equipos || []).map((eqId) => ({
       equipoId: eqId,
-      cantidad: 1
+      cantidad: unidadesNecesarias(
+        practicaSeleccionada,
+        formulario.estudiantes,
+        equipos.find((e) => e.id === eqId),
+        formulario.estaciones
+      )
     }));
     const equiposAdic = (formulario.equiposAdicionales || []).map((e) => ({
       equipoId: e.id,
@@ -1498,7 +1513,12 @@ function PasoFormulario({
               max={10}
               valor={formulario.estaciones}
               onChange={manejarCambio}
-              ayuda="Número de grupos simultáneos"
+              error={porCampo.estaciones}
+              ayuda={
+                Number(formulario.estudiantes) > 0 && Number(formulario.estaciones) >= 1
+                  ? `≈ ${estudiantesPorEstacion(formulario.estudiantes, formulario.estaciones)} estudiantes por estación`
+                  : "Número de grupos simultáneos"
+              }
             />
             <CampoFormulario
               label="Apoyo técnico"
@@ -1938,7 +1958,7 @@ function PasoResumen({
             <div className="reservar-dato-fila">
               <span className="reservar-dato-label">Asistentes:</span>
               <span className="reservar-dato-valor">
-                {formulario.estudiantes} estudiantes ({formulario.estaciones} estaciones)
+                {formulario.estudiantes} estudiantes · {textoEstaciones(formulario)}
               </span>
             </div>
             <div className="reservar-dato-fila">
@@ -2430,7 +2450,7 @@ function DocumentoImprimible({
             <strong>Tiempo Técnico de Montaje:</strong> {resultadoValidacion.montajeMin} min (Desde las {resultadoValidacion.inicioMontaje})
           </div>
           <div>
-            <strong>Capacidad / Asistentes:</strong> {formulario.estudiantes} estudiantes ({formulario.estaciones} estaciones)
+            <strong>Capacidad / Asistentes:</strong> {formulario.estudiantes} estudiantes · {textoEstaciones(formulario)}
           </div>
           <div>
             <strong>Apoyo Técnico Requerido:</strong> {formulario.apoyoTecnico || "No especificado"}
