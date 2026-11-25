@@ -983,3 +983,22 @@
   background: rgba(239, 67, 77, 0.12);
   color: var(--color-rojo);
 }
+
+/* --------------------------------------------------------------------------
+   Aviso de precarga de reserva anterior (Parte E)
+   -------------------------------------------------------------------------- */
+.reservar-precarga-aviso {
+  margin-bottom: 1rem;
+}
+
+.reservar-precarga-resumen {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.88rem;
+  color: var(--texto);
+}
+
+.reservar-precarga-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
