@@ -1036,8 +1036,17 @@ function PasoFormulario({
 }) {
   const { porCampo: porCampoRaw, errores: erroresRaw, advertencias, esValido, alternativas } =
     resultadoValidacion;
-  const porCampo = mostrarValidacion ? porCampoRaw : {};
-  const errores = mostrarValidacion ? erroresRaw : [];
+  // Justificación vacía y sin escribir: se muestra como ayuda, no como error (la regla sigue bloqueando)
+  const justificacionSinEscribir = !String(formulario.justificacionExceso || "").trim();
+  const errorJustificacionOculto = justificacionSinEscribir ? porCampoRaw.justificacionExceso : null;
+  const porCampo = mostrarValidacion
+    ? errorJustificacionOculto
+      ? { ...porCampoRaw, justificacionExceso: undefined }
+      : porCampoRaw
+    : {};
+  const errores = mostrarValidacion
+    ? erroresRaw.filter((m) => m !== errorJustificacionOculto)
+    : [];
   const { rolActual } = useApp();
   const datosBloqueados = rolActual === "Docente";
 
@@ -1577,7 +1586,7 @@ function PasoFormulario({
                 requerido
                 filas={2}
                 placeholder="Ej. Se unen dos grupos de la misma asignatura por cruce de horario..."
-                ayuda={`Pides ${formulario.estudiantes} estudiantes y la práctica admite ${practicaSeleccionada?.maxEstudiantes ?? "—"}. El técnico debe aprobarlo (mínimo 15 caracteres).`}
+                ayuda="Cuéntanos por qué tu grupo supera el cupo estándar de la práctica (mínimo 15 caracteres)."
               />
             </div>
           )}

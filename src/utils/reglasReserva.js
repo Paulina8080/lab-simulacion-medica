@@ -329,7 +329,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
       `Superas el cupo estándar de la práctica (${practica.maxEstudiantes}). La solicitud quedará sujeta a aprobación especial.`
     );
     if (String(datos.justificacionExceso || "").trim().length < 15) {
-      err("justificacionExceso", "Explica por qué necesitas más estudiantes que el cupo estándar de la práctica.");
+      err("justificacionExceso", "Escribe al menos 15 caracteres para explicar el motivo.");
     }
   }
 
