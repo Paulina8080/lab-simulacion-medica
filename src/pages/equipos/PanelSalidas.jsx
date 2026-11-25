@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Plus, User, MapPin, CalendarClock, Check, X, Truck, Undo2, AlertTriangle, Download, ShieldCheck } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import Tarjeta from "../../components/Tarjeta";
@@ -45,15 +45,6 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
 
   const [filtro, setFiltro] = useState("todas");
 
-  // Llegada desde una notificación: desplaza hasta el elemento resaltado
-  useEffect(() => {
-    if (!resaltada) return;
-    const t = setTimeout(() => {
-      const el = document.querySelector(`[data-fila-id="${CSS.escape(resaltada)}"]`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 150);
-    return () => clearTimeout(t);
-  }, [resaltada]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [form, setForm] = useState(FORM_VACIO);
   const [errores, setErrores] = useState({});

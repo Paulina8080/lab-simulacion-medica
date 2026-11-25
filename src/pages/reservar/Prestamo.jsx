@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Plus, Trash2, Send, PackageCheck, MapPin, CalendarClock, User } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import Tarjeta from "../../components/Tarjeta";
@@ -208,15 +208,6 @@ export function FormularioPrestamo({ onVerMisPrestamos }) {
 
 export function MisPrestamos({ resaltada }) {
   const { salidas, equipos, usuarioActual } = useApp();
-  // Llegada desde una notificación: desplaza hasta el elemento resaltado
-  useEffect(() => {
-    if (!resaltada) return;
-    const t = setTimeout(() => {
-      const el = document.querySelector(`[data-fila-id="${CSS.escape(resaltada)}"]`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 150);
-    return () => clearTimeout(t);
-  }, [resaltada]);
 
   const mios = salidas.filter((s) => s.solicitanteId === usuarioActual.id || s.solicitante === usuarioActual.nombre);
   const nombre = (id) => equipos.find((e) => e.id === id)?.nombre || id;

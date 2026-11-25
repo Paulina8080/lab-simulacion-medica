@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import { Stethoscope, Package, Truck, Boxes, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import PanelEquipos from "./equipos/PanelEquipos";
@@ -13,9 +13,11 @@ export default function Equipos() {
   const { equipos, paquetes, rolActual, salidas, setSalidas } = useApp();
 
   // Llegada desde una notificación: ?salida=ID abre "Salida de bienes" resaltando esa solicitud
-  const [searchParams] = useSearchParams();
-  const salidaResaltada = searchParams.get("salida");
-  const [pestana, setPestana] = useState(salidaResaltada ? "salida" : "equipos");
+  const { resaltado: salidaResaltada, llegada: llegadaSalida } = useResaltadoTemporal("salida");
+  const [pestana, setPestana] = useState(llegadaSalida ? "salida" : "equipos");
+  useEffect(() => {
+    if (llegadaSalida) setPestana("salida");
+  }, [llegadaSalida]);
   const [filtroEstado, setFiltroEstado] = useState("todos");
   // Cambios de estado hechos en la demo; no se persisten ni afectan otras pantallas
   const [estadosLocales, setEstadosLocales] = useState({});

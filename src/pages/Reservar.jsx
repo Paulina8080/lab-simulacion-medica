@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Calendar,
   Clock,
@@ -51,6 +51,7 @@ import { calcularRecursos } from "../data/practicas";
 import { formatoFechaHora } from "../utils/fechas";
 import { calcularDisponibilidadEquipo } from "../utils/trazabilidad";
 import { observacionParaDocente } from "../utils/alertas";
+import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import { FormularioPrestamo, MisPrestamos } from "./reservar/Prestamo";
 import "./Reservar.css";
  
@@ -193,12 +194,11 @@ export default function Reservar() {
   const [pestanaActiva, setPestanaActiva] = useState("nueva");
 
   // Llegada desde una notificación: ?reserva=ID o ?salida=ID abre "Mis solicitudes" resaltando el elemento
-  const reservaResaltada = searchParams.get("reserva");
-  const salidaResaltada = searchParams.get("salida");
-  const llaveUbicacion = useLocation().key;
+  const { resaltado: reservaResaltada, llegada: llegadaReserva } = useResaltadoTemporal("reserva");
+  const { resaltado: salidaResaltada, llegada: llegadaSalida } = useResaltadoTemporal("salida");
   useEffect(() => {
-    if (reservaResaltada || salidaResaltada) setPestanaActiva("mis-reservas");
-  }, [reservaResaltada, salidaResaltada, llaveUbicacion]);
+    if (llegadaReserva || llegadaSalida) setPestanaActiva("mis-reservas");
+  }, [llegadaReserva, llegadaSalida]);
   // 'espacio' = reserva de práctica con espacio | 'prestamo' = solo sacar elementos
   const [tipoSolicitud, setTipoSolicitud] = useState("espacio");
  
@@ -2336,15 +2336,6 @@ function MisReservas({
   onSolicitarCancelar
 }) {
   const hoy = hoyISO();
-  // Llegada desde una notificación: desplaza hasta el elemento resaltado
-  useEffect(() => {
-    if (!resaltada) return;
-    const t = setTimeout(() => {
-      const el = document.querySelector(`[data-fila-id="${CSS.escape(resaltada)}"]`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 150);
-    return () => clearTimeout(t);
-  }, [resaltada]);
 
   const { usuarioActual } = useApp();
  

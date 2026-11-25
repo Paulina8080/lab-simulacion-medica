@@ -439,7 +439,21 @@ div.texto-mini { display: flex; }
 
 
 /* Solicitud de salida a la que se llegó desde una notificación */
+@keyframes resaltar-tarjeta {
+  0%, 55% {
+    box-shadow: 0 0 0 2px var(--color-naranja);
+    background-color: #ffe3a8;
+  }
+}
+
 .tarjeta-resaltada {
   box-shadow: 0 0 0 2px var(--color-naranja);
-  background-color: #fff6e0;
+  background-color: #ffe3a8;
+  animation: resaltar-tarjeta 4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-resaltada {
+    animation: none;
+  }
 }

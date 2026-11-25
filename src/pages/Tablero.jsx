@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   CalendarDays,
   Clock,
@@ -23,6 +23,7 @@ import Alerta from "../components/Alerta";
 import Modal from "../components/Modal";
 import CampoFormulario from "../components/CampoFormulario";
 import { formatearFecha } from "../utils/estado";
+import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
 import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
@@ -30,6 +31,9 @@ import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
 /* Resumen de una línea con detalle desplegable (estado local por fila, no se guarda) */
 function DetalleFila({ fila, abiertoInicial = false }) {
   const [abierto, setAbierto] = useState(abiertoInicial);
+  useEffect(() => {
+    if (abiertoInicial) setAbierto(true);
+  }, [abiertoInicial]);
   const faltantes = fila.faltantesEquipos || [];
   const resumen = [];
   if (fila.excedeMaximo) resumen.push("Excede el cupo");
@@ -82,18 +86,8 @@ function DetalleFila({ fila, abiertoInicial = false }) {
 export default function Tablero() {
   const { rolActual, reservas, espacios, equipos, practicas, actualizarEstadoReserva } = useApp();
 
-  // Llegada desde una notificación: ?reserva=ID resalta y despliega esa solicitud
-  const [searchParams] = useSearchParams();
-  const ubicacion = useLocation();
-  const reservaResaltada = searchParams.get("reserva");
-  useEffect(() => {
-    if (!reservaResaltada) return;
-    const t = setTimeout(() => {
-      const el = document.querySelector(`[data-fila-id="${CSS.escape(reservaResaltada)}"]`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 150);
-    return () => clearTimeout(t);
-  }, [reservaResaltada, ubicacion.key]);
+  // Llegada desde una notificación: ?reserva=ID resalta un momento la fila y deja desplegado su detalle
+  const { resaltado: reservaResaltada, destino: reservaDestino } = useResaltadoTemporal("reserva");
 
   const [reservaARechazar, setReservaARechazar] = useState(null);
   const [motivoRechazo, setMotivoRechazo] = useState("");
@@ -216,7 +210,7 @@ export default function Tablero() {
           <span style={{ fontSize: "0.78rem", color: "var(--texto-suave)" }}>
             {fila.programa} ({fila.estudiantes} est.)
           </span>
-          <DetalleFila fila={fila} abiertoInicial={fila.id === reservaResaltada} />
+          <DetalleFila fila={fila} abiertoInicial={fila.id === reservaDestino} />
           <div style={{ fontSize: "0.74rem", color: "var(--texto-suave)" }}>
             Solicitada {formatoFechaHora(fila.fechaSolicitud)}
             {fila.creadaPor && fila.creadaPor !== fila.docente ? ` por ${fila.creadaPor}` : ""}
@@ -414,7 +408,7 @@ export default function Tablero() {
               columnas={columnasReservas}
               datos={(() => {
                 const primeras = reservas.slice(0, 5);
-                const destacada = reservaResaltada && reservas.find((r) => r.id === reservaResaltada);
+                const destacada = reservaDestino && reservas.find((r) => r.id === reservaDestino);
                 return destacada && !primeras.some((r) => r.id === destacada.id)
                   ? [destacada, ...primeras.slice(0, 4)]
                   : primeras;

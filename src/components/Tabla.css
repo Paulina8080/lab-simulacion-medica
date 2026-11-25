@@ -57,8 +57,26 @@
 
 
 /* Fila a la que se llegó desde una notificación */
-.tabla-fila-resaltada,
-.tabla-fila-resaltada:hover {
-  background-color: #fff6e0;
-  box-shadow: inset 4px 0 0 var(--color-naranja);
+/* Resaltado temporal (~4 s): borde y fondo marcados que se desvanecen al color normal de la fila */
+@keyframes resaltar-destino {
+  0%, 55% {
+    background-color: #ffe3a8;
+    box-shadow: inset 0 2px 0 var(--color-naranja), inset 0 -2px 0 var(--color-naranja);
+  }
+}
+
+.tabla-fila-resaltada > .tabla-td {
+  background-color: #ffe3a8;
+  box-shadow: inset 0 2px 0 var(--color-naranja), inset 0 -2px 0 var(--color-naranja);
+  animation: resaltar-destino 4s ease-out;
+}
+
+.tabla-fila-resaltada > .tabla-td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-naranja), inset 0 2px 0 var(--color-naranja), inset 0 -2px 0 var(--color-naranja);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabla-fila-resaltada > .tabla-td {
+    animation: none;
+  }
 }
