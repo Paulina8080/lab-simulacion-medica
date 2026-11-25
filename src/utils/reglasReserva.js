@@ -238,7 +238,7 @@ export function unidadesNecesarias(practica, estudiantes, eq, estaciones = 1) {
  * @param {object} ctx    { reservas, espacios, practicas, equipos, hoy? }
  * @returns {{ esValido, errores, advertencias, porCampo, equipos, montajeMin,
  *             inicioMontaje, requiereRevision, fechas, capacidadTotal,
- *             aforoExcedido, excedeMaximo, modulosParaUnir, alternativas }}
+ *             aforoExcedido, excedeMaximo, faltantesEquipos, modulosParaUnir, alternativas }}
  */
 export function validarReservaCompleta(datos, ctx, opciones = {}) {
   const { reservas = [], espacios = [], practicas = [], equipos = [], hoy = hoyISO() } = ctx;
@@ -503,6 +503,8 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
  
   /* 8b. ¿Alcanzan las unidades para el número de estudiantes? */
   const cantidades = new Map();
+  // Si la solicitud excede el cupo estándar, el faltante no bloquea: el técnico decide
+  const faltantesEquipos = [];
   idsNecesarios.forEach((id) => {
     const eq = equipos.find((e) => e.id === id);
     if (!eq) return;
@@ -519,6 +521,13 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
         estado: "ocupado",
         detalle: uso ? `Ocupadas ${uso.usadas} de ${totales} en esa franja` : `El laboratorio tiene ${totales}`
       });
+      if (excedeMaximo) {
+        faltantesEquipos.push({ equipoId: id, nombre: eq.nombre, necesarias, libres });
+        advertencias.push(
+          `Con ${nEstudiantes} estudiantes podrían faltar algunos equipos. El equipo del laboratorio validará tu solicitud, buscará una solución y te informará.`
+        );
+        return;
+      }
       err(
         "estudiantes",
         `Se necesitan ${necesarias} unidades de ${eq.nombre} para ${estacionesUsadas} ${estacionesUsadas === 1 ? "estación" : "estaciones"}; solo hay ${libres} libre${libres === 1 ? "" : "s"}${uso ? ` en esa franja (${uso.usadas} en uso por otra reserva)` : ""}.`
@@ -603,6 +612,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
     inicioMontaje: ini >= montaje ? minutosAHora(ini - montaje) : datos.horaInicio,
     requiereRevision: idsAdicionales.length > 0 || Boolean(datos.salidaDeBienes) || excedeMaximo,
     excedeMaximo,
+    faltantesEquipos,
     fechas,
     capacidadTotal,
     aforoExcedido,

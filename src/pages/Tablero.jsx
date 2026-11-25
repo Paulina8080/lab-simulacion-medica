@@ -127,6 +127,18 @@ export default function Tablero() {
               Excede el cupo
             </span>
           )}
+          {fila.faltantesEquipos?.length > 0 && (
+            <div className="tablero-faltantes-equipos">
+              <AlertCircle size={12} />
+              <span>
+                Faltan equipos:{" "}
+                {fila.faltantesEquipos
+                  .map((f) => `${f.nombre} (necesarias ${f.necesarias}, libres ${f.libres})`)
+                  .join("; ")}
+                . Puedes aprobar la solicitud aunque no se cumpla la cantidad de equipos; queda a tu criterio.
+              </span>
+            </div>
+          )}
           <div style={{ fontSize: "0.74rem", color: "var(--texto-suave)" }}>
             Solicitada {formatoFechaHora(fila.fechaSolicitud)}
             {fila.creadaPor && fila.creadaPor !== fila.docente ? ` por ${fila.creadaPor}` : ""}
