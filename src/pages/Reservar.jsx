@@ -56,6 +56,12 @@ export const NOMBRE_USUARIO_DEMO = "Dra. Carmen Salazar";
 const PROGRAMAS_ACADEMICOS = ["Medicina", "Enfermería", "Instrumentación Quirúrgica", "Tecnología en APH", "Posgrados Médico-Quirúrgicos"];
 const fechaCorta = (f) =>
   new Date(`${f}T00:00:00`).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
+
+function textoEspacios(espacioId, espaciosUnidos = [], espacios = []) {
+  const ids = [espacioId, ...(Array.isArray(espaciosUnidos) ? espaciosUnidos : [])].filter(Boolean);
+  if (!ids.length) return "";
+  return ids.map((id) => espacios.find((e) => e.id === id)?.nombre || id).join(" + ");
+}
  
 function datosDeCuenta(u) {
   return {
@@ -76,7 +82,9 @@ export default function Reservar() {
     equipos,
     reservas,
     agregarReserva,
+    actualizarReserva,
     actualizarEstadoReserva,
+    agregarSalida,
     rolActual,
     usuarioActual
   } = useApp();
@@ -95,8 +103,10 @@ export default function Reservar() {
   // Reserva anterior que se está reutilizando como base (clonar)
   const [reutilizandoDe, setReutilizandoDe] = useState(null);
  
-  // Reserva recién creada para mostrar en el comprobante de éxito
+  // Reserva recién creada o actualizada para mostrar en el comprobante de éxito
   const [reservaCreada, setReservaCreada] = useState(null);
+  const [fueEdicion, setFueEdicion] = useState(false);
+  const [salidaGenerada, setSalidaGenerada] = useState(false);
  
   // Cancelación de reservas
   const [reservaACancelar, setReservaACancelar] = useState(null);
@@ -105,6 +115,7 @@ export default function Reservar() {
   const [formulario, setFormulario] = useState({
     practicaId: "pr-001",
     espacio: "esp-aph",
+    espaciosUnidos: [],
     fecha: sumarDias(hoyISO(), 7),
     horaInicio: "08:00",
     horaFin: "11:00",
@@ -150,6 +161,7 @@ export default function Reservar() {
           ...prev,
           practicaId: pObj.id,
           espacio: pObj.espacio || prev.espacio,
+          espaciosUnidos: pObj.espacio && pObj.espacio !== prev.espacio ? [] : prev.espaciosUnidos,
           horaFin: finCalculada,
           estudiantes: pObj.grupoReferencia || pObj.maxEstudiantes || prev.estudiantes,
           equiposAdicionales: adicionalesLimpios,
@@ -179,6 +191,7 @@ export default function Reservar() {
         id: reservaEnEdicion?.id,
         practicaId: formulario.practicaId,
         espacio: formulario.espacio,
+        espaciosUnidos: formulario.espaciosUnidos,
         fecha: formulario.fecha,
         horaInicio: formulario.horaInicio,
         horaFin: formulario.horaFin,
@@ -246,6 +259,15 @@ export default function Reservar() {
       return;
     }
 
+    if (name === "espacio") {
+      setFormulario((prev) => ({
+        ...prev,
+        espacio: value,
+        espaciosUnidos: []
+      }));
+      return;
+    }
+
     setFormulario((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value
@@ -272,6 +294,7 @@ export default function Reservar() {
         ...prev,
         practicaId: pId,
         espacio: pObj?.espacio || prev.espacio,
+        espaciosUnidos: pObj?.espacio && pObj.espacio !== prev.espacio ? [] : prev.espaciosUnidos,
         horaFin: finCalculada,
         estudiantes: nuevosEstudiantes,
         equiposAdicionales: adicionalesLimpios,
@@ -330,6 +353,18 @@ export default function Reservar() {
     }));
   };
  
+  // Manejo de módulos unidos
+  const alternarModuloUnido = (modId) => {
+    setFormulario((prev) => {
+      const actuales = prev.espaciosUnidos || [];
+      const existe = actuales.includes(modId);
+      return {
+        ...prev,
+        espaciosUnidos: existe ? actuales.filter((id) => id !== modId) : [...actuales, modId]
+      };
+    });
+  };
+
   // Manejo de salida de bienes
   const alternarEquipoSalida = (id) => {
     setFormulario((prev) => {
@@ -355,17 +390,13 @@ export default function Reservar() {
   const aplicarEspacioAlternativo = (espacioId) => {
     setFormulario((prev) => ({
       ...prev,
-      espacio: espacioId
+      espacio: espacioId,
+      espaciosUnidos: []
     }));
   };
  
   // Confirmar reserva final
   const confirmarReservaFinal = () => {
-    // Si se estaba editando una reserva existente, se cancela la previa
-    if (reservaEnEdicion) {
-      actualizarEstadoReserva(reservaEnEdicion.id, "cancelada");
-    }
- 
     const equiposBase = (practicaSeleccionada?.equipos || []).map((eqId) => ({
       equipoId: eqId,
       cantidad: 1
@@ -376,9 +407,15 @@ export default function Reservar() {
       motivo: e.motivo
     }));
 
+    const tieneSalida = Boolean(formulario.salidaDeBienes && formulario.equiposSalida?.length);
+    const salidaId = tieneSalida
+      ? reservaEnEdicion?.salidaBienes?.id || `sal-res-${Date.now().toString().slice(-4)}`
+      : null;
+
     const payload = {
       practica: formulario.practicaId, // ID pr-00X
       espacio: formulario.espacio,
+      espaciosUnidos: formulario.espaciosUnidos || [],
       fecha: formulario.fecha,
       horaInicio: formulario.horaInicio,
       horaFin: formulario.horaFin,
@@ -389,22 +426,21 @@ export default function Reservar() {
       tipo: formulario.tipo,
       salidaDeBienes: Boolean(formulario.salidaDeBienes),
       observaciones: formulario.observaciones,
-      // Trazabilidad Ítem 5 y Gestión de Equipos Ítem 2
-      estadoMontaje: "pendiente_montaje",
-      asistencia: null,
+      ...(!reservaEnEdicion
+        ? { estadoMontaje: "pendiente_montaje", asistencia: null }
+        : {}),
       equipos: [...equiposBase, ...equiposAdic],
-      salidaBienes:
-        formulario.salidaDeBienes && formulario.equiposSalida?.length
-          ? {
-              id: `sal-res-${Date.now().toString().slice(-4)}`,
-              estado: "pendiente",
-              destino: formulario.destino || "Práctica extramural",
-              responsable: formulario.docente,
-              fechaSalida: formulario.fecha,
-              fechaRegreso: formulario.fechaRegreso || formulario.fecha,
-              equipos: formulario.equiposSalida
-            }
-          : null,
+      salidaBienes: tieneSalida
+        ? {
+            id: salidaId,
+            estado: reservaEnEdicion?.salidaBienes?.estado || "pendiente",
+            destino: formulario.destino || "Práctica extramural",
+            responsable: formulario.docente,
+            fechaSalida: formulario.fecha,
+            fechaRegreso: formulario.fechaRegreso || formulario.fecha,
+            equipos: formulario.equiposSalida
+          }
+        : null,
       // Extras y complementos acordados
       correo: formulario.correo,
       afiliacion: formulario.afiliacion,
@@ -421,7 +457,6 @@ export default function Reservar() {
       fechasElegidas: formulario.fechasElegidas,
       fechasSemestre:
         formulario.tipo === "semestre" ? resultadoValidacion.fechas : undefined,
-      historial: reservaEnEdicion?.historial,
       // Nuevos campos
       pacientesSimulados: Boolean(formulario.pacientesSimulados),
       cantidadPacientes: formulario.pacientesSimulados ? Number(formulario.cantidadPacientes) : 0,
@@ -429,9 +464,35 @@ export default function Reservar() {
       especSimuladores: formulario.especSimuladores || "",
       duracionMinPersonalizada: formulario.duracionMinPersonalizada ? Number(formulario.duracionMinPersonalizada) : undefined
     };
- 
-    const nueva = agregarReserva(payload);
-    setReservaCreada(nueva);
+
+    if (reservaEnEdicion) {
+      const actualizada = actualizarReserva(reservaEnEdicion.id, payload);
+      setReservaCreada(actualizada);
+      setFueEdicion(true);
+      setSalidaGenerada(false);
+    } else {
+      const nueva = agregarReserva(payload);
+      if (tieneSalida) {
+        agregarSalida({
+          id: salidaId,
+          reservaId: nueva.id,
+          equipo: formulario.equiposSalida[0],
+          elementos: formulario.equiposSalida.map((eqId) => ({ id: eqId, cantidad: 1 })),
+          solicitante: formulario.docente,
+          destino: formulario.destino || "Práctica extramural",
+          motivo: practicaSeleccionada?.nombre ? `Docencia — ${practicaSeleccionada.nombre}` : "Docencia",
+          fechaSalida: formulario.fecha,
+          fechaRegreso: formulario.fechaRegreso || formulario.fecha,
+          vistoBuenoInventarios: false,
+          vistoBuenoVigilancia: false,
+          observacion: formulario.observaciones || undefined
+        });
+      }
+      setReservaCreada(nueva);
+      setFueEdicion(false);
+      setSalidaGenerada(tieneSalida);
+    }
+
     setReservaEnEdicion(null);
     setReutilizandoDe(null);
     setPaso(3);
@@ -442,6 +503,7 @@ export default function Reservar() {
     setFormulario({
       practicaId: "pr-001",
       espacio: "esp-aph",
+      espaciosUnidos: [],
       fecha: sumarDias(hoyISO(), 7),
       horaInicio: "08:00",
       horaFin: "11:00",
@@ -470,6 +532,8 @@ export default function Reservar() {
     setReservaEnEdicion(null);
     setReutilizandoDe(null);
     setReservaCreada(null);
+    setFueEdicion(false);
+    setSalidaGenerada(false);
     setPaso(1);
   };
  
@@ -493,6 +557,7 @@ export default function Reservar() {
     setFormulario({
       practicaId,
       espacio: reserva.espacio,
+      espaciosUnidos: Array.isArray(reserva.espaciosUnidos) ? reserva.espaciosUnidos : [],
       fecha: reserva.fecha,
       horaInicio: reserva.horaInicio,
       horaFin: reserva.horaFin,
@@ -511,11 +576,11 @@ export default function Reservar() {
       estaciones: reserva.estaciones || 1,
       apoyoTecnico: reserva.apoyoTecnico || "Montaje y desmontaje",
       observaciones: reserva.observaciones || "",
-      salidaDeBienes: false,
+      salidaDeBienes: Boolean(reserva.salidaDeBienes),
       equiposAdicionales: reserva.equiposAdicionales || [],
-      equiposSalida: [],
-      fechaRegreso: "",
-      destino: "",
+      equiposSalida: reserva.equiposSalida || reserva.salidaBienes?.equipos || [],
+      fechaRegreso: reserva.fechaRegreso || reserva.salidaBienes?.fechaRegreso || "",
+      destino: reserva.destino || reserva.salidaBienes?.destino || "",
       pacientesSimulados: reserva.pacientesSimulados || false,
       cantidadPacientes: reserva.cantidadPacientes || 1,
       guionCaso: reserva.guionCaso || "",
@@ -523,6 +588,8 @@ export default function Reservar() {
       duracionMinPersonalizada: reserva.duracionMinPersonalizada ? String(reserva.duracionMinPersonalizada) : ""
     });
     setReservaEnEdicion(reserva);
+    setFueEdicion(false);
+    setSalidaGenerada(false);
     setPaso(1);
     setPestanaActiva("nueva");
   };
@@ -534,6 +601,7 @@ export default function Reservar() {
     setFormulario({
       practicaId: p ? p.id : reserva.practica,
       espacio: reserva.espacio,
+      espaciosUnidos: Array.isArray(reserva.espaciosUnidos) ? reserva.espaciosUnidos : [],
       fecha: "",
       horaInicio: reserva.horaInicio,
       horaFin: reserva.horaFin,
@@ -565,6 +633,8 @@ export default function Reservar() {
     });
     setReservaEnEdicion(null);
     setReservaCreada(null);
+    setFueEdicion(false);
+    setSalidaGenerada(false);
     setReutilizandoDe(reserva.id);
     setTipoSolicitud("espacio");
     setPaso(1);
@@ -608,7 +678,7 @@ export default function Reservar() {
           )}
           {reservaEnEdicion && pestanaActiva === "nueva" && (
             <Alerta tipo="aviso" titulo="Modo edición activo">
-              Modificando la reserva <strong>#{reservaEnEdicion.id}</strong>. Al confirmar, la anterior se cancelará y se generará el nuevo turno actualizado.
+              Estás modificando la reserva <strong>#{reservaEnEdicion.id}</strong>. Al confirmar se actualiza la misma reserva (conserva su número).
             </Alerta>
           )}
         </div>
@@ -712,6 +782,7 @@ export default function Reservar() {
               errorAdicional={errorAdicional}
               agregarEquipoAdicional={agregarEquipoAdicional}
               removerEquipoAdicional={removerEquipoAdicional}
+              alternarModuloUnido={alternarModuloUnido}
               alternarEquipoSalida={alternarEquipoSalida}
               aplicarHorarioAlternativo={aplicarHorarioAlternativo}
               aplicarEspacioAlternativo={aplicarEspacioAlternativo}
@@ -740,6 +811,8 @@ export default function Reservar() {
           {paso === 3 && reservaCreada && (
             <PasoExito
               reserva={reservaCreada}
+              fueEdicion={fueEdicion}
+              salidaGenerada={salidaGenerada}
               practicas={practicas}
               espacios={espacios}
               equipos={equipos}
@@ -863,6 +936,7 @@ function PasoFormulario({
   errorAdicional,
   agregarEquipoAdicional,
   removerEquipoAdicional,
+  alternarModuloUnido,
   alternarEquipoSalida,
   aplicarHorarioAlternativo,
   aplicarEspacioAlternativo,
@@ -880,6 +954,12 @@ function PasoFormulario({
   const aulaDelModulo = espacioSeleccionado?.padre
     ? espacios.find((e) => e.id === espacioSeleccionado.padre)
     : null;
+  const modulosHermanos = espacioSeleccionado?.padre
+    ? espacios.filter((e) => e.padre === espacioSeleccionado.padre && e.id !== espacioSeleccionado.id)
+    : [];
+  const nombreAulaModulo =
+    aulaDelModulo?.nombre ||
+    (espacioSeleccionado?.aula ? `Aula ${espacioSeleccionado.aula}` : espacioSeleccionado?.padre);
  
   // Reservas recurrentes: días de la semana y fechas específicas
   const [fechaNueva, setFechaNueva] = useState("");
@@ -1203,7 +1283,7 @@ function PasoFormulario({
             ayuda={
               espacioSeleccionado
                 ? `Capacidad máxima: ${espacioSeleccionado.capacidad} estudiantes${
-                    aulaDelModulo ? ` · módulo de ${aulaDelModulo.nombre}` : ""
+                    nombreAulaModulo ? ` · módulo de ${nombreAulaModulo}` : ""
                   }`
                 : undefined
             }
@@ -1212,6 +1292,47 @@ function PasoFormulario({
               texto: `${e.padre ? "   ↳ " : ""}${e.nombre} (Capacidad: ${e.capacidad} est.)${e.ruidoso ? " [Ruidoso]" : ""}`
             }))}
           />
+
+          {espacioSeleccionado && (
+            <div className="reservar-aforo-caja">
+              <div className="reservar-aforo-total">
+                Aforo total: <strong>{resultadoValidacion.capacidadTotal ?? espacioSeleccionado.capacidad} estudiantes</strong>
+              </div>
+              {espacioSeleccionado.padre && modulosHermanos.length > 0 && (
+                <div className="reservar-modulos-unir">
+                  <span className="reservar-modulos-titulo">
+                    Unir con otros módulos de {nombreAulaModulo}
+                  </span>
+                  <div className="reservar-modulos-lista">
+                    {modulosHermanos.map((mod) => {
+                      const marcado = (formulario.espaciosUnidos || []).includes(mod.id);
+                      const disponible = (resultadoValidacion.modulosParaUnir || []).some(
+                        (m) => m.id === mod.id
+                      );
+                      const deshabilitado = !disponible && !marcado;
+                      return (
+                        <label
+                          key={mod.id}
+                          className={`reservar-modulo-check ${deshabilitado ? "deshabilitado" : ""}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            disabled={deshabilitado}
+                            onChange={() => alternarModuloUnido(mod.id)}
+                          />
+                          <span>
+                            <strong>{mod.nombre}</strong> ({mod.capacidad} est.)
+                          </span>
+                          {deshabilitado && <span className="reservar-modulo-ocupado">ocupado</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
  
           <div className="reservar-fila-triple">
             <CampoFormulario
@@ -1251,12 +1372,12 @@ function PasoFormulario({
               nombre="estudiantes"
               tipo="number"
               min={1}
-              max={Math.min(practicaSeleccionada?.maxEstudiantes ?? 30, espacioSeleccionado?.capacidad ?? 30)}
+              max={practicaSeleccionada?.maxEstudiantes ?? 30}
               valor={formulario.estudiantes}
               onChange={manejarCambio}
               error={porCampo.estudiantes}
               requerido
-              ayuda={`Máximo: ${practicaSeleccionada?.maxEstudiantes ?? "—"} por práctica · ${espacioSeleccionado?.capacidad ?? "—"} por espacio`}
+              ayuda={`Aforo: ${resultadoValidacion.capacidadTotal ?? espacioSeleccionado?.capacidad ?? "—"} · máximo de la práctica: ${practicaSeleccionada?.maxEstudiantes ?? "—"} (puede superar el aforo con aviso)`}
             />
             <CampoFormulario
               label="Estaciones en paralelo"
@@ -1341,6 +1462,72 @@ function PasoFormulario({
             filas={2}
             ayuda="Configuraciones o escenarios específicos que el técnico debe preparar en los simuladores"
           />
+
+          {/* Salida de bienes */}
+          <div className="reservar-checkbox-salida">
+            <label className="reservar-label-checkbox">
+              <input
+                type="checkbox"
+                name="salidaDeBienes"
+                checked={formulario.salidaDeBienes}
+                onChange={manejarCambio}
+              />
+              <span>
+                Requiere solicitud de <strong>Salida de Bienes</strong> (traslado de equipos e instrumental fuera de las instalaciones).
+              </span>
+            </label>
+
+            {formulario.salidaDeBienes && (
+              <div className="reservar-salida-detalles">
+                <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--texto)" }}>
+                  Equipos de esta reserva a retirar:
+                </span>
+                {porCampo.equiposSalida && (
+                  <span className="campo-mensaje-error">{porCampo.equiposSalida}</span>
+                )}
+                <div className="reservar-salida-equipos-lista">
+                  {resultadoValidacion.equipos.length === 0 ? (
+                    <span className="texto-suave" style={{ fontSize: "0.85rem" }}>
+                      Selecciona una práctica para cargar los equipos disponibles.
+                    </span>
+                  ) : (
+                    resultadoValidacion.equipos.map((eq) => (
+                      <label key={eq.id} className="reservar-salida-equipo-check">
+                        <input
+                          type="checkbox"
+                          checked={formulario.equiposSalida.includes(eq.id)}
+                          onChange={() => alternarEquipoSalida(eq.id)}
+                        />
+                        <span>
+                          <strong>{eq.nombre}</strong> (Serial: {eq.serial})
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+
+                <div className="reservar-fila-doble">
+                  <CampoFormulario
+                    label="Fecha tentativa de regreso"
+                    nombre="fechaRegreso"
+                    tipo="date"
+                    min={formulario.fecha || hoyISO()}
+                    valor={formulario.fechaRegreso}
+                    onChange={manejarCambio}
+                    error={porCampo.fechaRegreso}
+                    requerido
+                  />
+                  <CampoFormulario
+                    label="Destino o sede externa"
+                    nombre="destino"
+                    valor={formulario.destino}
+                    onChange={manejarCambio}
+                    placeholder="Ej. Hospital San Vicente, Sede Robledo..."
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         </Tarjeta>
  
         {/* Botones de acción del formulario */}
@@ -1677,7 +1864,9 @@ function PasoResumen({
             </div>
             <div className="reservar-dato-fila">
               <span className="reservar-dato-label">Espacio:</span>
-              <span className="reservar-dato-valor">{espacioObj?.nombre || formulario.espacio}</span>
+              <span className="reservar-dato-valor">
+                {textoEspacios(formulario.espacio, formulario.espaciosUnidos, espacios)}
+              </span>
             </div>
             <div className="reservar-dato-fila">
               <span className="reservar-dato-label">Fecha inicial:</span>
@@ -1806,6 +1995,30 @@ function PasoResumen({
               </div>
             )}
             <div className="reservar-dato-fila">
+              <span className="reservar-dato-label">Salida de bienes:</span>
+              <span className="reservar-dato-valor">
+                {formulario.salidaDeBienes ? "Sí, solicitada" : "No requiere"}
+              </span>
+            </div>
+            {formulario.salidaDeBienes && (
+              <>
+                <div className="reservar-dato-fila">
+                  <span className="reservar-dato-label">Fecha de regreso:</span>
+                  <span className="reservar-dato-valor">{formulario.fechaRegreso}</span>
+                </div>
+                <div className="reservar-dato-fila">
+                  <span className="reservar-dato-label">Destino:</span>
+                  <span className="reservar-dato-valor">{formulario.destino || "No especificado"}</span>
+                </div>
+                <div className="reservar-dato-fila">
+                  <span className="reservar-dato-label">Equipos a retirar:</span>
+                  <span className="reservar-dato-valor">
+                    {formulario.equiposSalida.length} equipos marcados
+                  </span>
+                </div>
+              </>
+            )}
+            <div className="reservar-dato-fila">
               <span className="reservar-dato-label">Observaciones generales:</span>
               <span className="reservar-dato-valor">
                 {formulario.observaciones || "Sin observaciones adicionales"}
@@ -1839,6 +2052,8 @@ function PasoResumen({
    ========================================================================== */
 function PasoExito({
   reserva,
+  fueEdicion = false,
+  salidaGenerada = false,
   practicas,
   espacios,
   equipos,
@@ -1848,7 +2063,6 @@ function PasoExito({
   onIrCalendario
 }) {
   const practicaObj = buscarPractica(practicas, reserva.practica);
-  const espacioObj = espacios.find((e) => e.id === reserva.espacio);
   const idsEquipos = useMemo(() => {
     return [
       ...(practicaObj?.equipos || []),
@@ -1862,11 +2076,29 @@ function PasoExito({
         <div className="reservar-exito-icono">
           <CheckCircle2 size={44} />
         </div>
-        <h3 className="reservar-exito-titulo">¡Solicitud Registrada con Éxito!</h3>
+        <h3 className="reservar-exito-titulo">
+          {fueEdicion ? "Reserva actualizada" : "¡Solicitud Registrada con Éxito!"}
+        </h3>
         <p className="reservar-exito-folio">
           Identificador de la reserva: <strong>#{reserva.id}</strong> •{" "}
-          <EtiquetaEstado estado="pendiente" />
+          <EtiquetaEstado estado={reserva.estado || "pendiente"} />
         </p>
+
+        {fueEdicion && reserva.estado === "pendiente" && (
+          <div style={{ width: "100%", textAlign: "left" }}>
+            <Alerta tipo="aviso" titulo="Nueva aprobación requerida">
+              Los cambios requieren nueva aprobación.
+            </Alerta>
+          </div>
+        )}
+
+        {salidaGenerada && (
+          <div style={{ width: "100%", textAlign: "left" }}>
+            <Alerta tipo="info" titulo="Salida de bienes">
+              Se generó la solicitud de salida de bienes.
+            </Alerta>
+          </div>
+        )}
  
         {/* Resumen del turno */}
         <div className="reservar-exito-resumen-mini">
@@ -1874,7 +2106,8 @@ function PasoExito({
             <strong>Práctica:</strong> {practicaObj?.nombre || reserva.practica}
           </div>
           <div>
-            <strong>Espacio:</strong> {espacioObj?.nombre || reserva.espacio}
+            <strong>Espacio:</strong>{" "}
+            {textoEspacios(reserva.espacio, reserva.espaciosUnidos, espacios)}
           </div>
           <div>
             <strong>Fecha y horario:</strong> {reserva.fecha} ({reserva.horaInicio} - {reserva.horaFin})
@@ -1987,7 +2220,7 @@ function MisReservas({
     },
     {
       header: "Espacio",
-      render: (r) => espacios.find((e) => e.id === r.espacio)?.nombre ?? r.espacio
+      render: (r) => textoEspacios(r.espacio, r.espaciosUnidos, espacios)
     },
     {
       header: "Registro",
@@ -2165,7 +2398,8 @@ function DocumentoImprimible({
             <strong>Práctica:</strong> {practicaObj?.nombre || formulario.practicaId}
           </div>
           <div>
-            <strong>Espacio Físico:</strong> {espacioObj?.nombre || formulario.espacio}
+            <strong>Espacio Físico:</strong>{" "}
+            {textoEspacios(formulario.espacio, formulario.espaciosUnidos, espacios)}
           </div>
           <div>
             <strong>Fecha de la Sesión:</strong> {formulario.fecha}
@@ -2181,6 +2415,9 @@ function DocumentoImprimible({
           </div>
           <div>
             <strong>Apoyo Técnico Requerido:</strong> {formulario.apoyoTecnico}
+          </div>
+          <div>
+            <strong>Salida de Bienes:</strong> {formulario.salidaDeBienes ? "Sí, solicitada" : "No"}
           </div>
         </div>
       </div>
