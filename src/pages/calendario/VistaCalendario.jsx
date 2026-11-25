@@ -22,6 +22,7 @@ import Modal from "../../components/Modal";
 import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
 import { fechasDe } from "../../utils/reglasReserva";
+import { estadoDeSesion } from "../../utils/sesiones";
 import {
   ESTADOS_MONTAJE,
   ORDEN_MONTAJE,
@@ -80,15 +81,18 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
   const activas = reservas.filter((r) => !INACTIVAS.includes(r.estado));
 
   const delDia = (dia) =>
-    activas.filter((r) => {
-      const matchFecha = fechasDe(r).includes(dia);
-      const matchEspacio = espaciosVisibles.some((e) => e.id === r.espacio);
-      if (!matchFecha || !matchEspacio) return false;
-      if (filtroMontajesPendientes) {
-        return r.estadoMontaje !== "montaje_terminado" && r.estadoMontaje !== "desmontado";
-      }
-      return true;
-    });
+    activas
+      .filter((r) => {
+        const matchFecha = fechasDe(r).includes(dia);
+        const matchEspacio = espaciosVisibles.some((e) => e.id === r.espacio);
+        if (!matchFecha || !matchEspacio) return false;
+        if (filtroMontajesPendientes) {
+          return r.estadoMontaje !== "montaje_terminado" && r.estadoMontaje !== "desmontado";
+        }
+        return true;
+      })
+      .map((r) => ({ ...r, estado: estadoDeSesion(r, dia) }))
+      .filter((r) => !INACTIVAS.includes(r.estado));
 
   const semana = diasSemana(fecha);
   const paso = vista === "semana" ? 7 : 1;
