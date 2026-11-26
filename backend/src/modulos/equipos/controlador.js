@@ -11,6 +11,8 @@ import {
   editarEquipo
 } from './servicio.js';
 import * as paquetesSrv from './paquetes.js';
+import * as cargaSrv from './cargaMasiva.js';
+import * as fotosSrv from './fotos.js';
 
 export function listar(req, res, next) {
   try {
@@ -102,6 +104,60 @@ export function editarPaquete(req, res, next) {
 export function verificarPaquete(req, res, next) {
   try {
     ok(res, paquetesSrv.verificarPaquete(req.params.id, req.body, req.usuario.id, ahora(req)));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function plantillaCsv(_req, res, next) {
+  try {
+    const csv = cargaSrv.generarCsvPlantilla();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="plantilla-inventario.csv"');
+    res.status(200).send(csv);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function vistaPreviaCarga(req, res, next) {
+  try {
+    ok(res, cargaSrv.vistaPreviaCargaMasiva(req.body));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function confirmarCarga(req, res, next) {
+  try {
+    ok(res, cargaSrv.confirmarCargaMasiva(req.body));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function subirFoto(req, res, next) {
+  try {
+    const equipo = fotosSrv.guardarFotoEquipo(req.params.id, req.body, req.headers['content-type']);
+    ok(res, equipo);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function obtenerFoto(req, res, next) {
+  try {
+    const { buffer, mime } = fotosSrv.leerFotoEquipo(req.params.id);
+    res.setHeader('Content-Type', mime);
+    res.status(200).send(buffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function eliminarFoto(req, res, next) {
+  try {
+    ok(res, fotosSrv.eliminarFotoEquipo(req.params.id));
   } catch (err) {
     next(err);
   }
