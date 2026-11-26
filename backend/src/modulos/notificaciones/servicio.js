@@ -47,6 +47,7 @@ export function crearNotificacion({
   reservaId = null,
   equipoId = null,
   salidaId = null,
+  paqueteId = null,
   motivo = null,
   requiereHecho = 0,
   claveUnica = null,
@@ -75,8 +76,8 @@ export function crearNotificacion({
 
   ejecutar(
     `INSERT INTO notificaciones
-      (id, tipo, destinatarioId, reservaId, equipoId, salidaId, titulo, mensaje, motivo, severidad, estado, requiereHecho, claveUnica, creadaEn)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?)`,
+      (id, tipo, destinatarioId, reservaId, equipoId, salidaId, paqueteId, titulo, mensaje, motivo, severidad, estado, requiereHecho, claveUnica, creadaEn)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?)`,
     [
       id,
       tipo,
@@ -84,6 +85,7 @@ export function crearNotificacion({
       reservaId ?? null,
       equipoId ?? null,
       salidaId ?? null,
+      paqueteId ?? null,
       titulo,
       mensaje,
       motivo ?? null,
@@ -159,11 +161,11 @@ export function notificarDocente(docenteId, datos) {
  * de los tipos indicados para una reserva o salida, de todos los técnicos.
  */
 export function cerrarRelacionadas(
-  { tipos, reservaId = null, salidaId = null, estado = 'hecha' },
+  { tipos, reservaId = null, salidaId = null, paqueteId = null, estado = 'hecha' },
   _ahora
 ) {
   if (!Array.isArray(tipos) || tipos.length === 0) return 0;
-  if (!reservaId && !salidaId) return 0;
+  if (!reservaId && !salidaId && !paqueteId) return 0;
 
   const placeholders = tipos.map(() => '?').join(', ');
   let sql = `
@@ -181,6 +183,10 @@ export function cerrarRelacionadas(
   if (salidaId) {
     sql += ' AND salidaId = ?';
     params.push(salidaId);
+  }
+  if (paqueteId) {
+    sql += ' AND paqueteId = ?';
+    params.push(paqueteId);
   }
 
   const res = ejecutar(sql, params);

@@ -10,6 +10,7 @@ import {
   crearEquipo,
   editarEquipo
 } from './servicio.js';
+import * as paquetesSrv from './paquetes.js';
 
 export function listar(req, res, next) {
   try {
@@ -61,6 +62,46 @@ export function editar(req, res, next) {
   try {
     const equipo = editarEquipo(req.params.id, req.body, ahora(req));
     ok(res, equipo);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function listarPaquetes(req, res, next) {
+  try {
+    ok(res, paquetesSrv.listarPaquetes(req.query));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function obtenerPaquete(req, res, next) {
+  try {
+    ok(res, paquetesSrv.obtenerPaquetePorId(req.params.id));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function crearPaquete(req, res, next) {
+  try {
+    ok(res, paquetesSrv.crearPaquete(req.body), 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function editarPaquete(req, res, next) {
+  try {
+    ok(res, paquetesSrv.editarPaquete(req.params.id, req.body, ahora(req)));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function verificarPaquete(req, res, next) {
+  try {
+    ok(res, paquetesSrv.verificarPaquete(req.params.id, req.body, req.usuario.id, ahora(req)));
   } catch (err) {
     next(err);
   }

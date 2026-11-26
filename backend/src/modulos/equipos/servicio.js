@@ -33,6 +33,8 @@ export function equipoDisponible(equipoId, fecha, horaInicio, horaFin, opciones 
   return cantidadDisponibleEquipo(equipoId, fecha, horaInicio, horaFin, opciones);
 }
 
+export { paqueteDisponible } from './paquetes.js';
+
 /**
  * Calcula métricas de uso (en horas de reserva) de un equipo entre desde y hasta.
  */
