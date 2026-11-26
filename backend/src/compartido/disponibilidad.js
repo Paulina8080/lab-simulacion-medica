@@ -73,7 +73,58 @@ export function cantidadDisponibleEquipo(equipoId, fecha, horaInicio, horaFin, {
     }
   }
 
-  return Math.max(0, equipo.cantidadTotal - equipo.cantidadFueraDeServicio - reservado);
+  // Segundo descuento: salidas de bienes en estado 'aprobada' o 'fuera_de_sede'
+  // cuya ventana fechaSalida..fechaRegreso incluya `fecha` (comparación por día completo).
+  // Si la salida pertenece a una reserva de la misma fecha consultada, no se descuenta
+  // para no contar dos veces lo que ya está en reserva_equipos.
+  const filasSalidas = listar(
+    `SELECT (sbi.cantidad - sbi.cantidadDevuelta) AS pendiente,
+            sb.reservaId,
+            r.fecha AS reservaFecha
+     FROM salidas_bienes_items sbi
+     JOIN salidas_bienes sb ON sb.id = sbi.salidaId
+     LEFT JOIN reservas r ON r.id = sb.reservaId
+     WHERE sbi.equipoId = ?
+       AND sb.estado IN ('aprobada', 'fuera_de_sede')
+       AND sbi.cantidadDevuelta < sbi.cantidad
+       AND (sb.fechaSalida IS NULL OR substr(sb.fechaSalida, 1, 10) <= ?)
+       AND (sb.fechaRegreso IS NULL OR substr(sb.fechaRegreso, 1, 10) >= ?)`,
+    [equipoId, fecha, fecha]
+  );
+
+  let enSalidas = 0;
+  for (const s of filasSalidas) {
+    if (s.reservaId && s.reservaFecha === fecha) continue;
+    enSalidas += s.pendiente;
+  }
+
+  return Math.max(0, equipo.cantidadTotal - equipo.cantidadFueraDeServicio - reservado - enSalidas);
+}
+
+/**
+ * Calcula cuántas unidades de un equipo están fuera de sede hoy (en salidas aprobadas o fuera_de_sede sin devolver).
+ * @param {string} equipoId
+ * @param {string} fechaHoy  'YYYY-MM-DD'
+ * @returns {number}
+ */
+export function cantidadFueraDeSedeEquipo(equipoId, fechaHoy) {
+  const fila = obtener(
+    `SELECT COALESCE(SUM(sbi.cantidad - sbi.cantidadDevuelta), 0) AS total
+     FROM salidas_bienes_items sbi
+     JOIN salidas_bienes sb ON sb.id = sbi.salidaId
+     WHERE sbi.equipoId = ?
+       AND sbi.cantidadDevuelta < sbi.cantidad
+       AND (
+         sb.estado = 'fuera_de_sede'
+         OR (
+           sb.estado = 'aprobada'
+           AND (sb.fechaSalida IS NULL OR substr(sb.fechaSalida, 1, 10) <= ?)
+           AND (sb.fechaRegreso IS NULL OR substr(sb.fechaRegreso, 1, 10) >= ?)
+         )
+       )`,
+    [equipoId, fechaHoy, fechaHoy]
+  );
+  return fila?.total ?? 0;
 }
 
 /**
