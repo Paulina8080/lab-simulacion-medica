@@ -50,6 +50,8 @@ import { horaAMinutos, minutosAHora } from "../utils/estado";
 import { calcularRecursos } from "../data/practicas";
 import { formatoFechaHora } from "../utils/fechas";
 import { calcularDisponibilidadEquipo } from "../utils/trazabilidad";
+import { observacionParaDocente } from "../utils/alertas";
+import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import { FormularioPrestamo, MisPrestamos } from "./reservar/Prestamo";
 import "./Reservar.css";
  
@@ -190,6 +192,13 @@ export default function Reservar() {
  
   // Selector de pestañas principales: 'nueva' | 'mis-reservas'
   const [pestanaActiva, setPestanaActiva] = useState("nueva");
+
+  // Llegada desde una notificación: ?reserva=ID o ?salida=ID abre "Mis solicitudes" resaltando el elemento
+  const { resaltado: reservaResaltada, llegada: llegadaReserva } = useResaltadoTemporal("reserva");
+  const { resaltado: salidaResaltada, llegada: llegadaSalida } = useResaltadoTemporal("salida");
+  useEffect(() => {
+    if (llegadaReserva || llegadaSalida) setPestanaActiva("mis-reservas");
+  }, [llegadaReserva, llegadaSalida]);
   // 'espacio' = reserva de práctica con espacio | 'prestamo' = solo sacar elementos
   const [tipoSolicitud, setTipoSolicitud] = useState("espacio");
  
@@ -920,12 +929,13 @@ export default function Reservar() {
           practicas={practicas}
           espacios={espacios}
           rolActual={rolActual}
+          resaltada={reservaResaltada}
           onEditar={iniciarEdicion}
           onReutilizar={reutilizarReserva}
           onSolicitarCancelar={(r) => setReservaACancelar(r)}
         />
       )}
-      {pestanaActiva === "mis-reservas" && <MisPrestamos />}
+      {pestanaActiva === "mis-reservas" && <MisPrestamos resaltada={salidaResaltada} />}
  
       {/* Modal accesible de cancelación */}
       <Modal
@@ -1583,6 +1593,7 @@ function PasoFormulario({
                 error={porCampo.justificacionExceso}
                 requerido
                 filas={2}
+                maxLength={500}
                 placeholder="Ej. Se unen dos grupos de la misma asignatura por cruce de horario..."
                 ayuda="Cuéntanos por qué tu grupo supera el cupo estándar de la práctica (mínimo 15 caracteres)."
               />
@@ -1597,6 +1608,7 @@ function PasoFormulario({
             onChange={manejarCambio}
             placeholder="Especificaciones de calibración, simuladores especiales o condiciones requeridas..."
             filas={2}
+            maxLength={500}
           />
 
           {/* Sección: Pacientes Simulados */}
@@ -2318,11 +2330,13 @@ function MisReservas({
   practicas,
   espacios,
   rolActual,
+  resaltada,
   onEditar,
   onReutilizar,
   onSolicitarCancelar
 }) {
   const hoy = hoyISO();
+
   const { usuarioActual } = useApp();
  
   const columnas = [
@@ -2378,12 +2392,25 @@ function MisReservas({
         } else if (r.estado === "no_asistio") {
           etiqueta = <EtiquetaEstado estado="cancelada" textoPersonalizado="No asistió" />;
         }
-        if (!r.observacionTecnico) return etiqueta;
+        const obsLab = observacionParaDocente(r);
+        if (!obsLab.indicaciones && obsLab.equipos.length === 0) return etiqueta;
         return (
           <div className="reservar-estado-con-observacion">
             {etiqueta}
             <span className="reservar-observacion-tecnico">
-              <strong>Observación del laboratorio:</strong> {r.observacionTecnico}
+              <strong>Observación del laboratorio:</strong>
+              {obsLab.equipos.length > 0 && (
+                <>
+                  <br />
+                  Equipos con disponibilidad limitada: {obsLab.equipos.join(", ")}.
+                </>
+              )}
+              {obsLab.indicaciones && (
+                <>
+                  <br />
+                  Indicaciones: {obsLab.indicaciones}
+                </>
+              )}
             </span>
           </div>
         );
@@ -2455,6 +2482,7 @@ function MisReservas({
         <Tabla
           columnas={columnas}
           datos={reservas}
+          claseFila={(r) => (r.id === resaltada ? "tabla-fila-resaltada" : "")}
           mensajeVacio="No tienes reservas registradas en este momento."
         />
       </Tarjeta>

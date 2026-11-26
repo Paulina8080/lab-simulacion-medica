@@ -4,10 +4,12 @@ import Modal from "../Modal";
 import Boton from "../Boton";
 import logoUdeA from "../../assets/logo-udea-medicina.png";
 import { formatoFechaHora } from "../../utils/fechas";
+import useIrANotificacion from "../../hooks/useIrANotificacion";
 import "./CorreoSimulado.css";
 
 export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notificacion }) {
   const [copiado, setCopiado] = useState(false);
+  const { rutaDe, etiquetaDe, ir } = useIrANotificacion();
 
   if (!estaAbierto || !correo) return null;
 
@@ -31,6 +33,11 @@ export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notifica
       ancho="amplio"
       acciones={
         <div className="correo-modal-acciones">
+          {notificacion && rutaDe(notificacion) && (
+            <Boton variante="secundario" tamaño="sm" onClick={() => ir(notificacion, onCerrar)}>
+              {etiquetaDe(notificacion)}
+            </Boton>
+          )}
           <Boton
             variante="secundario"
             tamaño="sm"
@@ -104,6 +111,93 @@ export default function CorreoSimulado({ estaAbierto, onCerrar, correo, notifica
           {/* Contenido formateado del mensaje */}
           <div className="correo-cuerpo-texto">
             {correo.cuerpo.split("\n\n").map((parrafo, idx) => {
+              if (parrafo.startsWith("Observaciones del laboratorio:\n")) {
+                // Texto corrido: párrafo + tabla sobria de equipos + salvedad, y luego las indicaciones
+                const lineas = parrafo.split("\n").slice(1);
+                const filas = [];
+                const textoPrevio = [];
+                const textoPosterior = [];
+                const indicaciones = [];
+                let enIndicaciones = false;
+                lineas.forEach((l) => {
+                  if (enIndicaciones) indicaciones.push(l);
+                  else if (l.startsWith("Indicaciones: ")) {
+                    enIndicaciones = true;
+                    indicaciones.push(l.slice("Indicaciones: ".length));
+                  } else if (l.startsWith("Equipo: ") && l.split(" | ").length === 3) {
+                    const [eq, rec, req] = l.split(" | ");
+                    filas.push({
+                      equipo: eq.replace(/^Equipo:\s*/, ""),
+                      aRecibir: rec.replace(/^A recibir:\s*/, ""),
+                      requeridas: req.replace(/^Requeridas:\s*/, "")
+                    });
+                  } else if (filas.length === 0) textoPrevio.push(l);
+                  else textoPosterior.push(l);
+                });
+                return (
+                  <div key={idx} className="correo-observacion">
+                    <strong className="correo-subtitulo">Observaciones del laboratorio</strong>
+                    {textoPrevio.length > 0 && <p className="correo-parrafo">{textoPrevio.join("\n")}</p>}
+                    {filas.length > 0 && (
+                      <div className="correo-tabla-contenedor">
+                        <table className="correo-tabla">
+                          <thead>
+                            <tr>
+                              <th scope="col">Equipo</th>
+                              <th scope="col" className="correo-tabla-cifra">A recibir</th>
+                              <th scope="col" className="correo-tabla-cifra">Requeridas por la práctica</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filas.map((f, i) => (
+                              <tr key={i}>
+                                <td>{f.equipo}</td>
+                                <td className="correo-tabla-cifra">{f.aRecibir}</td>
+                                <td className="correo-tabla-cifra">{f.requeridas}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    {textoPosterior.length > 0 && <p className="correo-salvedad">{textoPosterior.join("\n")}</p>}
+                    {indicaciones.length > 0 && (
+                      <p className="correo-parrafo">
+                        <strong>Indicaciones:</strong> {indicaciones.join("\n")}
+                      </p>
+                    )}
+                  </div>
+                );
+              }
+              // Encabezado seguido de viñetas o numeración: el encabezado va en negrita, no como ítem
+              const primera = parrafo.split("\n")[0];
+              const resto = parrafo.split("\n").slice(1);
+              if (
+                primera.endsWith(":") &&
+                !primera.toLowerCase().startsWith("motivo") &&
+                resto.length > 0 &&
+                resto.every((l) => /^(•|\d+\.)\s/.test(l))
+              ) {
+                const numerada = /^\d+\./.test(resto[0]);
+                const Lista = numerada ? "ol" : "ul";
+                return (
+                  <div key={idx} className="correo-bloque-titulado">
+                    <strong className="correo-subtitulo">{primera.replace(/:$/, "")}</strong>
+                    <Lista className={numerada ? "correo-lista-numerada" : "correo-lista-bullets"}>
+                      {resto.map((linea, lIdx) => (
+                        <li key={lIdx}>{linea.replace(/^(•|\d+\.)\s*/, "")}</li>
+                      ))}
+                    </Lista>
+                  </div>
+                );
+              }
+              if (primera.endsWith(":") && primera.length <= 60 && resto.length === 0 && !primera.toLowerCase().startsWith("motivo")) {
+                return (
+                  <strong key={idx} className="correo-subtitulo">
+                    {primera.replace(/:$/, "")}
+                  </strong>
+                );
+              }
               if (parrafo.startsWith("•") || parrafo.includes("\n•")) {
                 const lineas = parrafo.split("\n");
                 return (

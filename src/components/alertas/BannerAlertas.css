@@ -319,3 +319,29 @@
   }
 }
 
+
+/* Texto de usuario: respeta saltos de línea, no desborda y no crece sin límite */
+.banner-mensaje {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.banner-textos-clicable {
+  cursor: pointer;
+  min-width: 0;
+}
+
+.banner-textos-clicable:hover .banner-titulo {
+  text-decoration: underline;
+}
+
+.banner-textos-clicable:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}

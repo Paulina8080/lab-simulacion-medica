@@ -39,6 +39,82 @@ export function formatearFechaCorta(fechaStr) {
 }
 
 /**
+ * Indicaciones del técnico tal como las escribió; si vienen enteramente en
+ * MAYÚSCULAS se pasan a formato de oración.
+ */
+export function formatearIndicaciones(texto) {
+  const t = String(texto || "").trim();
+  if (!t) return "";
+  const tieneLetras = /[a-záéíóúñü]/i.test(t);
+  if (!tieneLetras || t !== t.toUpperCase()) return t;
+  return t
+    .toLowerCase()
+    .replace(/(^|[.!?¡¿]\s+|\n\s*)([a-záéíóúñü])/g, (m, pre, letra) => pre + letra.toUpperCase());
+}
+
+/**
+ * Observación del laboratorio para el docente (sin cifras de inventario).
+ * Los equipos solo se incluyen en reservas aprobadas con informarFaltantes distinto de false.
+ */
+export function observacionParaDocente(reserva) {
+  const indicaciones = formatearIndicaciones(reserva?.observacionTecnico);
+  const detalle =
+    reserva?.estado === "confirmada" && reserva?.informarFaltantes !== false
+      ? (reserva?.faltantesEquipos || []).filter((f) => f?.nombre)
+      : [];
+  return { equipos: detalle.map((f) => f.nombre), detalle, indicaciones };
+}
+
+/**
+ * Destino al que lleva el clic en una notificación, según su tipo y el rol de quien la ve.
+ * `reservas` (opcional) permite conocer la fecha de la sesión. Devuelve null si no hay destino claro
+ * o si el rol no puede ver la pantalla destino.
+ */
+export function rutaDeNotificacion(notificacion, rol, reservas = []) {
+  if (!notificacion) return null;
+  const r = String(rol || "").toLowerCase();
+  const esDocente = r.includes("docente");
+  const esGestion = r.includes("téc") || r.includes("tec") || r.includes("coord");
+  const { tipo, reservaId, prestamoId } = notificacion;
+  const enc = (v) => encodeURIComponent(v);
+
+  const calendario = () => {
+    if (!reservaId) return null;
+    const res = reservas.find((x) => x.id === reservaId);
+    const fecha = notificacion.fechaSesion || res?.fecha;
+    return `/calendario?${fecha ? `fecha=${enc(fecha)}&` : ""}reserva=${enc(reservaId)}`;
+  };
+
+  switch (tipo) {
+    case "solicitud_reserva_pendiente":
+      return esGestion && reservaId ? `/?reserva=${enc(reservaId)}` : null;
+    case "solicitud_prestamo_pendiente":
+    case "prestamo_vencido":
+    case "prestamo_por_vencer":
+      return esGestion && prestamoId ? `/equipos?salida=${enc(prestamoId)}` : null;
+    case "reserva_aprobada":
+    case "reserva_rechazada":
+    case "reserva_cancelada":
+      if (esDocente) {
+        if (prestamoId) return `/reservar?salida=${enc(prestamoId)}`;
+        return reservaId ? `/reservar?reserva=${enc(reservaId)}` : null;
+      }
+      return esGestion ? calendario() : null;
+    case "montaje_pendiente":
+    case "practica_proxima":
+    case "asistencia_pendiente":
+      return esGestion ? calendario() : null;
+    default:
+      return null;
+  }
+}
+
+export const TEXTO_INTRO_FALTANTES =
+  "Para esta sesión, los siguientes equipos tienen disponibilidad limitada. Usted recibirá las unidades indicadas en la columna «A recibir»:";
+export const TEXTO_SALVEDAD_FALTANTES =
+  "Las cantidades requeridas se calculan de acuerdo con la estandarización de la práctica.";
+
+/**
  * Genera la vista previa del correo simulado institucional
  */
 export function generarCorreoSimulado({
@@ -54,11 +130,31 @@ export function generarCorreoSimulado({
 }) {
   const nombre = docenteNombre || reserva.docente || "Docente";
   // Bloque opcional; en un rechazo no se repite si es igual al motivo
-  const obs = String(observacionTecnico || "").trim();
-  const bloqueObservacion =
-    obs && !(tipo === "rechazada" && obs === String(motivo || "").trim())
-      ? `\n\nObservación del laboratorio:\n${obs}`
-      : "";
+  const obsCruda = String(observacionTecnico || "").trim();
+  const esRepeticionMotivo = tipo === "rechazada" && obsCruda === String(motivo || "").trim();
+  const info = observacionParaDocente({
+    ...reserva,
+    estado: tipo === "aprobada" ? "confirmada" : reserva.estado,
+    observacionTecnico: esRepeticionMotivo ? "" : obsCruda
+  });
+  // Texto plano del bloque (también es lo que se copia). Las cifras de la tabla son lo que el
+  // docente recibirá en su sesión (unidades libres para su horario), nunca el inventario total.
+  const partesObs = [];
+  if (tipo === "aprobada" && info.detalle.length) {
+    partesObs.push(TEXTO_INTRO_FALTANTES);
+    info.detalle.forEach((f) => {
+      const aRecibir = Math.max(0, Number(f.libres) || 0);
+      partesObs.push(`Equipo: ${String(f.nombre).replace(/\s*\|\s*/g, " / ")} | A recibir: ${aRecibir} | Requeridas: ${Number(f.necesarias) || 0}`);
+    });
+    partesObs.push(TEXTO_SALVEDAD_FALTANTES);
+  }
+  if (info.indicaciones) {
+    // Un solo párrafo: se compactan las líneas en blanco para no partir el bloque
+    partesObs.push(`Indicaciones: ${info.indicaciones.replace(/\n\s*\n+/g, "\n")}`);
+  }
+  const bloqueObservacion = partesObs.length
+    ? `\n\nObservaciones del laboratorio:\n${partesObs.join("\n")}`
+    : "";
   const correo = docenteCorreo || `${nombre.toLowerCase().replace(/[^a-z0-9]/g, ".")}@udea.edu.co`;
   const fechaFormateada = formatearFechaCorta(reserva.fecha);
   const horario = `${reserva.horaInicio} a ${reserva.horaFin}`;
@@ -80,6 +176,7 @@ Nos complace informarle que su solicitud de reserva ha sido APROBADA por Coordin
 • Docente responsable: ${nombre}${bloqueObservacion}
 
 Recomendaciones del Laboratorio de Simulación Médica:
+
 1. Recuerde confirmar su asistencia 24 horas antes de la sesión.
 2. Presentarse con al menos 10 minutos de anticipación para el ingreso de estudiantes.
 3. Uso obligatorio de bata blanca institucional y zapatos cerrados.
@@ -152,7 +249,19 @@ export function crearNotificacionDocente({
 
   let tipoNotif = "reserva_aprobada";
   let titulo = "Reserva aprobada";
-  let mensaje = `Tu reserva del ${fechaTexto} en ${esp} fue aprobada.${obs ? ` Observación del laboratorio: ${obs}` : ""}`;
+  const info = observacionParaDocente({ ...reserva, estado: "confirmada", observacionTecnico: obs });
+  const lineasAprobacion = ["Tu solicitud fue aprobada."];
+  if (info.equipos.length) {
+    const visibles = info.equipos.slice(0, 3);
+    const resto = info.equipos.length - visibles.length;
+    const lista = resto > 0 ? `${visibles.join(", ")} y ${resto} más` : visibles.join(", ");
+    lineasAprobacion.push(`Equipos con disponibilidad limitada: ${lista}.`);
+  }
+  if (info.indicaciones) {
+    const plano = info.indicaciones.replace(/\s+/g, " ");
+    lineasAprobacion.push(`Indicaciones del laboratorio: ${plano.length > 140 ? `${plano.slice(0, 140).trimEnd()}…` : plano}`);
+  }
+  let mensaje = lineasAprobacion.join("\n");
   let severidad = "exito";
 
   if (nuevoEstado === "rechazada") {

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,6 +24,7 @@ import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
 import { fechasDe } from "../../utils/reglasReserva";
 import { estadoDeSesion } from "../../utils/sesiones";
+import { observacionParaDocente } from "../../utils/alertas";
 import {
   ESTADOS_MONTAJE,
   ORDEN_MONTAJE,
@@ -77,6 +78,19 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
   const [espacioFiltro, setEspacioFiltro] = useState("todos");
   const [filtroMontajesPendientes, setFiltroMontajesPendientes] = useState(false);
   const [reservaModal, setReservaModal] = useState(null);
+
+  // Llegada desde una notificación: ?reserva=ID abre el modal de esa reserva en su fecha
+  const ubicacion = useLocation();
+  const reservaParam = searchParams.get("reserva");
+  useEffect(() => {
+    if (!reservaParam) return;
+    const res = reservas.find((r) => r.id === reservaParam);
+    if (!res) return; // no existe o no es visible: se muestra el calendario normal
+    const dia = /^\d{4}-\d{2}-\d{2}$/.test(fechaParam || "") ? fechaParam : fechasDe(res)[0] || res.fecha;
+    setFecha(dia);
+    setReservaModal({ ...res, fechaSesion: dia });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reservaParam, fechaParam, ubicacion.key]);
 
   const espaciosVisibles = espacioFiltro === "todos" ? espacios : espacios.filter((e) => e.id === espacioFiltro);
   const activas = reservas.filter((r) => !INACTIVAS.includes(r.estado));
@@ -298,14 +312,21 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                 <span>{reservaModalActual.justificacionExceso || "Sin justificación registrada"}</span>
               </div>
             )}
-            {reservaModalActual.observacionTecnico && (
-              <div className="detalle-campo detalle-observacion-tecnico">
-                <span className="detalle-etiqueta">
-                  <FileText size={13} /> Observación del laboratorio
-                </span>
-                <span>{reservaModalActual.observacionTecnico}</span>
-              </div>
-            )}
+            {(() => {
+              const obsLab = observacionParaDocente(reservaModalActual);
+              if (!obsLab.indicaciones && obsLab.equipos.length === 0) return null;
+              return (
+                <div className="detalle-campo detalle-observacion-tecnico">
+                  <span className="detalle-etiqueta">
+                    <FileText size={13} /> Observación del laboratorio
+                  </span>
+                  {obsLab.equipos.length > 0 && (
+                    <span>Equipos con disponibilidad limitada: {obsLab.equipos.join(", ")}.</span>
+                  )}
+                  {obsLab.indicaciones && <span>Indicaciones: {obsLab.indicaciones}</span>}
+                </div>
+              );
+            })()}
             <div className="detalle-campo">
               <span className="detalle-etiqueta">Solicitud</span>
               <span>{formatoFechaHora(reservaModalActual.fechaSolicitud)} por {reservaModalActual.creadaPor || reservaModalActual.docente}</span>

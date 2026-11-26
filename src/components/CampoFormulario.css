@@ -72,3 +72,14 @@
   color: var(--texto-suave);
 }
 
+
+/* Contador de caracteres (N/máx) */
+.campo-contador {
+  align-self: flex-end;
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+}
+
+.campo-textarea {
+  overflow-wrap: anywhere;
+}

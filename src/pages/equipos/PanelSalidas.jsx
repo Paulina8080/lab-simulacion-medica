@@ -39,11 +39,12 @@ function EstadoSalida({ salida, hoy }) {
   return <EtiquetaEstado estado={estado} textoPersonalizado={texto} />;
 }
 
-export default function PanelSalidas({ salidas, setSalidas, inventario }) {
+export default function PanelSalidas({ salidas, setSalidas, inventario, resaltada }) {
   const { rolActual, usuarioActual, mostrarNotificacion, actualizarSalida } = useApp();
   const hoy = hoyISO();
 
   const [filtro, setFiltro] = useState("todas");
+
   const [formAbierto, setFormAbierto] = useState(false);
   const [form, setForm] = useState(FORM_VACIO);
   const [errores, setErrores] = useState({});
@@ -157,7 +158,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario }) {
           const paso = PASO_POR_ESTADO[s.estado];
           const dias = diasTexto(s);
           return (
-            <Tarjeta key={s.id} className={`salida-tarjeta ${estaVencida(s, hoy) ? "salida-vencida" : ""}`} padding="compacto">
+            <Tarjeta key={s.id} data-fila-id={s.id} className={`salida-tarjeta ${estaVencida(s, hoy) ? "salida-vencida" : ""} ${s.id === resaltada ? "tarjeta-resaltada" : ""}`} padding="compacto">
               <div className="salida-cabecera">
                 <div>
                   <strong>

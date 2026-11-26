@@ -12,6 +12,7 @@ export default function Tabla({
   datos = [],
   mensajeVacio = "No hay registros para mostrar",
   onFilaClick,
+  claseFila,
   className = ""
 }) {
   return (
@@ -41,8 +42,9 @@ export default function Tabla({
             datos.map((fila, filaIdx) => (
               <tr
                 key={fila.id || filaIdx}
+                data-fila-id={fila.id}
                 onClick={() => onFilaClick && onFilaClick(fila)}
-                className={`tabla-fila ${onFilaClick ? "tabla-fila-clickeable" : ""}`}
+                className={`tabla-fila ${onFilaClick ? "tabla-fila-clickeable" : ""} ${claseFila ? claseFila(fila) || "" : ""}`}
               >
                 {columnas.map((col, colIdx) => (
                   <td

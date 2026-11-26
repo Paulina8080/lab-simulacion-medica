@@ -20,6 +20,7 @@ export default function CampoFormulario({
   min,
   max,
   step,
+  maxLength,
   className = "",
   ...props
 }) {
@@ -64,6 +65,7 @@ export default function CampoFormulario({
           onChange={onChange}
           placeholder={placeholder}
           rows={filas}
+          maxLength={maxLength}
           disabled={deshabilitado}
           required={requerido}
           className="campo-control campo-textarea"
@@ -87,6 +89,9 @@ export default function CampoFormulario({
         />
       )}
 
+      {maxLength && tipo === "textarea" && (
+        <span className="campo-contador">{String(valor ?? "").length}/{maxLength}</span>
+      )}
       {error && <span className="campo-mensaje-error">{error}</span>}
       {ayuda && !error && <span className="campo-mensaje-ayuda">{ayuda}</span>}
     </div>

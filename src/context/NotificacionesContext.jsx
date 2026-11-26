@@ -247,7 +247,7 @@ export function NotificacionesProvider({ children }) {
 
   /* ---------------- Acciones de Notificación ---------------- */
 
-  const marcarRevisada = (id) => {
+  const marcarRevisada = (id, silencioso = false) => {
     setEstadosAlertas((prev) => ({
       ...prev,
       [id]: { estado: "revisada" }
@@ -257,7 +257,7 @@ export function NotificacionesProvider({ children }) {
       prev.map((n) => (n.id === id ? { ...n, estado: "revisada" } : n))
     );
 
-    if (toastApp) toastApp("Alerta marcada como revisada.", "info");
+    if (toastApp && !silencioso) toastApp("Alerta marcada como revisada.", "info");
   };
 
   const marcarHecho = (id) => {
@@ -438,11 +438,16 @@ export function NotificacionesProvider({ children }) {
   // Escuchar eventos globales de cambio de reserva
   useEffect(() => {
     const manejarEventoCambioReserva = (e) => {
-      const { id, nuevoEstado, motivo, observacionTecnico } = e.detail || {};
+      const { id, nuevoEstado, motivo, observacionTecnico, informarFaltantes } = e.detail || {};
       const res = reservas.find((r) => r.id === id);
       if (res && ["confirmada", "rechazada", "cancelada"].includes(nuevoEstado)) {
         generarNotificacionCambioReserva({
-          reserva: { ...res, estado: nuevoEstado, ...(observacionTecnico ? { observacionTecnico } : {}) },
+          reserva: {
+            ...res,
+            estado: nuevoEstado,
+            ...(observacionTecnico ? { observacionTecnico } : {}),
+            ...(informarFaltantes === false ? { informarFaltantes: false } : {})
+          },
           nuevoEstado,
           motivo,
           observacionTecnico

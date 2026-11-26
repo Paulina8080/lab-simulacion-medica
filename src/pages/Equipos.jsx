@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import { Stethoscope, Package, Truck, Boxes, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import PanelEquipos from "./equipos/PanelEquipos";
@@ -11,7 +12,12 @@ import "./Equipos.css";
 export default function Equipos() {
   const { equipos, paquetes, rolActual, salidas, setSalidas } = useApp();
 
-  const [pestana, setPestana] = useState("equipos");
+  // Llegada desde una notificación: ?salida=ID abre "Salida de bienes" resaltando esa solicitud
+  const { resaltado: salidaResaltada, llegada: llegadaSalida } = useResaltadoTemporal("salida");
+  const [pestana, setPestana] = useState(llegadaSalida ? "salida" : "equipos");
+  useEffect(() => {
+    if (llegadaSalida) setPestana("salida");
+  }, [llegadaSalida]);
   const [filtroEstado, setFiltroEstado] = useState("todos");
   // Cambios de estado hechos en la demo; no se persisten ni afectan otras pantallas
   const [estadosLocales, setEstadosLocales] = useState({});
@@ -100,7 +106,7 @@ export default function Equipos() {
       {pestana === "paquetes" && <PanelPaquetes />}
 
       {pestana === "salida" && (
-        <PanelSalidas salidas={salidas} setSalidas={setSalidas} inventario={inventario} />
+        <PanelSalidas salidas={salidas} setSalidas={setSalidas} inventario={inventario} resaltada={salidaResaltada} />
       )}
     </div>
   );

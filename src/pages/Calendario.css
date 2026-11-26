@@ -655,3 +655,13 @@
 .detalle-observacion-tecnico > span:last-child {
   white-space: pre-wrap;
 }
+
+/* Observación del laboratorio en el modal: sin desbordes con texto largo */
+.detalle-observacion-tecnico {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.detalle-observacion-tecnico > span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
