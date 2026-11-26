@@ -13,11 +13,12 @@ const AppContext = createContext();
 
 const STORAGE_KEYS = {
   SESION: "sim_lab_sesion",
-  USUARIOS: "sim_lab_usuarios_v2",
-  SALIDAS: "sim_lab_salidas_nov",
-  RESERVAS: "sim_lab_reservas_nov",
-  EQUIPOS: "sim_lab_equipos_v3",
-  ESPACIOS: "sim_lab_espacios"
+  USUARIOS: "sim_lab_usuarios_v3",
+  SALIDAS: "sim_lab_salidas_v4",
+  RESERVAS: "sim_lab_reservas_v4",
+  EQUIPOS: "sim_lab_equipos_v4",
+  ESPACIOS: "sim_lab_espacios_v4",
+  PAQUETES: "sim_lab_paquetes_v1"
 };
 
 const COORDINACION_DEMO = "Adriana Gil";

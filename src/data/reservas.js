@@ -20,12 +20,16 @@
  * }
  */
 
+import { hoyISO, sumarDias } from "../utils/reglasReserva";
+
+const hoy = hoyISO();
+
 export const reservasIniciales = [
   {
     id: "res-001",
     espacio: "esp-aph",
     practica: "pr-001",
-    fecha: "2026-11-10",
+    fecha: hoy,
     horaInicio: "06:30",
     horaFin: "12:00",
     docente: "Dra. Carmen Salazar",
@@ -48,7 +52,7 @@ export const reservasIniciales = [
     id: "res-002",
     espacio: "esp-maternidad",
     practica: "pr-003",
-    fecha: "2026-11-10",
+    fecha: hoy,
     horaInicio: "13:30",
     horaFin: "19:00",
     docente: "Dr. Jorge Restrepo",
@@ -70,7 +74,7 @@ export const reservasIniciales = [
     id: "res-003",
     espacio: "esp-aph",
     practica: "pr-002",
-    fecha: "2026-11-11",
+    fecha: sumarDias(hoy, 1),
     horaInicio: "06:30",
     horaFin: "11:15",
     docente: "Dra. Lina Botero",
@@ -91,11 +95,11 @@ export const reservasIniciales = [
     id: "res-004",
     espacio: "esp-aph",
     practica: "pr-005",
-    fecha: "2026-11-11",
+    fecha: sumarDias(hoy, 1),
     horaInicio: "12:00",
     horaFin: "17:30",
-    docente: "Paramédico Andrés Gómez",
-    aNombreDe: "Paramédico Andrés Gómez",
+    docente: "Dra. Carmen Salazar",
+    aNombreDe: "Dra. Carmen Salazar",
     estudiantes: 12,
     programa: "Tecnología en APH",
     tipo: "semestre",
@@ -107,8 +111,8 @@ export const reservasIniciales = [
       id: "sal-003",
       estado: "pendiente",
       destino: "Simulación masiva Cruz Roja Seccional Antioquia",
-      fechaSalida: "2026-11-13",
-      fechaRegreso: "2026-11-14",
+      fechaSalida: sumarDias(hoy, 3),
+      fechaRegreso: sumarDias(hoy, 4),
       motivo: "Convenio",
       observaciones: "Préstamo de DEA de entrenamiento para taller conjunto."
     },
@@ -121,7 +125,7 @@ export const reservasIniciales = [
     id: "res-005",
     espacio: "esp-consulta",
     practica: "pr-004",
-    fecha: "2026-11-09",
+    fecha: sumarDias(hoy, -1),
     horaInicio: "08:00",
     horaFin: "11:30",
     docente: "Dr. Mateo Henao",
