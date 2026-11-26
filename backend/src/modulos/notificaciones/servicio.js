@@ -122,6 +122,29 @@ export function notificarTecnicos(datos) {
 }
 
 /**
+ * Crea una notificación por cada usuario de coordinación con cuenta activa.
+ */
+export function notificarCoordinacion(datos) {
+  const coords = listar(
+    "SELECT id FROM usuarios WHERE rol = 'coordinacion' AND estadoCuenta = 'activa'"
+  );
+  const base = datos.claveBase || datos.claveUnica || null;
+  const creadas = [];
+
+  for (const c of coords) {
+    const claveUnica = base ? `${base}:${c.id}` : null;
+    const notif = crearNotificacion({
+      ...datos,
+      destinatarioId: c.id,
+      claveUnica
+    });
+    creadas.push(notif);
+  }
+
+  return creadas;
+}
+
+/**
  * Crea una notificación para un docente específico.
  */
 export function notificarDocente(docenteId, datos) {
@@ -246,11 +269,11 @@ export function evaluarAlertasPorTiempo(ahoraStr) {
     }
   }
 
-  // 2) Salidas aprobadas con ítems sin devolver
+  // 2) Salidas fuera de sede con ítems sin devolver
   const salidas = listar(
     `SELECT s.id, s.reservaId, s.destino, s.fechaRegreso
      FROM salidas_bienes s
-     WHERE s.estado = 'aprobada'
+     WHERE s.estado = 'fuera_de_sede'
        AND s.fechaRegreso IS NOT NULL
        AND EXISTS (
          SELECT 1 FROM salidas_bienes_items i

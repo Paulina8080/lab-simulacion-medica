@@ -25,21 +25,9 @@ const MANEJADORES = {
     const fn = await importarServicio('../reservas/servicio.js', 'aprobarReserva');
     return fn(notif.reservaId, usuarioId, ahora);
   },
-  prestamo_por_autorizar: async (notif, usuarioId, ahora) => {
-    const fn = await importarServicio('../salidas-bienes/servicio.js', 'darVistoBueno');
-    return fn(notif.salidaId, usuarioId, ahora);
-  },
   montaje_pendiente: async (notif, usuarioId, ahora) => {
     const fn = await importarServicio('../seguimiento/servicio.js', 'cambiarEstadoMontaje');
     return fn(notif.reservaId, 'montaje_terminado', usuarioId, ahora);
-  },
-  prestamo_por_vencer: async (notif, usuarioId, ahora) => {
-    const fn = await importarServicio('../salidas-bienes/servicio.js', 'registrarDevolucion');
-    return fn(notif.salidaId, usuarioId, ahora);
-  },
-  prestamo_vencido: async (notif, usuarioId, ahora) => {
-    const fn = await importarServicio('../salidas-bienes/servicio.js', 'registrarDevolucion');
-    return fn(notif.salidaId, usuarioId, ahora);
   }
 };
 
