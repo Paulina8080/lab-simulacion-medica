@@ -49,6 +49,10 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
   const [form, setForm] = useState(FORM_VACIO);
   const [errores, setErrores] = useState({});
 
+  const [salidaARechazar, setSalidaARechazar] = useState(null);
+  const [motivoRechazo, setMotivoRechazo] = useState("");
+  const [errorMotivo, setErrorMotivo] = useState("");
+
   const equipo = (id) => inventario.find((eq) => eq.id === id);
   const esCoordinacion = rolActual === "Coordinación" || rolActual === "coordinacion";
 
@@ -72,6 +76,27 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
       setSalidas((prev) => prev.map((s) => (s.id === id ? { ...s, ...cambios } : s)));
       mostrarNotificacion(mensaje, tipo);
     }
+  };
+
+  const abrirRechazo = (s) => {
+    setSalidaARechazar(s);
+    setMotivoRechazo("");
+    setErrorMotivo("");
+  };
+
+  const confirmarRechazo = () => {
+    if (!motivoRechazo.trim()) {
+      setErrorMotivo("Debes ingresar obligatoriamente el motivo del rechazo.");
+      return;
+    }
+    actualizar(
+      salidaARechazar.id,
+      { estado: "rechazada", observacion: motivoRechazo.trim() },
+      `Solicitud #${salidaARechazar.id} rechazada.`,
+      "aviso"
+    );
+    setSalidaARechazar(null);
+    setMotivoRechazo("");
   };
 
   const abrirFormulario = () => {
@@ -138,7 +163,9 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
         <div className="resumen-item"><span className="resumen-num naranja">{conteo.pendiente}</span> por visto bueno</div>
         <div className="resumen-item"><span className="resumen-num azul">{conteo.fuera}</span> fuera de sede</div>
         <div className="resumen-item"><span className="resumen-num rojo">{conteo.vencidas}</span> vencidas</div>
-        <Boton icono={Plus} onClick={abrirFormulario} className="resumen-boton">Nueva solicitud de salida</Boton>
+        {!esCoordinacion && (
+          <Boton icono={Plus} onClick={abrirFormulario} className="resumen-boton">Nueva solicitud de salida</Boton>
+        )}
       </div>
 
       <div className="chips-categorias">
@@ -203,7 +230,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
                   Descargar PDF (VA-SL-FO-010)
                 </Boton>
 
-                {s.estado === "pendiente" && (
+                {s.estado === "pendiente" && esCoordinacion && (
                   <>
                     <Boton
                       tamaño="sm"
@@ -215,7 +242,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
                           "Visto bueno otorgado por Inventarios y Vigilancia institucional."
                         )
                       }
-                      title="Simular visto bueno de Inventarios y Vigilancia"
+                      title="Dar visto bueno y autorizar salida de bienes"
                     >
                       Dar visto bueno (Vigilancia e Inv.)
                     </Boton>
@@ -223,14 +250,7 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
                       tamaño="sm"
                       variante="peligro"
                       icono={X}
-                      onClick={() =>
-                        actualizar(
-                          s.id,
-                          { estado: "rechazada", observacion: "Rechazada por control institucional." },
-                          "Solicitud rechazada.",
-                          "aviso"
-                        )
-                      }
+                      onClick={() => abrirRechazo(s)}
                     >
                       Rechazar
                     </Boton>
@@ -355,6 +375,55 @@ export default function PanelSalidas({ salidas, setSalidas, inventario, resaltad
         {equiposDisponibles.length === 0 && (
           <p className="texto-mini"><AlertTriangle size={12} /> No hay equipos disponibles para salida externa.</p>
         )}
+      </Modal>
+
+      <Modal
+        estaAbierto={Boolean(salidaARechazar)}
+        onCerrar={() => {
+          setSalidaARechazar(null);
+          setMotivoRechazo("");
+          setErrorMotivo("");
+        }}
+        titulo={`Rechazar solicitud de salida #${salidaARechazar?.id || ""}`}
+        acciones={
+          <>
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setSalidaARechazar(null);
+                setMotivoRechazo("");
+                setErrorMotivo("");
+              }}
+            >
+              Cancelar
+            </Boton>
+            <Boton variante="peligro" onClick={confirmarRechazo}>
+              Confirmar rechazo
+            </Boton>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          <p className="texto-suave">
+            Indica el motivo institucional por el cual se rechaza la salida de bienes. Este motivo se notificará al solicitante y quedará registrado en la trazabilidad.
+          </p>
+          <CampoFormulario
+            label="Motivo del rechazo"
+            requerido
+            error={errorMotivo}
+          >
+            <textarea
+              className={`campo-control ${errorMotivo ? "con-error" : ""}`}
+              rows={3}
+              placeholder="Ej. Los simuladores de alta fidelidad no salen de la sede institucional / Conflicto de horario con prácticas de pregrado."
+              value={motivoRechazo}
+              onChange={(e) => {
+                setMotivoRechazo(e.target.value);
+                if (e.target.value.trim()) setErrorMotivo("");
+              }}
+            />
+          </CampoFormulario>
+        </div>
       </Modal>
     </div>
   );

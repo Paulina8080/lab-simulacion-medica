@@ -14,9 +14,8 @@ function EstadoPaquete({ estado }) {
 }
 
 export default function PanelPaquetes() {
-  const { paquetes: iniciales, espacios, rolActual, mostrarNotificacion } = useApp();
+  const { paquetes, espacios, rolActual, mostrarNotificacion, actualizarPaquete } = useApp();
 
-  const [paquetes, setPaquetes] = useState(iniciales);
   const [enRevision, setEnRevision] = useState(null);
   const [marcadas, setMarcadas] = useState([]);
 
@@ -33,13 +32,12 @@ export default function PanelPaquetes() {
 
   const confirmarRevision = () => {
     const faltantes = enRevision.piezas.filter((p) => !marcadas.includes(p));
-    setPaquetes((prev) =>
-      prev.map((p) =>
-        p.id === enRevision.id
-          ? { ...p, faltantes, estado: faltantes.length ? "incompleto" : "disponible", ultimaRevision: hoyISO() }
-          : p
-      )
-    );
+    const nuevoEstado = faltantes.length ? "incompleto" : "disponible";
+    actualizarPaquete(enRevision.id, {
+      faltantes,
+      estado: nuevoEstado,
+      ultimaRevision: hoyISO()
+    });
     mostrarNotificacion(
       faltantes.length
         ? `${enRevision.nombre}: faltan ${faltantes.length} pieza(s). Se notificó a Coordinación.`
