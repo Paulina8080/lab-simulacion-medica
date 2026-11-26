@@ -345,3 +345,28 @@
 .tablero-pagina th {
   overflow-wrap: anywhere;
 }
+
+/* Chips de filtro – barra de filtros en Tablero D5 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--fondo-suave);
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.chip:hover {
+  border-color: var(--color-primario);
+  color: var(--color-primario);
+}
+.chip.activo {
+  background: var(--color-primario);
+  border-color: var(--color-primario);
+  color: #fff;
+}

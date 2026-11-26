@@ -13,11 +13,12 @@ const AppContext = createContext();
 
 const STORAGE_KEYS = {
   SESION: "sim_lab_sesion",
-  USUARIOS: "sim_lab_usuarios_v2",
-  SALIDAS: "sim_lab_salidas_nov",
-  RESERVAS: "sim_lab_reservas_nov",
-  EQUIPOS: "sim_lab_equipos_v3",
-  ESPACIOS: "sim_lab_espacios"
+  USUARIOS: "sim_lab_usuarios_v3",
+  SALIDAS: "sim_lab_salidas_v4",
+  RESERVAS: "sim_lab_reservas_v4",
+  EQUIPOS: "sim_lab_equipos_v4",
+  ESPACIOS: "sim_lab_espacios_v4",
+  PAQUETES: "sim_lab_paquetes_v1"
 };
 
 const COORDINACION_DEMO = "Adriana Gil";
@@ -91,9 +92,9 @@ export function AppProvider({ children }) {
   const [equipos, setEquipos] = useState(() => leer(STORAGE_KEYS.EQUIPOS, equiposIniciales));
   const [espacios, setEspacios] = useState(() => leer(STORAGE_KEYS.ESPACIOS, espaciosIniciales));
   const [salidas, setSalidas] = useState(() => leer(STORAGE_KEYS.SALIDAS, salidasIniciales));
+  const [paquetes, setPaquetes] = useState(() => leer(STORAGE_KEYS.PAQUETES, paquetesIniciales));
 
   const [practicas] = useState(practicasIniciales);
-  const [paquetes] = useState(paquetesIniciales);
 
   const [notificacion, setNotificacion] = useState(null);
   const timerNotifRef = useRef(null);
@@ -112,6 +113,7 @@ export function AppProvider({ children }) {
   useEffect(() => guardar(STORAGE_KEYS.EQUIPOS, equipos), [equipos]);
   useEffect(() => guardar(STORAGE_KEYS.ESPACIOS, espacios), [espacios]);
   useEffect(() => guardar(STORAGE_KEYS.SALIDAS, salidas), [salidas]);
+  useEffect(() => guardar(STORAGE_KEYS.PAQUETES, paquetes), [paquetes]);
 
   // Mantiene sincronizadas otras pestañas abiertas
   useEffect(() => {
@@ -119,7 +121,8 @@ export function AppProvider({ children }) {
       [STORAGE_KEYS.RESERVAS]: (v) => setReservas(v.map(conTrazabilidad)),
       [STORAGE_KEYS.EQUIPOS]: setEquipos,
       [STORAGE_KEYS.SALIDAS]: setSalidas,
-      [STORAGE_KEYS.USUARIOS]: setUsuarios
+      [STORAGE_KEYS.USUARIOS]: setUsuarios,
+      [STORAGE_KEYS.PAQUETES]: setPaquetes
     };
     const alCambiar = (e) => {
       if (!setters[e.key] || !e.newValue) return;
@@ -502,6 +505,10 @@ export function AppProvider({ children }) {
     if (mensaje) mostrarNotificacion(mensaje, tipo);
   };
 
+  const actualizarPaquete = (id, cambios) => {
+    setPaquetes((prev) => prev.map((p) => (p.id === id ? { ...p, ...cambios } : p)));
+  };
+
   const reiniciarDatos = () => {
     try {
       Object.values(STORAGE_KEYS)
@@ -515,6 +522,7 @@ export function AppProvider({ children }) {
     setEquipos(equiposIniciales);
     setEspacios(espaciosIniciales);
     setSalidas(salidasIniciales);
+    setPaquetes(paquetesIniciales);
     mostrarNotificacion("Datos de demostración restablecidos.", "aviso");
   };
 
@@ -534,6 +542,7 @@ export function AppProvider({ children }) {
         espacios,
         equipos,
         paquetes,
+        actualizarPaquete,
         practicas,
         agregarEquipo,
         actualizarEquipo,

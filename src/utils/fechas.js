@@ -1,8 +1,8 @@
 const dos = (n) => String(n).padStart(2, "0");
 
-// Fecha y hora local en formato YYYY-MM-DDTHH:mm
+// Fecha y hora local en formato YYYY-MM-DDTHH:mm:ss
 export function ahoraISO(d = new Date()) {
-  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`;
 }
 
 export function desplazarDias(fechaISO, dias, hora = "09:00") {

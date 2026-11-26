@@ -6,6 +6,10 @@
  *   estado: 'pendiente' | 'aprobada' | 'en_prestamo' | 'devuelta' | 'rechazada', observacion? }
  */
 
+import { hoyISO, sumarDias } from "../utils/reglasReserva";
+
+const hoy = hoyISO();
+
 export const salidasIniciales = [
   {
     id: "sal-001",
@@ -13,8 +17,8 @@ export const salidasIniciales = [
     solicitante: "Enf. Laura Vélez",
     destino: "Colegio San José — capacitación RCP a docentes",
     motivo: "Extensión",
-    fechaSalida: "2026-11-03",
-    fechaRegreso: "2026-11-08",
+    fechaSalida: sumarDias(hoy, -7),
+    fechaRegreso: sumarDias(hoy, -2),
     estado: "en_prestamo"
   },
   {
@@ -23,18 +27,18 @@ export const salidasIniciales = [
     solicitante: "Dra. Paula Restrepo",
     destino: "Jornada de extensión universitaria — Salud rural, Santa Fe de Antioquia",
     motivo: "Extensión",
-    fechaSalida: "2026-11-07",
-    fechaRegreso: "2026-11-16",
+    fechaSalida: sumarDias(hoy, -3),
+    fechaRegreso: sumarDias(hoy, 6),
     estado: "en_prestamo"
   },
   {
     id: "sal-003",
     equipo: "eq-003",
-    solicitante: "Monitor Andrés Gómez",
+    solicitante: "Dra. Carmen Salazar",
     destino: "Simulación masiva Cruz Roja Seccional Antioquia",
     motivo: "Convenio",
-    fechaSalida: "2026-11-13",
-    fechaRegreso: "2026-11-14",
+    fechaSalida: sumarDias(hoy, 3),
+    fechaRegreso: sumarDias(hoy, 4),
     estado: "pendiente"
   },
   {
@@ -43,8 +47,8 @@ export const salidasIniciales = [
     solicitante: "Dr. Camilo Arango",
     destino: "Hospital San Vicente Fundación — taller de parto",
     motivo: "Docencia",
-    fechaSalida: "2026-11-12",
-    fechaRegreso: "2026-11-19",
+    fechaSalida: sumarDias(hoy, 2),
+    fechaRegreso: sumarDias(hoy, 9),
     estado: "aprobada"
   },
   {
@@ -53,8 +57,8 @@ export const salidasIniciales = [
     solicitante: "Enf. Sofía Montoya",
     destino: "Feria de la Salud — Ciudad Universitaria",
     motivo: "Evento institucional",
-    fechaSalida: "2026-10-24",
-    fechaRegreso: "2026-10-28",
+    fechaSalida: sumarDias(hoy, -17),
+    fechaRegreso: sumarDias(hoy, -13),
     estado: "devuelta"
   },
   {
@@ -63,8 +67,8 @@ export const salidasIniciales = [
     solicitante: "Dr. Julián Ospina",
     destino: "Congreso Nacional de Emergencias — Bogotá",
     motivo: "Evento externo",
-    fechaSalida: "2026-11-26",
-    fechaRegreso: "2026-11-30",
+    fechaSalida: sumarDias(hoy, 16),
+    fechaRegreso: sumarDias(hoy, 20),
     estado: "rechazada",
     observacion: "Los simuladores de alta fidelidad no salen de la sede."
   }

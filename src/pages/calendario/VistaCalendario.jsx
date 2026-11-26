@@ -15,14 +15,13 @@ import {
   Users
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
-import { useNotificaciones } from "../../context/NotificacionesContext";
 import Tarjeta from "../../components/Tarjeta";
 import Boton from "../../components/Boton";
 import EtiquetaEstado from "../../components/EtiquetaEstado";
 import Modal from "../../components/Modal";
 import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
-import { fechasDe } from "../../utils/reglasReserva";
+import { fechasDe, hoyISO } from "../../utils/reglasReserva";
 import { estadoDeSesion } from "../../utils/sesiones";
 import { observacionParaDocente } from "../../utils/alertas";
 import {
@@ -31,8 +30,6 @@ import {
   siguienteEstadoMontaje,
   generarPDFSalidaBienes
 } from "../../utils/trazabilidad";
-
-export const FECHA_REFERENCIA = "2026-11-10";
 
 const FRANJAS = ["06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
 const INACTIVAS = ["cancelada", "rechazada"];
@@ -67,13 +64,12 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
     actualizarMontajeReserva,
     registrarAsistenciaReserva
   } = useApp();
-  const { relojSimulado } = useNotificaciones();
 
   const puedeEditarOperacion = rolActual === "Técnico";
 
   const [searchParams] = useSearchParams();
   const fechaParam = searchParams.get("fecha");
-  const [fecha, setFecha] = useState(/^\d{4}-\d{2}-\d{2}$/.test(fechaParam || "") ? fechaParam : FECHA_REFERENCIA);
+  const [fecha, setFecha] = useState(/^\d{4}-\d{2}-\d{2}$/.test(fechaParam || "") ? fechaParam : hoyISO());
   const [vista, setVista] = useState(pantallaCompleta ? "semana" : "dia");
   const [espacioFiltro, setEspacioFiltro] = useState("todos");
   const [filtroMontajesPendientes, setFiltroMontajesPendientes] = useState(false);
@@ -134,16 +130,14 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
       }
     : null;
 
-  // Validación de inicio de sesión según reloj simulado para habilitar asistencia
+  // Validación de inicio de sesión según fecha/hora real para habilitar asistencia
   const inicioSesion = reservaModalActual && fechaSesionModal
     ? new Date(`${fechaSesionModal}T${reservaModalActual.horaInicio}:00`)
     : null;
-  const fechaHoraActual = new Date(relojSimulado);
   const sesionIniciada = Boolean(
     inicioSesion &&
     !isNaN(inicioSesion.getTime()) &&
-    !isNaN(fechaHoraActual.getTime()) &&
-    fechaHoraActual >= inicioSesion
+    new Date() >= inicioSesion
   );
 
   return (
@@ -172,7 +166,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
             </button>
           </div>
 
-          <button type="button" className="btn-hoy" onClick={() => setFecha(FECHA_REFERENCIA)}>
+          <button type="button" className="btn-hoy" onClick={() => setFecha(hoyISO())}>
             <CalendarCheck2 size={15} /> Hoy
           </button>
 
@@ -236,7 +230,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
         <div className="semana-bloques">
           {semana.map((dia) => {
             const lista = delDia(dia);
-            const esHoy = dia === FECHA_REFERENCIA;
+            const esHoy = dia === hoyISO();
             return (
               <section key={dia} className={`bloque-dia ${esHoy ? "es-hoy" : ""}`}>
                 <header className="bloque-dia-cabecera">
@@ -437,10 +431,6 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
               ) : !sesionIniciada ? (
                 <div className="aviso-reloj-deshabilitado">
                   El registro de asistencia se habilitará al iniciar la sesión ({reservaModalActual.horaInicio}).
-                  <br />
-                  <span style={{ fontSize: "0.72rem" }}>
-                    Hora simulada del sistema: {relojSimulado ? relojSimulado.slice(11, 16) : "06:00"}.
-                  </span>
                 </div>
               ) : reservaModalActual.asistencia === "no_asistio" ? (
                 <div style={{ fontSize: "0.75rem", color: "#ef434d", fontWeight: 500 }}>

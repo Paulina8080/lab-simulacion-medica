@@ -10,7 +10,7 @@ import { puedeGestionar } from "./equipos/utilidades";
 import "./Equipos.css";
 
 export default function Equipos() {
-  const { equipos, paquetes, rolActual, salidas, setSalidas } = useApp();
+  const { equipos, paquetes, rolActual, salidas, setSalidas, actualizarEquipo } = useApp();
 
   // Llegada desde una notificación: ?salida=ID abre "Salida de bienes" resaltando esa solicitud
   const { resaltado: salidaResaltada, llegada: llegadaSalida } = useResaltadoTemporal("salida");
@@ -19,12 +19,8 @@ export default function Equipos() {
     if (llegadaSalida) setPestana("salida");
   }, [llegadaSalida]);
   const [filtroEstado, setFiltroEstado] = useState("todos");
-  // Cambios de estado hechos en la demo; no se persisten ni afectan otras pantallas
-  const [estadosLocales, setEstadosLocales] = useState({});
 
-  const inventario = equipos.map((eq) =>
-    estadosLocales[eq.id] ? { ...eq, estado: estadosLocales[eq.id] } : eq
-  );
+  const inventario = equipos;
 
   const unidades = (lista) => lista.reduce((suma, eq) => suma + (eq.cantidadTotal || 1), 0);
   const porEstado = (estado) => inventario.filter((eq) => eq.estado === estado);
@@ -99,7 +95,7 @@ export default function Equipos() {
           inventario={inventario}
           filtroEstado={filtroEstado}
           setFiltroEstado={setFiltroEstado}
-          onCambiarEstado={(id, estado) => setEstadosLocales((prev) => ({ ...prev, [id]: estado }))}
+          onCambiarEstado={(id, estado) => actualizarEquipo(id, { estado })}
         />
       )}
 

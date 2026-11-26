@@ -12,7 +12,8 @@ import {
   Cpu,
   UserX,
   Layers,
-  ShieldAlert
+  ShieldAlert,
+  Search
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Tarjeta from "../components/Tarjeta";
@@ -27,6 +28,7 @@ import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
 import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
+import { hoyISO, sumarDias } from "../utils/reglasReserva";
 
 /* Resumen de una línea con detalle desplegable (estado local por fila, no se guarda) */
 function DetalleFila({ fila, abiertoInicial = false }) {
@@ -134,8 +136,12 @@ export default function Tablero() {
     cerrarAprobacion();
   };
 
-  // Fecha de referencia del mockup (2026-11-10)
-  const hoyStr = "2026-11-10";
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroRango, setFiltroRango] = useState("todas");
+  const [busqueda, setBusqueda] = useState("");
+
+  const hoyStr = hoyISO();
+  const limite7dias = sumarDias(hoyStr, 7);
 
   const reservasHoy = reservas.filter((r) => r.fecha === hoyStr);
   const pendientes = reservas.filter((r) => r.estado === "pendiente");
@@ -143,10 +149,81 @@ export default function Tablero() {
   const equiposDisponibles = equipos.filter((e) => e.estado === "disponible").length;
   const equiposFuera = equipos.filter((e) => e.estado === "fuera_de_servicio").length;
 
-  // Estadísticas de asistencia y ausentismo (Ítem 5 - B.2)
-  const conAsistencia = reservas.filter((r) => r.asistencia === "asistio" || r.asistencia === "no_asistio" || r.liberadoPorAusencia);
-  const noAsistidas = reservas.filter((r) => r.asistencia === "no_asistio" || r.liberadoPorAusencia).length;
-  const porcentajeAusentismo = conAsistencia.length > 0 ? Math.round((noAsistidas / conAsistencia.length) * 100) : 8;
+  // Estadísticas reales de asistencia y ausentismo por sesión individual (Ítem D6)
+  let totalSesionesEvaluadas = 0;
+  let totalNoAsistidas = 0;
+
+  reservas.forEach((r) => {
+    if (r.asistenciaPorFecha && typeof r.asistenciaPorFecha === "object" && Object.keys(r.asistenciaPorFecha).length > 0) {
+      Object.values(r.asistenciaPorFecha).forEach((asis) => {
+        if (asis === "asistio") {
+          totalSesionesEvaluadas++;
+        } else if (asis === "no_asistio") {
+          totalSesionesEvaluadas++;
+          totalNoAsistidas++;
+        }
+      });
+    } else {
+      if (r.asistencia === "asistio") {
+        totalSesionesEvaluadas++;
+      } else if (r.asistencia === "no_asistio" || r.liberadoPorAusencia) {
+        totalSesionesEvaluadas++;
+        totalNoAsistidas++;
+      }
+    }
+  });
+
+  const textoAusentismo = totalSesionesEvaluadas > 0
+    ? `${Math.round((totalNoAsistidas / totalSesionesEvaluadas) * 100)}%`
+    : "Sin datos";
+  const detalleAusentismo = totalSesionesEvaluadas > 0
+    ? `${totalNoAsistidas} de ${totalSesionesEvaluadas} sesión(es) liberada(s)`
+    : "Sin sesiones registradas aún";
+
+  // Filtros y ordenamiento cronológico para tabla completa (Ítem D5)
+  const reservasFiltradas = reservas.filter((r) => {
+    // 1. Filtro temporal
+    if (filtroRango === "hoy") {
+      if (r.fecha !== hoyStr) return false;
+    } else if (filtroRango === "7dias") {
+      if (r.fecha < hoyStr || r.fecha > limite7dias) return false;
+    }
+
+    // 2. Filtro de estado
+    if (filtroEstado === "pendiente" && r.estado !== "pendiente") return false;
+    if (filtroEstado === "confirmada" && r.estado !== "confirmada") return false;
+    if (filtroEstado === "usada" && r.estado !== "usada") return false;
+    if (filtroEstado === "cancelada" && !["cancelada", "rechazada", "no_asistio"].includes(r.estado)) return false;
+
+    // 3. Búsqueda por texto
+    if (busqueda.trim()) {
+      const q = busqueda.trim().toLowerCase();
+      const matchDocente = (r.docente || "").toLowerCase().includes(q) || (r.creadaPor || "").toLowerCase().includes(q);
+      const matchId = (r.id || "").toLowerCase().includes(q);
+      const practicaObj = practicas.find((p) => p.id === r.practica);
+      const matchPractica = (practicaObj?.nombre || r.practica || "").toLowerCase().includes(q);
+      const espacioObj = espacios.find((e) => e.id === r.espacio);
+      const matchEspacio = (espacioObj?.nombre || r.espacio || "").toLowerCase().includes(q);
+      if (!matchDocente && !matchId && !matchPractica && !matchEspacio) return false;
+    }
+
+    return true;
+  });
+
+  const reservasOrdenadas = [...reservasFiltradas].sort((a, b) => {
+    const fA = `${a.fecha || ""}T${a.horaInicio || "00:00"}`;
+    const fB = `${b.fecha || ""}T${b.horaInicio || "00:00"}`;
+    return fA.localeCompare(fB);
+  });
+
+  const datosTabla = (() => {
+    if (!reservaDestino) return reservasOrdenadas;
+    const destacada = reservas.find((r) => r.id === reservaDestino);
+    if (destacada && !reservasOrdenadas.some((r) => r.id === destacada.id)) {
+      return [destacada, ...reservasOrdenadas];
+    }
+    return reservasOrdenadas;
+  })();
 
   // Equipos ordenados por horas acumuladas de uso (Ítem 2 - A.4)
   const equiposMasUsados = [...equipos]
@@ -195,11 +272,21 @@ export default function Tablero() {
       }
     },
     {
-      header: "Horario",
+      header: "Fecha y Horario",
       render: (fila) => (
-        <span>
-          {fila.horaInicio} - {fila.horaFin}
-        </span>
+        <div>
+          <strong style={{ display: "block", fontSize: "0.85rem" }}>{formatearFecha(fila.fecha)}</strong>
+          <span style={{ fontSize: "0.8rem", color: "var(--texto-suave)" }}>
+            {fila.horaInicio} - {fila.horaFin}
+          </span>
+          {fila.tipo === "semestre" && (
+            <div>
+              <span className="reservar-badge-semestre" style={{ fontSize: "0.68rem" }}>
+                Recurrente
+              </span>
+            </div>
+          )}
+        </div>
       )
     },
     {
@@ -383,8 +470,8 @@ export default function Tablero() {
             </div>
             <div>
               <span className="metrica-etiqueta">Ausentismo Semestral</span>
-              <div className="metrica-valor">{porcentajeAusentismo}%</div>
-              <span className="metrica-detalle">{noAsistidas} espacio(s) liberado(s)</span>
+              <div className="metrica-valor">{textoAusentismo}</div>
+              <span className="metrica-detalle">{detalleAusentismo}</span>
             </div>
           </div>
         </Tarjeta>
@@ -404,17 +491,36 @@ export default function Tablero() {
             }
             padding="ninguno"
           >
+            {/* Filtros D5 */}
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", padding: "0.75rem 1rem", borderBottom: "1px solid var(--borde)" }}>
+              {["todos", "pendiente", "confirmada", "usada", "cancelada"].map((e) => (
+                <button key={e} type="button" className={`chip ${filtroEstado === e ? "activo" : ""}`} onClick={() => setFiltroEstado(e)}>
+                  {e === "todos" ? "Todos" : e === "pendiente" ? "Pendientes" : e === "confirmada" ? "Confirmadas" : e === "usada" ? "Usadas" : "Canceladas"}
+                </button>
+              ))}
+              <span style={{ width: "1px", height: "1.2rem", background: "var(--borde)" }} />
+              {[["hoy", "Hoy"], ["7dias", "Próx. 7 días"], ["todas", "Todas"]].map(([v, l]) => (
+                <button key={v} type="button" className={`chip ${filtroRango === v ? "activo" : ""}`} onClick={() => setFiltroRango(v)}>
+                  {l}
+                </button>
+              ))}
+              <span style={{ width: "1px", height: "1.2rem", background: "var(--borde)" }} />
+              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flex: 1, minWidth: "160px" }}>
+                <Search size={14} style={{ color: "var(--texto-suave)", flexShrink: 0 }} />
+                <input
+                  type="text"
+                  placeholder="Buscar por docente, práctica, espacio…"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  style={{ border: "none", outline: "none", fontSize: "0.85rem", width: "100%", background: "transparent", color: "var(--texto)" }}
+                />
+              </div>
+            </div>
             <Tabla
               columnas={columnasReservas}
-              datos={(() => {
-                const primeras = reservas.slice(0, 5);
-                const destacada = reservaDestino && reservas.find((r) => r.id === reservaDestino);
-                return destacada && !primeras.some((r) => r.id === destacada.id)
-                  ? [destacada, ...primeras.slice(0, 4)]
-                  : primeras;
-              })()}
+              datos={datosTabla}
               claseFila={(f) => (f.id === reservaResaltada ? "tabla-fila-resaltada" : "")}
-              mensajeVacio="No hay reservas registradas en el sistema."
+              mensajeVacio="No hay reservas que coincidan con los filtros aplicados."
             />
           </Tarjeta>
         </div>
