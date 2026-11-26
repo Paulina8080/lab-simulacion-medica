@@ -19,7 +19,6 @@ import Alerta from "./Alerta";
 import BannerAlertas from "./alertas/BannerAlertas";
 import CampanaNotificaciones from "./alertas/CampanaNotificaciones";
 import CorreoSimulado from "./alertas/CorreoSimulado";
-import PanelDemo from "./alertas/PanelDemo";
 import "./Layout.css";
 import logoUdeA from "../assets/logo-udea-medicina.png";
 
@@ -41,7 +40,7 @@ const iniciales = (nombre = "") =>
 
 export default function Layout({ children }) {
   const { usuarioActual, rolActual, cerrarSesion, notificacion, reiniciarDatos } = useApp();
-  const { correoModal, cerrarCorreoModal } = useNotificaciones();
+  const { correoModal, cerrarCorreoModal, reiniciarNotificaciones } = useNotificaciones();
   const navigate = useNavigate();
 
   const salir = () => {
@@ -159,7 +158,10 @@ export default function Layout({ children }) {
             <button
               type="button"
               className="btn-reiniciar-datos"
-              onClick={reiniciarDatos}
+              onClick={() => {
+                reiniciarDatos();
+                reiniciarNotificaciones();
+              }}
               title="Restablece reservas, equipos y usuarios a su estado inicial"
             >
               <RotateCcw size={14} />
@@ -193,9 +195,6 @@ export default function Layout({ children }) {
         correo={correoModal.correo}
         notificacion={correoModal.notificacion}
       />
-
-      {/* Panel de demostración de reloj y disparadores (Ítem 4) */}
-      <PanelDemo />
     </div>
   );
 }
