@@ -1,18 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { notificacionesIniciales } from "../data/notificaciones";
 import {
-  HORA_INICIAL_SIMULADA,
   evaluarAlertasTecnicas,
   crearNotificacionDocente
 } from "../utils/alertas";
+import { ahoraISO } from "../utils/fechas";
 import { useApp } from "./AppContext";
 
 const NotificacionesContext = createContext();
 
 const STORAGE_KEYS = {
-  NOTIFICACIONES: "sim_lab_notificaciones_nov",
-  RELOJ: "sim_lab_reloj_nov",
-  ESTADOS_ALERTAS: "sim_lab_estados_alertas_nov"
+  NOTIFICACIONES: "sim_lab_notificaciones_v2",
+  ESTADOS_ALERTAS: "sim_lab_estados_alertas_v2"
 };
 
 function leerStorage(clave, fallback) {
@@ -48,14 +47,15 @@ export function NotificacionesProvider({ children }) {
     mostrarNotificacion: toastApp
   } = useApp();
 
-  // Reloj simulado (inicia por defecto en 2026-11-10T06:00:00)
-  const [relojSimulado, setRelojSimulado] = useState(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.RELOJ) || HORA_INICIAL_SIMULADA;
-    } catch (e) {
-      return HORA_INICIAL_SIMULADA;
-    }
-  });
+  // Hora real del sistema actualizada automáticamente cada 60 segundos
+  const [ahora, setAhora] = useState(() => ahoraISO());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setAhora(ahoraISO());
+    }, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Lista base de notificaciones (docente y eventos explícitos)
   const [notificaciones, setNotificaciones] = useState(() =>
@@ -74,15 +74,6 @@ export function NotificacionesProvider({ children }) {
     notificacion: null
   });
 
-  // Persistir reloj
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.RELOJ, relojSimulado);
-    } catch (e) {
-      /* error storage */
-    }
-  }, [relojSimulado]);
-
   // Persistir notificaciones
   useEffect(() => {
     guardarStorage(STORAGE_KEYS.NOTIFICACIONES, notificaciones);
@@ -93,31 +84,21 @@ export function NotificacionesProvider({ children }) {
     guardarStorage(STORAGE_KEYS.ESTADOS_ALERTAS, estadosAlertas);
   }, [estadosAlertas]);
 
-  /* ---------------- Métodos del Reloj Simulado ---------------- */
-
-  const adelantarReloj = (minutos) => {
-    setRelojSimulado((prev) => {
-      const d = new Date(prev);
-      d.setMinutes(d.getMinutes() + minutos);
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
-      return iso;
-    });
-  };
-
-  const reiniciarReloj = () => {
-    setRelojSimulado(HORA_INICIAL_SIMULADA);
-    if (toastApp) toastApp("Reloj simulado restablecido a las 06:00 a. m. del 10/11/2026", "info");
-  };
-
-  const fijarReloj = (nuevoISO) => {
-    setRelojSimulado(nuevoISO);
-  };
+  // Restablecer notificaciones a estado inicial
+  const reiniciarNotificaciones = useCallback(() => {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.NOTIFICACIONES);
+      localStorage.removeItem(STORAGE_KEYS.ESTADOS_ALERTAS);
+    } catch (e) {}
+    setNotificaciones(notificacionesIniciales);
+    setEstadosAlertas({});
+  }, []);
 
   /* ---------------- Evaluación de Alertas Técnicas Dinámicas ---------------- */
 
   const alertasTecnicasDinamicas = useMemo(() => {
     const raw = evaluarAlertasTecnicas({
-      relojSimuladoISO: relojSimulado,
+      ahoraISO: ahora,
       reservas,
       salidas,
       espacios,
@@ -140,7 +121,7 @@ export function NotificacionesProvider({ children }) {
         pospuestaHasta: null
       };
     });
-  }, [relojSimulado, reservas, salidas, espacios, practicas, notificaciones, estadosAlertas]);
+  }, [ahora, reservas, salidas, espacios, practicas, notificaciones, estadosAlertas]);
 
   /* ---------------- Combinación unificada de notificaciones ---------------- */
 
@@ -214,15 +195,15 @@ export function NotificacionesProvider({ children }) {
         return false;
       }
       if (notif.estado === "pospuesta" && notif.pospuestaHasta) {
-        const dateReloj = new Date(relojSimulado);
+        const dateAhora = new Date();
         const datePospuesta = new Date(notif.pospuestaHasta);
-        if (dateReloj < datePospuesta) {
+        if (dateAhora < datePospuesta) {
           return false;
         }
       }
       return true;
     },
-    [relojSimulado]
+    []
   );
 
   const alertasActivas = useMemo(() => {
@@ -273,24 +254,9 @@ export function NotificacionesProvider({ children }) {
       prev.map((n) => (n.id === id ? { ...n, estado: "hecha" } : n))
     );
 
-    // Si la alerta corresponde a nueva solicitud de préstamo, autorizarla
+    // Si la alerta corresponde a nueva solicitud de préstamo: marcar como atendida sin auto-aprobar
     if (notif?.tipo === "solicitud_prestamo_pendiente" && notif?.prestamoId) {
-      if (actualizarSalidaApp) {
-        actualizarSalidaApp(
-          notif.prestamoId,
-          { estado: "aprobada", vistoBuenoInventarios: true, vistoBuenoVigilancia: true },
-          `Solicitud de préstamo #${notif.prestamoId} autorizada con visto bueno.`
-        );
-      } else if (setSalidas) {
-        setSalidas((prevSalidas) =>
-          prevSalidas.map((s) =>
-            s.id === notif.prestamoId
-              ? { ...s, estado: "aprobada", vistoBuenoInventarios: true, vistoBuenoVigilancia: true }
-              : s
-          )
-        );
-        if (toastApp) toastApp(`Solicitud de préstamo #${notif.prestamoId} autorizada exitosamente.`, "exito");
-      }
+      if (toastApp) toastApp(`Alerta de solicitud de préstamo #${notif.prestamoId} marcada como atendida.`, "exito");
       return;
     }
 
@@ -307,23 +273,13 @@ export function NotificacionesProvider({ children }) {
       return;
     }
 
-    // Si la alerta corresponde a préstamo de equipos, marcar como devuelto en salidas
-    if (notif?.prestamoId && setSalidas) {
-      setSalidas((prevSalidas) =>
-        prevSalidas.map((s) =>
-          s.id === notif.prestamoId ? { ...s, estado: "devuelta", fechaDevolucionReal: relojSimulado.slice(0, 10) } : s
-        )
-      );
-      if (toastApp) toastApp(`Equipo marcado como devuelto con éxito (#${notif.prestamoId}).`, "exito");
-    } else {
-      if (toastApp) toastApp("Tarea marcada como hecha (completada).", "exito");
-    }
+    if (toastApp) toastApp("Tarea marcada como hecha (completada).", "exito");
   };
 
   const posponerAlerta = (id, minutos = 15) => {
-    const dateReloj = new Date(relojSimulado);
-    dateReloj.setMinutes(dateReloj.getMinutes() + minutos);
-    const pospuestaHasta = dateReloj.toISOString();
+    const d = new Date();
+    d.setMinutes(d.getMinutes() + minutos);
+    const pospuestaHasta = d.toISOString();
 
     const notif = todasLasNotificaciones.find((n) => n.id === id);
 
@@ -419,7 +375,7 @@ export function NotificacionesProvider({ children }) {
         docenteUsuario: docenteUser,
         espacioNombre: espacioObj?.nombre || reserva.espacio,
         practicaNombre: practicaObj?.nombre || reserva.practica,
-        fechaHoraActual: relojSimulado
+        fechaHoraActual: ahora
       });
 
       setNotificaciones((prev) => {
@@ -432,7 +388,7 @@ export function NotificacionesProvider({ children }) {
 
       return nuevaNotif;
     },
-    [espacios, practicas, usuarios, relojSimulado]
+    [espacios, practicas, usuarios, ahora]
   );
 
   // Escuchar eventos globales de cambio de reserva
@@ -535,14 +491,14 @@ export function NotificacionesProvider({ children }) {
             ? `Inventarios y Vigilancia otorgaron visto bueno a la salida de bienes con destino a "${salObj?.destino || "externo"}".`
             : `La solicitud de salida de bienes #${id} fue rechazada por Inventarios y Vigilancia.`,
           severidad: esAprobada ? "exito" : "aviso",
-          creadaEn: relojSimulado,
+          creadaEn: ahora,
           estado: "pendiente",
           requiereHecho: false,
           correoSimulado: {
             de: "División de Servicios Logísticos <inventarios.vigilancia@udea.edu.co>",
             para: `${docenteNombre} <${docenteUser?.correo || "docente@udea.edu.co"}>`,
             asunto: `Visto bueno salida de bienes #${id} - ${esAprobada ? "APROBADA" : "RECHAZADA"}`,
-            fechaEnvio: relojSimulado,
+            fechaEnvio: ahora,
             cuerpo: `Estimado(a) ${docenteNombre},
 
 Le notificamos que la solicitud de Autorización Salida de Bienes #${id} (Código VA-SL-FO-010) para el traslado con destino "${salObj?.destino || "externo"}" ha sido ${esAprobada ? "APROBADA" : "RECHAZADA"} por la División de Servicios Logísticos e Inventarios de la Universidad de Antioquia.
@@ -563,15 +519,13 @@ Universidad de Antioquia`
     return () => {
       window.removeEventListener("salida-estado-cambiado", manejarEventoSalida);
     };
-  }, [salidas, usuarios, relojSimulado]);
+  }, [salidas, usuarios, ahora]);
 
   return (
     <NotificacionesContext.Provider
       value={{
-        relojSimulado,
-        adelantarReloj,
-        reiniciarReloj,
-        fijarReloj,
+        ahora,
+        reiniciarNotificaciones,
         notificaciones: notificacionesUsuario,
         todasLasNotificaciones,
         alertasActivas,

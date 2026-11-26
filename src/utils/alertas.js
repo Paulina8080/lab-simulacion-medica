@@ -3,8 +3,6 @@
  * Reglas de negocio y generación de alarmas para Técnicos y Docentes.
  */
 
-export const HORA_INICIAL_SIMULADA = "2026-11-10T06:00:00";
-
 /**
  * Convierte un string "YYYY-MM-DD" y "HH:mm" a Date
  */
@@ -314,10 +312,10 @@ export function crearNotificacionDocente({
 
 /**
  * Evalúa el estado del laboratorio y retorna alertas técnicas generadas dinámicamente
- * para el técnico / administrador según el reloj simulado.
+ * para el personal según la hora actual.
  */
 export function evaluarAlertasTecnicas({
-  relojSimuladoISO,
+  ahoraISO,
   reservas = [],
   salidas = [],
   espacios = [],
@@ -326,9 +324,9 @@ export function evaluarAlertasTecnicas({
   notificacionesExistentes = []
 }) {
   const nuevas = [];
-  const fechaRelojStr = relojSimuladoISO.slice(0, 10);
-  const horaRelojStr = relojSimuladoISO.slice(11, 16);
-  const dateReloj = new Date(relojSimuladoISO);
+  const fechaRelojStr = ahoraISO.slice(0, 10);
+  const horaRelojStr = ahoraISO.slice(11, 16);
+  const dateReloj = new Date(ahoraISO);
 
   // 1. Prácticas próximas del día (1 hora y 30 min)
   reservas
@@ -356,7 +354,7 @@ export function evaluarAlertasTecnicas({
           mensaje: `En ${minRestantes} minutos inicia '${prac}' en ${esp} (${r.docente}).`,
           motivo: null,
           severidad: "urgente",
-          creadaEn: relojSimuladoISO,
+          creadaEn: ahoraISO,
           minRestantes,
           requiereHecho: false
         });
@@ -377,7 +375,7 @@ export function evaluarAlertasTecnicas({
           mensaje: `En ${minRestantes} minutos inicia '${prac}' en ${esp} (${r.docente}).`,
           motivo: null,
           severidad: "aviso",
-          creadaEn: relojSimuladoISO,
+          creadaEn: ahoraISO,
           minRestantes,
           requiereHecho: false
         });
@@ -399,7 +397,7 @@ export function evaluarAlertasTecnicas({
           mensaje: `Alistar equipos e instrumental para '${prac}' antes de las ${r.horaInicio}.`,
           motivo: null,
           severidad: minRestantes <= 30 ? "urgente" : "aviso",
-          creadaEn: relojSimuladoISO,
+          creadaEn: ahoraISO,
           minRestantes,
           requiereHecho: true
         });
@@ -430,7 +428,7 @@ export function evaluarAlertasTecnicas({
           mensaje: `El equipo '${eq}' (${s.solicitante}) debió retornar el ${s.fechaRegreso}. Pendiente de devolución.`,
           motivo: null,
           severidad: "urgente",
-          creadaEn: relojSimuladoISO,
+          creadaEn: ahoraISO,
           requiereHecho: true
         });
       } else if (diasDif <= 2) {
@@ -449,7 +447,7 @@ export function evaluarAlertasTecnicas({
           mensaje: `Préstamo de '${eq}' a cargo de ${s.solicitante}. Fecha de regreso pactada: ${s.fechaRegreso}.`,
           motivo: null,
           severidad: "aviso",
-          creadaEn: relojSimuladoISO,
+          creadaEn: ahoraISO,
           requiereHecho: true
         });
       }
@@ -471,7 +469,7 @@ export function evaluarAlertasTecnicas({
         id: `alarm-solicitud-prestamo-${s.id}`,
         claveDeduplicacion: `solicitud-prestamo-${s.id}`,
         tipo: "solicitud_prestamo_pendiente",
-        destinatarioRol: "tecnico", // visible para Coordinación, Técnico y Monitor
+        destinatarioRol: "coordinacion", // visible para Coordinación
         destinatario: null,
         destinatarioId: null,
         reservaId: null,
@@ -481,8 +479,39 @@ export function evaluarAlertasTecnicas({
         mensaje: `${s.solicitante} solicita: ${descripEquipos}. Destino: ${s.destino} (${s.fechaSalida} → ${s.fechaRegreso}). Esperando visto bueno institucional.`,
         motivo: s.motivo || null,
         severidad: "aviso",
-        creadaEn: s.fechaSolicitud || relojSimuladoISO,
+        creadaEn: s.fechaSolicitud || ahoraISO,
         requiereHecho: true
+      });
+    });
+
+  // 3.1. Salidas de bienes aprobadas pendientes de entrega física (para el Técnico)
+  salidas
+    .filter((s) => s.estado === "aprobada")
+    .forEach((s) => {
+      const items = s.elementos || [{ id: s.equipo, cantidad: 1 }];
+      const descripEquipos = items
+        .map((it) => {
+          const eqNombre = equipos.find((e) => e.id === it.id)?.nombre || it.id;
+          return `${eqNombre}${it.cantidad > 1 ? ` ×${it.cantidad}` : ""}`;
+        })
+        .join(", ");
+
+      nuevas.push({
+        id: `alarm-salida-aprobada-${s.id}`,
+        claveDeduplicacion: `salida-aprobada-${s.id}`,
+        tipo: "salida_aprobada_entrega",
+        destinatarioRol: "tecnico",
+        destinatario: null,
+        destinatarioId: null,
+        reservaId: null,
+        equipoId: s.equipo || items[0]?.id,
+        prestamoId: s.id,
+        titulo: `Salida aprobada #${s.id} pendiente de entrega`,
+        mensaje: `Salida autorizada para ${s.solicitante}: ${descripEquipos}. Registrar entrega al salir por portería.`,
+        motivo: s.motivo || null,
+        severidad: "aviso",
+        creadaEn: s.fechaAprobacion || s.fechaSolicitud || ahoraISO,
+        requiereHecho: false
       });
     });
 
@@ -507,7 +536,7 @@ export function evaluarAlertasTecnicas({
         mensaje: `${r.docente} solicita práctica '${prac}' en ${esp} para el ${r.fecha} (${r.horaInicio} - ${r.horaFin}).`,
         motivo: null,
         severidad: "aviso",
-        creadaEn: r.fechaSolicitud || relojSimuladoISO,
+        creadaEn: r.fechaSolicitud || ahoraISO,
         requiereHecho: true
       });
     });

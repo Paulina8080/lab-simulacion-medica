@@ -27,6 +27,7 @@ import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
 import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
+import { hoyISO } from "../utils/reglasReserva";
 
 /* Resumen de una línea con detalle desplegable (estado local por fila, no se guarda) */
 function DetalleFila({ fila, abiertoInicial = false }) {
@@ -134,8 +135,7 @@ export default function Tablero() {
     cerrarAprobacion();
   };
 
-  // Fecha de referencia del mockup (2026-11-10)
-  const hoyStr = "2026-11-10";
+  const hoyStr = hoyISO();
 
   const reservasHoy = reservas.filter((r) => r.fecha === hoyStr);
   const pendientes = reservas.filter((r) => r.estado === "pendiente");
