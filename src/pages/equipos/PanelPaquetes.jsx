@@ -112,7 +112,7 @@ export default function PanelPaquetes() {
       </div>
 
       {!puedeGestionar(rolActual) && (
-        <p className="texto-mini nota-rol">La verificación de cajas la hace el rol Técnico. Cámbialo en la cabecera para probarla.</p>
+        <p className="texto-mini nota-rol">La verificación de cajas la hace el rol Técnico.</p>
       )}
 
       <Modal

@@ -87,6 +87,7 @@ export function rutaDeNotificacion(notificacion, rol, reservas = []) {
     case "solicitud_reserva_pendiente":
       return esGestion && reservaId ? `/?reserva=${enc(reservaId)}` : null;
     case "solicitud_prestamo_pendiente":
+    case "salida_aprobada_entrega":
     case "prestamo_vencido":
     case "prestamo_por_vencer":
       return esGestion && prestamoId ? `/equipos?salida=${enc(prestamoId)}` : null;
@@ -328,11 +329,22 @@ export function evaluarAlertasTecnicas({
   const horaRelojStr = ahoraISO.slice(11, 16);
   const dateReloj = new Date(ahoraISO);
 
-  // 1. Prácticas próximas del día (1 hora y 30 min)
+  // 1. Prácticas próximas del día (1 hora y 30 min).
+  // En reservas recurrentes se evalúa la sesión de hoy con su propio estado
+  // (una sesión cancelada o ya atendida no genera alertas).
   reservas
-    .filter((r) => r.fecha === fechaRelojStr && r.estado === "confirmada")
+    .filter((r) => {
+      const fechas = r.fechasSemestre?.length ? r.fechasSemestre : [r.fecha];
+      if (!fechas.includes(fechaRelojStr)) return false;
+      const estadoSesion = r.estadoPorFecha?.[fechaRelojStr] || r.estado;
+      return estadoSesion === "confirmada";
+    })
     .forEach((r) => {
-      const dateInicio = fechaHoraADate(r.fecha, r.horaInicio);
+      const esRecurrente = (r.fechasSemestre?.length || 0) > 1;
+      // Clave por sesión en recurrentes para que "hecho" en una semana no oculte la siguiente
+      const sufijo = esRecurrente ? `${r.id}-${fechaRelojStr}` : r.id;
+      const fechaSesion = fechaRelojStr;
+      const dateInicio = fechaHoraADate(fechaRelojStr, r.horaInicio);
       const minRestantes = Math.round((dateInicio.getTime() - dateReloj.getTime()) / (1000 * 60));
 
       const esp = espacios.find((e) => e.id === r.espacio)?.nombre || r.espacio;
@@ -341,13 +353,14 @@ export function evaluarAlertasTecnicas({
       // Alerta de 30 minutos o menos (Urgente)
       if (minRestantes > 0 && minRestantes <= 30) {
         nuevas.push({
-          id: `alarm-proxima-${r.id}-30m`,
-          claveDeduplicacion: `proxima-${r.id}`,
+          id: `alarm-proxima-${sufijo}-30m`,
+          claveDeduplicacion: `proxima-${sufijo}`,
           tipo: "practica_proxima",
           destinatarioRol: "tecnico",
           destinatario: null,
           destinatarioId: null,
           reservaId: r.id,
+          fechaSesion,
           equipoId: null,
           prestamoId: null,
           titulo: `Práctica en ${minRestantes} min (${r.horaInicio})`,
@@ -362,13 +375,14 @@ export function evaluarAlertasTecnicas({
       // Alerta de 1 hora (entre 31 y 60 min)
       else if (minRestantes > 30 && minRestantes <= 60) {
         nuevas.push({
-          id: `alarm-proxima-${r.id}-1h`,
-          claveDeduplicacion: `proxima-${r.id}`,
+          id: `alarm-proxima-${sufijo}-1h`,
+          claveDeduplicacion: `proxima-${sufijo}`,
           tipo: "practica_proxima",
           destinatarioRol: "tecnico",
           destinatario: null,
           destinatarioId: null,
           reservaId: r.id,
+          fechaSesion,
           equipoId: null,
           prestamoId: null,
           titulo: `Práctica en ~1 hora (${r.horaInicio})`,
@@ -384,13 +398,14 @@ export function evaluarAlertasTecnicas({
       // Alerta de montaje técnico pendiente (cuando faltan 60 min o menos)
       if (minRestantes > 0 && minRestantes <= 60) {
         nuevas.push({
-          id: `alarm-montaje-${r.id}`,
-          claveDeduplicacion: `montaje-${r.id}`,
+          id: `alarm-montaje-${sufijo}`,
+          claveDeduplicacion: `montaje-${sufijo}`,
           tipo: "montaje_pendiente",
           destinatarioRol: "tecnico",
           destinatario: null,
           destinatarioId: null,
           reservaId: r.id,
+          fechaSesion,
           equipoId: null,
           prestamoId: null,
           titulo: `Montaje pendiente: ${esp}`,

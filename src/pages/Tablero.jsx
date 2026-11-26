@@ -210,10 +210,14 @@ export default function Tablero() {
     return true;
   });
 
+  // Primero hoy y las próximas (más cercana arriba); después las pasadas (más reciente arriba)
   const reservasOrdenadas = [...reservasFiltradas].sort((a, b) => {
     const fA = `${a.fecha || ""}T${a.horaInicio || "00:00"}`;
     const fB = `${b.fecha || ""}T${b.horaInicio || "00:00"}`;
-    return fA.localeCompare(fB);
+    const pasadaA = (a.fecha || "") < hoyStr;
+    const pasadaB = (b.fecha || "") < hoyStr;
+    if (pasadaA !== pasadaB) return pasadaA ? 1 : -1;
+    return pasadaA ? fB.localeCompare(fA) : fA.localeCompare(fB);
   });
 
   const datosTabla = (() => {

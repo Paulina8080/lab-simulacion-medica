@@ -6,6 +6,10 @@
  *   ubicacion, ultimaRevision, faltantes: string[] }
  */
 
+import { hoyISO, sumarDias } from "../utils/reglasReserva";
+
+const hoy = hoyISO();
+
 export const paquetesIniciales = [
   {
     id: "paq-001",
@@ -21,7 +25,7 @@ export const paquetesIniciales = [
     ],
     estado: "disponible",
     ubicacion: "esp-quirofano",
-    ultimaRevision: "2026-11-06",
+    ultimaRevision: sumarDias(hoy, -4),
     faltantes: []
   },
   {
@@ -36,7 +40,7 @@ export const paquetesIniciales = [
     ],
     estado: "disponible",
     ubicacion: "esp-quirofano",
-    ultimaRevision: "2026-11-09",
+    ultimaRevision: sumarDias(hoy, -1),
     faltantes: []
   },
   {
@@ -50,7 +54,7 @@ export const paquetesIniciales = [
     ],
     estado: "incompleto",
     ubicacion: "esp-maternidad",
-    ultimaRevision: "2026-11-05",
+    ultimaRevision: sumarDias(hoy, -5),
     faltantes: ["Pinza de cordón (2)"]
   },
   {
@@ -64,7 +68,7 @@ export const paquetesIniciales = [
     ],
     estado: "reservado",
     ubicacion: "esp-aph",
-    ultimaRevision: "2026-11-03",
+    ultimaRevision: sumarDias(hoy, -7),
     faltantes: []
   },
   {
@@ -80,7 +84,7 @@ export const paquetesIniciales = [
     ],
     estado: "disponible",
     ubicacion: "esp-aph",
-    ultimaRevision: "2026-11-08",
+    ultimaRevision: sumarDias(hoy, -2),
     faltantes: []
   },
   {
@@ -95,7 +99,7 @@ export const paquetesIniciales = [
     ],
     estado: "mantenimiento",
     ubicacion: "esp-maternidad",
-    ultimaRevision: "2026-11-01",
+    ultimaRevision: sumarDias(hoy, -9),
     faltantes: []
   }
 ];
