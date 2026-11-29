@@ -7,7 +7,7 @@ import { reservasIniciales } from "../data/reservas";
 import { usuariosIniciales } from "../data/usuarios";
 import { salidasIniciales } from "../data/salidas";
 import { ahoraISO, desplazarDias } from "../utils/fechas";
-import { aplicarActualizacionReserva, aplicarEstadoSesion } from "../utils/sesiones";
+import { aplicarActualizacionReserva, aplicarEstadoSesion, aplicarMontajeSesion } from "../utils/sesiones";
 
 const AppContext = createContext();
 
@@ -367,14 +367,17 @@ export function AppProvider({ children }) {
 
   /* ---------- trazabilidad: estado de montaje y asistencia (Ítem 5) ---------- */
 
-  const actualizarMontajeReserva = (id, nuevoEstadoMontaje) => {
+  // En reservas recurrentes el montaje se guarda por sesión (fecha); en las de una fecha, para la reserva
+  const actualizarMontajeReserva = (id, nuevoEstadoMontaje, fecha = null) => {
+    const actual = reservas.find((r) => r.id === id);
+    const fechaSesion = (actual?.fechasSemestre?.length || 0) > 1 ? fecha : null;
     setReservas((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, estadoMontaje: nuevoEstadoMontaje } : r))
+      prev.map((r) => (r.id === id ? aplicarMontajeSesion(r, nuevoEstadoMontaje, fechaSesion) : r))
     );
     try {
       window.dispatchEvent(
         new CustomEvent("montaje-estado-cambiado", {
-          detail: { id, nuevoEstadoMontaje }
+          detail: { id, nuevoEstadoMontaje, fecha: fechaSesion }
         })
       );
     } catch (e) {}

@@ -22,7 +22,7 @@ import Modal from "../../components/Modal";
 import { formatearFecha, horaAMinutos } from "../../utils/estado";
 import { formatoFechaHora } from "../../utils/fechas";
 import { fechasDe, hoyISO } from "../../utils/reglasReserva";
-import { estadoDeSesion } from "../../utils/sesiones";
+import { estadoDeSesion, montajeDeSesion } from "../../utils/sesiones";
 import { observacionParaDocente } from "../../utils/alertas";
 import {
   ESTADOS_MONTAJE,
@@ -96,14 +96,15 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
       .filter((r) => {
         const matchFecha = fechasDe(r).includes(dia);
         const matchEspacio = espaciosVisibles.some((e) => e.id === r.espacio);
-        if (!matchFecha || !matchEspacio) return false;
-        if (filtroMontajesPendientes) {
-          return r.estadoMontaje !== "montaje_terminado" && r.estadoMontaje !== "desmontado";
-        }
-        return true;
+        return matchFecha && matchEspacio;
       })
-      .map((r) => ({ ...r, estado: estadoDeSesion(r, dia) }))
-      .filter((r) => !INACTIVAS.includes(r.estado));
+      .map((r) => ({ ...r, estado: estadoDeSesion(r, dia), estadoMontaje: montajeDeSesion(r, dia) }))
+      .filter((r) => !INACTIVAS.includes(r.estado))
+      .filter(
+        (r) =>
+          !filtroMontajesPendientes ||
+          (r.estadoMontaje !== "montaje_terminado" && r.estadoMontaje !== "desmontado")
+      );
 
   const semana = diasSemana(fecha);
   const paso = vista === "semana" ? 7 : 1;
@@ -124,6 +125,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
     ? {
         ...reservaBaseModal,
         estado: estadoDeSesion(reservaBaseModal, fechaSesionModal),
+        estadoMontaje: montajeDeSesion(reservaBaseModal, fechaSesionModal),
         asistencia:
           reservaBaseModal.asistenciaPorFecha?.[fechaSesionModal] ??
           (reservaBaseModal.fechasSemestre?.length > 1 ? null : reservaBaseModal.asistencia)
@@ -365,7 +367,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                         opacity: puedeEditarOperacion || esActual ? 1 : 0.5
                       }}
                       disabled={!puedeEditarOperacion}
-                      onClick={() => puedeEditarOperacion && actualizarMontajeReserva(reservaModalActual.id, estKey)}
+                      onClick={() => puedeEditarOperacion && actualizarMontajeReserva(reservaModalActual.id, estKey, fechaSesionModal)}
                       title={puedeEditarOperacion ? `Cambiar estado de montaje a ${estInfo.texto}` : "Solo Técnico puede modificar el montaje"}
                     >
                       <span className="dot-montaje" style={{ backgroundColor: estInfo.color }} />

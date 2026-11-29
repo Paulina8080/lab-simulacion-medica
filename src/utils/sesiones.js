@@ -45,6 +45,41 @@ export function estadoDeSesion(reserva, fecha) {
   return reserva.estadoPorFecha?.[fecha] || reserva.estado;
 }
 
+const esRecurrente = (reserva) => (reserva?.fechasSemestre?.length || 0) > 1;
+
+/**
+ * Estado de montaje de una sesión. En reservas recurrentes cada fecha tiene su propio
+ * montaje (estadoMontajePorFecha); si esa fecha no tiene registro, está pendiente.
+ * En reservas de una sola fecha se usa estadoMontaje.
+ */
+export function montajeDeSesion(reserva, fecha) {
+  if (!reserva) return "pendiente_montaje";
+  if (esRecurrente(reserva)) {
+    return reserva.estadoMontajePorFecha?.[fecha] || "pendiente_montaje";
+  }
+  return reserva.estadoMontaje || "pendiente_montaje";
+}
+
+/**
+ * Fecha de referencia de una reserva para mostrarla en listas: la sesión de hoy o la
+ * próxima; si todas ya pasaron, la última.
+ */
+export function sesionDeReferencia(reserva, hoy) {
+  const fechas = reserva?.fechasSemestre?.length ? [...reserva.fechasSemestre].sort() : [reserva?.fecha];
+  return fechas.find((f) => f >= hoy) || fechas[fechas.length - 1];
+}
+
+/** Aplica el estado de montaje a una sesión (recurrente) o a la reserva completa (fecha única). */
+export function aplicarMontajeSesion(reserva, nuevoEstadoMontaje, fecha) {
+  if (esRecurrente(reserva) && fecha) {
+    return {
+      ...reserva,
+      estadoMontajePorFecha: { ...(reserva.estadoMontajePorFecha || {}), [fecha]: nuevoEstadoMontaje }
+    };
+  }
+  return { ...reserva, estadoMontaje: nuevoEstadoMontaje };
+}
+
 /** Aplica cambios sobre una reserva existente conservando metadatos de creación e historial. */
 export function aplicarActualizacionReserva(reserva, cambios, por, fechaISO, motivo = "") {
   const vuelveAPendiente =

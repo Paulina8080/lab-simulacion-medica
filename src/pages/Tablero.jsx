@@ -29,6 +29,7 @@ import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
 import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
 import { hoyISO, sumarDias } from "../utils/reglasReserva";
+import { montajeDeSesion, sesionDeReferencia } from "../utils/sesiones";
 
 /* Resumen de una línea con detalle desplegable (estado local por fila, no se guarda) */
 function DetalleFila({ fila, abiertoInicial = false }) {
@@ -242,7 +243,9 @@ export default function Tablero() {
     {
       header: "Código / Práctica",
       render: (fila) => {
-        const estMontaje = ESTADOS_MONTAJE[fila.estadoMontaje || "pendiente_montaje"] || ESTADOS_MONTAJE.pendiente_montaje;
+        // En recurrentes se muestra el montaje de la sesión de hoy o de la próxima
+        const estadoMontajeFila = montajeDeSesion(fila, sesionDeReferencia(fila, hoyStr));
+        const estMontaje = ESTADOS_MONTAJE[estadoMontajeFila] || ESTADOS_MONTAJE.pendiente_montaje;
         return (
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>

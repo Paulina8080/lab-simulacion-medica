@@ -269,7 +269,7 @@ export function NotificacionesProvider({ children }) {
 
     // Integración Ítem 5: Si la alerta es de montaje, pasar la reserva a 'montaje_terminado'
     if (notif?.tipo === "montaje_pendiente" && notif?.reservaId && actualizarMontajeReservaApp) {
-      actualizarMontajeReservaApp(notif.reservaId, "montaje_terminado");
+      actualizarMontajeReservaApp(notif.reservaId, "montaje_terminado", notif.fechaSesion || null);
       return;
     }
 
@@ -420,16 +420,22 @@ export function NotificacionesProvider({ children }) {
   // Escuchar eventos globales de montaje (Ítem 5: resolución de alerta al pasar a terminado/desmontado)
   useEffect(() => {
     const manejarEventoMontaje = (e) => {
-      const { id, nuevoEstadoMontaje } = e.detail || {};
+      const { id, nuevoEstadoMontaje, fecha } = e.detail || {};
       if (nuevoEstadoMontaje === "montaje_terminado" || nuevoEstadoMontaje === "desmontado") {
+        // En recurrentes la alerta es por sesión: solo se cierra la de esa fecha
+        const sufijo = fecha ? `${id}-${fecha}` : id;
         setEstadosAlertas((prev) => ({
           ...prev,
-          [`montaje-${id}`]: { estado: "hecha" },
-          [`alarm-montaje-${id}`]: { estado: "hecha" }
+          [`montaje-${sufijo}`]: { estado: "hecha" },
+          [`alarm-montaje-${sufijo}`]: { estado: "hecha" }
         }));
         setNotificaciones((prev) =>
           prev.map((n) =>
-            n.reservaId === id && n.tipo === "montaje_pendiente" ? { ...n, estado: "hecha" } : n
+            n.reservaId === id &&
+            n.tipo === "montaje_pendiente" &&
+            (!fecha || !n.fechaSesion || n.fechaSesion === fecha)
+              ? { ...n, estado: "hecha" }
+              : n
           )
         );
       }
