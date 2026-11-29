@@ -336,15 +336,6 @@ export default function Tablero() {
       header: "Acción",
       align: "right",
       render: (fila) => {
-        // Coordinación está en modo solo seguimiento (no ejecuta gestión operativa)
-        if (rolActual === "Coordinación") {
-          return (
-            <span style={{ fontSize: "0.8rem", color: "var(--texto-suave)", fontStyle: "italic" }}>
-              Solo seguimiento
-            </span>
-          );
-        }
-
         // Regla de negocio crítica: Bloqueo de aprobación si salida de bienes no está aprobada (Ítem 5 - B.3)
         const salidaPendiente = fila.salidaBienes && fila.salidaBienes.estado !== "aprobada";
 
@@ -676,7 +667,7 @@ export default function Tablero() {
               )}
             </div>
           )}
-          {rolActual === "Técnico" && reservaAAprobar?.faltantesEquipos?.length > 0 && (
+          {(rolActual === "Técnico" || rolActual === "Coordinación") && reservaAAprobar?.faltantesEquipos?.length > 0 && (
             <div className="tablero-aprobacion-faltantes">
               <strong>Equipos con disponibilidad limitada:</strong>
               <ul>

@@ -190,17 +190,9 @@ export default function Reservar() {
     usuarioActual
   } = useApp();
  
-  const esCoordinacion = rolActual === "Coordinación";
-
   // Selector de pestañas principales: 'nueva' | 'mis-reservas'
-  const [pestanaActiva, setPestanaActiva] = useState(rolActual === "Coordinación" ? "mis-reservas" : "nueva");
-
-  // Si el rol es Coordinación, forzar siempre pestaña mis-reservas
-  useEffect(() => {
-    if (rolActual === "Coordinación" && pestanaActiva === "nueva") {
-      setPestanaActiva("mis-reservas");
-    }
-  }, [rolActual, pestanaActiva]);
+  // Coordinación también puede crear y gestionar reservas (casos extraordinarios)
+  const [pestanaActiva, setPestanaActiva] = useState("nueva");
 
   // Llegada desde una notificación: ?reserva=ID o ?salida=ID abre "Mis solicitudes" resaltando el elemento
   const { resaltado: reservaResaltada, llegada: llegadaReserva } = useResaltadoTemporal("reserva");
@@ -739,18 +731,16 @@ export default function Reservar() {
         </div>
  
         <nav className="reservar-pestanas-nav" role="tablist">
-          {!esCoordinacion && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={pestanaActiva === "nueva"}
-              className={`reservar-pestana-btn ${pestanaActiva === "nueva" ? "activa" : ""}`}
-              onClick={() => setPestanaActiva("nueva")}
-            >
-              <PlusCircle size={18} />
-              <span>Nueva solicitud</span>
-            </button>
-          )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestanaActiva === "nueva"}
+            className={`reservar-pestana-btn ${pestanaActiva === "nueva" ? "activa" : ""}`}
+            onClick={() => setPestanaActiva("nueva")}
+          >
+            <PlusCircle size={18} />
+            <span>Nueva solicitud</span>
+          </button>
           <button
             type="button"
             role="tab"
@@ -2431,11 +2421,10 @@ function MisReservas({
       header: "Acciones",
       align: "center",
       render: (r) => {
-        const esCoordinacion = rolActual === "Coordinación";
         const esActiva = r.estado === "pendiente" || r.estado === "confirmada";
         const esFutura = r.fecha >= hoy;
- 
-        const puedeModificar = !esCoordinacion && esActiva && esFutura;
+
+        const puedeModificar = esActiva && esFutura;
  
         return (
           <div className="reservar-tabla-acciones">
@@ -2459,17 +2448,15 @@ function MisReservas({
               Cancelar
             </Boton>
             </>)}
-            {!esCoordinacion && (
-              <Boton
-                variante="fantasma"
-                tamaño="sm"
-                icono={Copy}
-                onClick={() => onReutilizar(r)}
-                title="Crear una reserva nueva con estos mismos datos"
-              >
-                Reutilizar
-              </Boton>
-            )}
+            <Boton
+              variante="fantasma"
+              tamaño="sm"
+              icono={Copy}
+              onClick={() => onReutilizar(r)}
+              title="Crear una reserva nueva con estos mismos datos"
+            >
+              Reutilizar
+            </Boton>
           </div>
         );
       }
