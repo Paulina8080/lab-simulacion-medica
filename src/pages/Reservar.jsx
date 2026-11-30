@@ -879,6 +879,7 @@ export default function Reservar() {
                 equipoAdicionalCantidad={equipoAdicionalCantidad}
                 setEquipoAdicionalCantidad={setEquipoAdicionalCantidad}
                 errorAdicional={errorAdicional}
+                setErrorAdicional={setErrorAdicional}
                 agregarEquipoAdicional={agregarEquipoAdicional}
                 removerEquipoAdicional={removerEquipoAdicional}
                 alternarModuloUnido={alternarModuloUnido}
@@ -1034,6 +1035,7 @@ function PasoFormulario({
   equipoAdicionalCantidad,
   setEquipoAdicionalCantidad,
   errorAdicional,
+  setErrorAdicional,
   agregarEquipoAdicional,
   removerEquipoAdicional,
   alternarModuloUnido,
@@ -1917,7 +1919,9 @@ function PasoResumen({
   onImprimir
 }) {
   const espacioObj = espacios.find((e) => e.id === formulario.espacio);
- 
+  const { rolActual } = useApp();
+  const apruebaAlCrear = rolActual === "Coordinación";
+
   return (
     <div className="reservar-resumen-contenedor">
       <div className="reservar-no-imprimir">
@@ -1925,7 +1929,14 @@ function PasoResumen({
           Verifica que la información académica, los horarios y los equipos solicitados sean correctos. La reserva aún no ha sido guardada.
         </Alerta>
  
-        {resultadoValidacion.requiereRevision && (
+        {apruebaAlCrear && (
+          <div style={{ marginTop: "0.75rem" }}>
+            <Alerta tipo="info" titulo="Se aprueba al confirmar">
+              Como Coordinación, la reserva quedará <strong>Aprobada</strong> de una vez y se avisará al técnico para el montaje.
+            </Alerta>
+          </div>
+        )}
+        {!apruebaAlCrear && resultadoValidacion.requiereRevision && (
           <div style={{ marginTop: "0.75rem" }}>
             <Alerta tipo="aviso" titulo="Requiere visto bueno técnico">
               La reserva quedará en estado <strong>Pendiente</strong> hasta la revisión y validación del personal técnico del laboratorio.
@@ -2222,7 +2233,7 @@ function PasoExito({
           </div>
         )}
 
-        {reserva.excedeMaximo && (
+        {reserva.excedeMaximo && reserva.estado !== "confirmada" && (
           <div style={{ width: "100%", textAlign: "left" }}>
             <Alerta tipo="aviso" titulo="Aprobación especial">
               Tu solicitud requiere aprobación especial del técnico.

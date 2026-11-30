@@ -27,7 +27,7 @@ export default function MiCuenta() {
     { etiqueta: "Solicitudes", valor: misReservas.filter((r) => r.creadaPor === u.nombre || r.docente === u.nombre).length },
     { etiqueta: "Pendientes", valor: misReservas.filter((r) => r.estado === "pendiente").length },
     { etiqueta: "Confirmadas", valor: misReservas.filter((r) => r.estado === "confirmada").length },
-    ...(u.rol === "Coordinación" ? [{ etiqueta: "Aprobadas por mí", valor: reservas.filter((r) => r.aprobadaPor === u.nombre).length }] : [])
+    ...(u.rol === "Coordinación" || u.rol === "Técnico" ? [{ etiqueta: "Aprobadas por mí", valor: reservas.filter((r) => r.aprobadaPor === u.nombre).length }] : [])
   ];
 
   const guardarDatos = () => {

@@ -16,7 +16,7 @@ const ICONO_ROL = {
 const DESCRIPCION_ROL = {
   "Coordinación": "Aprueba reservas y administra cuentas",
   "Docente": "Solicita y consulta sus reservas",
-  "Técnico": "Prepara espacios, equipos e instrumental"
+  "Técnico": "Aprueba reservas y prepara espacios, equipos e instrumental"
 };
 
 export default function Login() {

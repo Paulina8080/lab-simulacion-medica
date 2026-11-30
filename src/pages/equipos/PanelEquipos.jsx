@@ -471,7 +471,7 @@ export default function PanelEquipos({ inventario, filtroEstado, setFiltroEstado
             )}
 
             {!puedeGestionar(rolActual) && (
-              <p className="texto-mini nota-rol">Cambia al rol Técnico o Coordinación para reportar novedades del equipo.</p>
+              <p className="texto-mini nota-rol">Las novedades del equipo las reporta el rol Técnico.</p>
             )}
           </div>
         )}

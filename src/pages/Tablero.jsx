@@ -47,7 +47,7 @@ function DetalleFila({ fila, abiertoInicial = false }) {
   return (
     <div className="tablero-detalle-fila">
       <div className="tablero-detalle-resumen">
-        <span className="tablero-detalle-texto" title="Supera el cupo estándar o faltan equipos: el técnico decide">
+        <span className="tablero-detalle-texto" title="Supera el cupo estándar o faltan equipos: el laboratorio decide">
           <AlertCircle size={12} /> {resumen.join(" · ")}
         </span>
         <button

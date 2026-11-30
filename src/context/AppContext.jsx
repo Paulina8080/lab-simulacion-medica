@@ -213,25 +213,39 @@ export function AppProvider({ children }) {
     const id = `res-${Date.now().toString().slice(-4)}`;
     const ahora = ahoraISO();
     const por = usuarioActual?.nombre || nuevaReserva.docente;
+    // Coordinación crea reservas por casos extraordinarios: quedan aprobadas de una vez
+    const creadaPorCoordinacion = usuarioActual?.rol === "Coordinación";
     const reservaCompleta = {
       id,
-      estado: "pendiente",
       estadoMontaje: "pendiente_montaje",
       asistencia: null,
       ...nuevaReserva,
+      estado: creadaPorCoordinacion ? "confirmada" : "pendiente",
       creadaPor: por,
       creadaPorId: usuarioActual?.id || null,
       creadaPorRol: usuarioActual?.rol || null,
       fechaSolicitud: ahora,
-      fechaAprobacion: null,
-      aprobadaPor: null,
+      fechaAprobacion: creadaPorCoordinacion ? ahora : null,
+      aprobadaPor: creadaPorCoordinacion ? por : null,
       historial: [
         ...(nuevaReserva.historial || []),
-        { accion: nuevaReserva.historial ? "Solicitud modificada" : "Solicitud creada", por, fecha: ahora }
+        { accion: nuevaReserva.historial ? "Solicitud modificada" : "Solicitud creada", por, fecha: ahora },
+        ...(creadaPorCoordinacion ? [{ accion: "Aprobada al crearla (Coordinación)", por, fecha: ahora }] : [])
       ]
     };
 
     setReservas((prev) => [reservaCompleta, ...prev]);
+
+    // Aviso al docente (reserva aprobada); al Técnico le llega la alerta "reserva_coordinacion"
+    if (creadaPorCoordinacion) {
+      try {
+        window.dispatchEvent(
+          new CustomEvent("reserva-estado-cambiado", {
+            detail: { id, nuevoEstado: "confirmada", reserva: reservaCompleta }
+          })
+        );
+      } catch (e) {}
+    }
 
     if (nuevaReserva.practica) {
       const practicaObj = practicas.find((p) => p.id === nuevaReserva.practica);
@@ -246,7 +260,12 @@ export function AppProvider({ children }) {
       }
     }
 
-    mostrarNotificacion(`Reserva creada con éxito (#${id}). Pendiente de confirmación.`, "exito");
+    mostrarNotificacion(
+      creadaPorCoordinacion
+        ? `Reserva creada y aprobada (#${id}). Se avisó al técnico para el montaje.`
+        : `Reserva creada con éxito (#${id}). Pendiente de confirmación.`,
+      "exito"
+    );
     return reservaCompleta;
   };
 
@@ -314,10 +333,12 @@ export function AppProvider({ children }) {
 
     const ahora = ahoraISO();
     const por = usuarioActual?.nombre || resActual.docente || "Sistema";
-    const actualizada = aplicarActualizacionReserva(resActual, cambios, por, ahora, motivo);
+    // Si edita Coordinación, una reserva aprobada sigue aprobada
+    const opciones = { mantenerAprobada: usuarioActual?.rol === "Coordinación" };
+    const actualizada = aplicarActualizacionReserva(resActual, cambios, por, ahora, motivo, opciones);
 
     setReservas((prev) =>
-      prev.map((r) => (r.id === id ? aplicarActualizacionReserva(r, cambios, por, ahora, motivo) : r))
+      prev.map((r) => (r.id === id ? aplicarActualizacionReserva(r, cambios, por, ahora, motivo, opciones) : r))
     );
 
     if (resActual.estado === "confirmada" && actualizada.estado === "pendiente") {

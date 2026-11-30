@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import useResaltadoTemporal from "../hooks/useResaltadoTemporal";
 import { Stethoscope, Package, Truck, Boxes, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -14,10 +15,16 @@ export default function Equipos() {
 
   // Llegada desde una notificación: ?salida=ID abre "Salida de bienes" resaltando esa solicitud
   const { resaltado: salidaResaltada, llegada: llegadaSalida } = useResaltadoTemporal("salida");
-  const [pestana, setPestana] = useState(llegadaSalida ? "salida" : "equipos");
+  // ?pestana=paquetes (alerta de instrumental incompleto) abre esa pestaña
+  const [searchParams] = useSearchParams();
+  const pestanaParam = searchParams.get("pestana");
+  const [pestana, setPestana] = useState(llegadaSalida ? "salida" : pestanaParam === "paquetes" ? "paquetes" : "equipos");
   useEffect(() => {
     if (llegadaSalida) setPestana("salida");
   }, [llegadaSalida]);
+  useEffect(() => {
+    if (pestanaParam === "paquetes") setPestana("paquetes");
+  }, [pestanaParam]);
   const [filtroEstado, setFiltroEstado] = useState("todos");
 
   const inventario = equipos;

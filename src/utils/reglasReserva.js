@@ -553,7 +553,7 @@ export function validarReservaCompleta(datos, ctx, opciones = {}) {
   }
   if (datos.afiliacion && datos.afiliacion !== "Facultad de Medicina") {
     advertencias.push(
-      "Tiene prioridad la Facultad de Medicina: tu solicitud queda pendiente de aprobación de coordinación."
+      "Tiene prioridad la Facultad de Medicina: tu solicitud queda pendiente de aprobación del laboratorio."
     );
   }
  

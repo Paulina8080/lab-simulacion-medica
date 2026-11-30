@@ -40,6 +40,8 @@ export function NotificacionesProvider({ children }) {
     setSalidas,
     espacios,
     practicas,
+    equipos,
+    paquetes,
     usuarios,
     actualizarEstadoReserva: actualizarEstadoReservaApp,
     actualizarMontajeReserva: actualizarMontajeReservaApp,
@@ -103,6 +105,8 @@ export function NotificacionesProvider({ children }) {
       salidas,
       espacios,
       practicas,
+      equipos,
+      paquetes,
       notificacionesExistentes: notificaciones
     });
 
@@ -121,7 +125,7 @@ export function NotificacionesProvider({ children }) {
         pospuestaHasta: null
       };
     });
-  }, [ahora, reservas, salidas, espacios, practicas, notificaciones, estadosAlertas]);
+  }, [ahora, reservas, salidas, espacios, practicas, equipos, paquetes, notificaciones, estadosAlertas]);
 
   /* ---------------- Combinación unificada de notificaciones ---------------- */
 
@@ -394,8 +398,9 @@ export function NotificacionesProvider({ children }) {
   // Escuchar eventos globales de cambio de reserva
   useEffect(() => {
     const manejarEventoCambioReserva = (e) => {
-      const { id, nuevoEstado, motivo, observacionTecnico, informarFaltantes } = e.detail || {};
-      const res = reservas.find((r) => r.id === id);
+      const { id, nuevoEstado, motivo, observacionTecnico, informarFaltantes, reserva: reservaEvento } = e.detail || {};
+      // Una reserva recién creada (por Coordinación) aún no está en la lista: viene en el evento
+      const res = reservas.find((r) => r.id === id) || reservaEvento;
       if (res && ["confirmada", "rechazada", "cancelada"].includes(nuevoEstado)) {
         generarNotificacionCambioReserva({
           reserva: {

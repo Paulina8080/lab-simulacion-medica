@@ -81,9 +81,10 @@ export function aplicarMontajeSesion(reserva, nuevoEstadoMontaje, fecha) {
 }
 
 /** Aplica cambios sobre una reserva existente conservando metadatos de creación e historial. */
-export function aplicarActualizacionReserva(reserva, cambios, por, fechaISO, motivo = "") {
+export function aplicarActualizacionReserva(reserva, cambios, por, fechaISO, motivo = "", { mantenerAprobada = false } = {}) {
+  // mantenerAprobada: quien edita puede aprobar (Coordinación), así que no vuelve a pendiente
   const vuelveAPendiente =
-    reserva.estado === "confirmada" && cambioCampoCritico(reserva, cambios);
+    !mantenerAprobada && reserva.estado === "confirmada" && cambioCampoCritico(reserva, cambios);
 
   const entradas = [
     {
