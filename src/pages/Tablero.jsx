@@ -29,6 +29,7 @@ import "./Tablero.css";
 import { formatoFechaHora } from "../utils/fechas";
 import { ESTADOS_MONTAJE, calcularHorasUsoEquipo } from "../utils/trazabilidad";
 import { hoyISO, sumarDias } from "../utils/reglasReserva";
+import { montajeDeSesion, sesionDeReferencia } from "../utils/sesiones";
 
 /* Resumen de una línea con detalle desplegable (estado local por fila, no se guarda) */
 function DetalleFila({ fila, abiertoInicial = false }) {
@@ -46,7 +47,7 @@ function DetalleFila({ fila, abiertoInicial = false }) {
   return (
     <div className="tablero-detalle-fila">
       <div className="tablero-detalle-resumen">
-        <span className="tablero-detalle-texto" title="Supera el cupo estándar o faltan equipos: el técnico decide">
+        <span className="tablero-detalle-texto" title="Supera el cupo estándar o faltan equipos: el laboratorio decide">
           <AlertCircle size={12} /> {resumen.join(" · ")}
         </span>
         <button
@@ -242,7 +243,9 @@ export default function Tablero() {
     {
       header: "Código / Práctica",
       render: (fila) => {
-        const estMontaje = ESTADOS_MONTAJE[fila.estadoMontaje || "pendiente_montaje"] || ESTADOS_MONTAJE.pendiente_montaje;
+        // En recurrentes se muestra el montaje de la sesión de hoy o de la próxima
+        const estadoMontajeFila = montajeDeSesion(fila, sesionDeReferencia(fila, hoyStr));
+        const estMontaje = ESTADOS_MONTAJE[estadoMontajeFila] || ESTADOS_MONTAJE.pendiente_montaje;
         return (
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
@@ -336,15 +339,6 @@ export default function Tablero() {
       header: "Acción",
       align: "right",
       render: (fila) => {
-        // Coordinación está en modo solo seguimiento (no ejecuta gestión operativa)
-        if (rolActual === "Coordinación") {
-          return (
-            <span style={{ fontSize: "0.8rem", color: "var(--texto-suave)", fontStyle: "italic" }}>
-              Solo seguimiento
-            </span>
-          );
-        }
-
         // Regla de negocio crítica: Bloqueo de aprobación si salida de bienes no está aprobada (Ítem 5 - B.3)
         const salidaPendiente = fila.salidaBienes && fila.salidaBienes.estado !== "aprobada";
 
@@ -676,7 +670,7 @@ export default function Tablero() {
               )}
             </div>
           )}
-          {rolActual === "Técnico" && reservaAAprobar?.faltantesEquipos?.length > 0 && (
+          {(rolActual === "Técnico" || rolActual === "Coordinación") && reservaAAprobar?.faltantesEquipos?.length > 0 && (
             <div className="tablero-aprobacion-faltantes">
               <strong>Equipos con disponibilidad limitada:</strong>
               <ul>

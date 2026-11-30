@@ -40,7 +40,7 @@ export const notificacionesIniciales = [
     equipoId: null,
     prestamoId: null,
     titulo: "Reserva aprobada",
-    mensaje: "Tu reserva para hoy en Escenario APH fue aprobada por Coordinación.",
+    mensaje: "Tu reserva para hoy en Escenario APH fue aprobada por el laboratorio.",
     motivo: null,
     severidad: "exito",
     creadaEn: `${sumarDias(hoy, -1)}T14:30:00`,

@@ -99,6 +99,9 @@ export function rutaDeNotificacion(notificacion, rol, reservas = []) {
         return reservaId ? `/reservar?reserva=${enc(reservaId)}` : null;
       }
       return esGestion ? calendario() : null;
+    case "paquete_incompleto":
+      return esGestion ? "/equipos?pestana=paquetes" : null;
+    case "reserva_coordinacion":
     case "montaje_pendiente":
     case "practica_proxima":
     case "asistencia_pendiente":
@@ -322,6 +325,7 @@ export function evaluarAlertasTecnicas({
   espacios = [],
   practicas = [],
   equipos = [],
+  paquetes = [],
   notificacionesExistentes = []
 }) {
   const nuevas = [];
@@ -527,6 +531,63 @@ export function evaluarAlertasTecnicas({
         severidad: "aviso",
         creadaEn: s.fechaAprobacion || s.fechaSolicitud || ahoraISO,
         requiereHecho: false
+      });
+    });
+
+  // 3.2. Reservas creadas y aprobadas directamente por Coordinación (aviso al Técnico para el montaje)
+  reservas
+    .filter(
+      (r) =>
+        r.creadaPorRol === "Coordinación" &&
+        r.estado === "confirmada" &&
+        (r.fechasSemestre?.length ? r.fechasSemestre[r.fechasSemestre.length - 1] : r.fecha) >= fechaRelojStr
+    )
+    .forEach((r) => {
+      const esp = espacios.find((e) => e.id === r.espacio)?.nombre || r.espacio;
+      const prac = practicas.find((p) => p.id === r.practica)?.nombre || r.practica;
+      nuevas.push({
+        id: `alarm-reserva-coordinacion-${r.id}`,
+        claveDeduplicacion: `reserva-coordinacion-${r.id}`,
+        tipo: "reserva_coordinacion",
+        destinatarioRol: "tecnico",
+        destinatario: null,
+        destinatarioId: null,
+        reservaId: r.id,
+        fechaSesion: r.fecha,
+        equipoId: null,
+        prestamoId: null,
+        titulo: `Reserva aprobada por Coordinación #${r.id}`,
+        mensaje: `${r.creadaPor || "Coordinación"} creó y aprobó '${prac}' en ${esp} para el ${r.fecha} (${r.horaInicio} - ${r.horaFin}). Preparar el montaje.`,
+        motivo: null,
+        severidad: "aviso",
+        creadaEn: r.fechaAprobacion || r.fechaSolicitud || ahoraISO,
+        requiereHecho: true
+      });
+    });
+
+  // 3.3. Paquetes de instrumental incompletos tras la verificación (aviso al Técnico)
+  paquetes
+    .filter((p) => p.estado === "incompleto")
+    .forEach((p) => {
+      const faltan = (p.faltantes || []).join(", ");
+      nuevas.push({
+        id: `alarm-paquete-incompleto-${p.id}`,
+        // Incluye la fecha de revisión: una nueva verificación incompleta vuelve a avisar
+        claveDeduplicacion: `paquete-incompleto-${p.id}-${p.ultimaRevision || ""}`,
+        tipo: "paquete_incompleto",
+        destinatarioRol: "tecnico",
+        destinatario: null,
+        destinatarioId: null,
+        reservaId: null,
+        equipoId: null,
+        prestamoId: null,
+        paqueteId: p.id,
+        titulo: `Instrumental incompleto: ${p.nombre}`,
+        mensaje: faltan ? `Faltan piezas: ${faltan}. Reponer antes de la próxima práctica.` : "El paquete quedó incompleto en la última verificación.",
+        motivo: null,
+        severidad: "aviso",
+        creadaEn: p.ultimaRevision ? `${p.ultimaRevision}T00:00:00` : ahoraISO,
+        requiereHecho: true
       });
     });
 

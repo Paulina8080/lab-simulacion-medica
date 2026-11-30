@@ -40,7 +40,7 @@ export default function PanelPaquetes() {
     });
     mostrarNotificacion(
       faltantes.length
-        ? `${enRevision.nombre}: faltan ${faltantes.length} pieza(s). Se notificó a Coordinación.`
+        ? `${enRevision.nombre}: faltan ${faltantes.length} pieza(s). Quedó una alerta para reponerlas.`
         : `${enRevision.nombre} recibido completo y listo para la próxima práctica.`,
       faltantes.length ? "error" : "exito"
     );
