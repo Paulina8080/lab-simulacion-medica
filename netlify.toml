@@ -1,0 +1,16 @@
+# Configuración de despliegue del frontend en Netlify.
+# El backend (Express + SQLite) NO se publica aquí: necesita un servidor siempre encendido.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# La app usa BrowserRouter: cualquier ruta (/calendario, /equipos, ...) debe servir index.html.
+# Sin esto, recargar la página en una ruta distinta de "/" da error 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
