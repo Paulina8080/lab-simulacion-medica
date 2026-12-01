@@ -233,7 +233,7 @@ test('5. montaje_pendiente se genera a <= 60 min y no se genera si el montaje ya
   assert.equal(montajes[0].requiereHecho, 1);
 });
 
-test('6. Salida aprobada con fecha de regreso vencida genera prestamo_vencido', async () => {
+test('6. Salida fuera_de_sede con fecha de regreso vencida genera prestamo_vencido', async () => {
   ejecutar('DELETE FROM notificaciones');
   ejecutar('DELETE FROM salidas_bienes');
   ejecutar('DELETE FROM reservas');
@@ -242,8 +242,8 @@ test('6. Salida aprobada con fecha de regreso vencida genera prestamo_vencido', 
      VALUES ('res-sal', 'esp-111-microcirugia', '2026-11-20', '10:00', '12:00', 'usr-doc-001', 'usr-doc-001', 'confirmada')`
   );
   ejecutar(
-    `INSERT INTO salidas_bienes (id, reservaId, estado, destino, fechaRegreso)
-     VALUES ('sal-venc', 'res-sal', 'aprobada', 'Hospital San Vicente', '2026-11-25T18:00:00')`
+    `INSERT INTO salidas_bienes (id, reservaId, solicitanteId, estado, destino, fechaRegreso)
+     VALUES ('sal-venc', 'res-sal', 'usr-doc-001', 'fuera_de_sede', 'Hospital San Vicente', '2026-11-25T18:00:00')`
   );
   ejecutar(
     `INSERT INTO salidas_bienes_items (salidaId, cantidad, descripcion, cantidadDevuelta)

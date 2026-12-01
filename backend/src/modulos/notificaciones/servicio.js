@@ -47,6 +47,7 @@ export function crearNotificacion({
   reservaId = null,
   equipoId = null,
   salidaId = null,
+  paqueteId = null,
   motivo = null,
   requiereHecho = 0,
   claveUnica = null,
@@ -75,8 +76,8 @@ export function crearNotificacion({
 
   ejecutar(
     `INSERT INTO notificaciones
-      (id, tipo, destinatarioId, reservaId, equipoId, salidaId, titulo, mensaje, motivo, severidad, estado, requiereHecho, claveUnica, creadaEn)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?)`,
+      (id, tipo, destinatarioId, reservaId, equipoId, salidaId, paqueteId, titulo, mensaje, motivo, severidad, estado, requiereHecho, claveUnica, creadaEn)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?)`,
     [
       id,
       tipo,
@@ -84,6 +85,7 @@ export function crearNotificacion({
       reservaId ?? null,
       equipoId ?? null,
       salidaId ?? null,
+      paqueteId ?? null,
       titulo,
       mensaje,
       motivo ?? null,
@@ -122,6 +124,29 @@ export function notificarTecnicos(datos) {
 }
 
 /**
+ * Crea una notificación por cada usuario de coordinación con cuenta activa.
+ */
+export function notificarCoordinacion(datos) {
+  const coords = listar(
+    "SELECT id FROM usuarios WHERE rol = 'coordinacion' AND estadoCuenta = 'activa'"
+  );
+  const base = datos.claveBase || datos.claveUnica || null;
+  const creadas = [];
+
+  for (const c of coords) {
+    const claveUnica = base ? `${base}:${c.id}` : null;
+    const notif = crearNotificacion({
+      ...datos,
+      destinatarioId: c.id,
+      claveUnica
+    });
+    creadas.push(notif);
+  }
+
+  return creadas;
+}
+
+/**
  * Crea una notificación para un docente específico.
  */
 export function notificarDocente(docenteId, datos) {
@@ -136,11 +161,11 @@ export function notificarDocente(docenteId, datos) {
  * de los tipos indicados para una reserva o salida, de todos los técnicos.
  */
 export function cerrarRelacionadas(
-  { tipos, reservaId = null, salidaId = null, estado = 'hecha' },
+  { tipos, reservaId = null, salidaId = null, paqueteId = null, estado = 'hecha' },
   _ahora
 ) {
   if (!Array.isArray(tipos) || tipos.length === 0) return 0;
-  if (!reservaId && !salidaId) return 0;
+  if (!reservaId && !salidaId && !paqueteId) return 0;
 
   const placeholders = tipos.map(() => '?').join(', ');
   let sql = `
@@ -158,6 +183,10 @@ export function cerrarRelacionadas(
   if (salidaId) {
     sql += ' AND salidaId = ?';
     params.push(salidaId);
+  }
+  if (paqueteId) {
+    sql += ' AND paqueteId = ?';
+    params.push(paqueteId);
   }
 
   const res = ejecutar(sql, params);
@@ -246,11 +275,11 @@ export function evaluarAlertasPorTiempo(ahoraStr) {
     }
   }
 
-  // 2) Salidas aprobadas con ítems sin devolver
+  // 2) Salidas fuera de sede con ítems sin devolver
   const salidas = listar(
     `SELECT s.id, s.reservaId, s.destino, s.fechaRegreso
      FROM salidas_bienes s
-     WHERE s.estado = 'aprobada'
+     WHERE s.estado = 'fuera_de_sede'
        AND s.fechaRegreso IS NOT NULL
        AND EXISTS (
          SELECT 1 FROM salidas_bienes_items i
