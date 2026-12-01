@@ -44,16 +44,19 @@ export function cantidadDisponibleEquipo(equipoId, fecha, horaInicio, horaFin, {
     throw ApiError.noEncontrado('El equipo');
   }
 
+  // Estado y asistencia se leen por sesión (fecha); sin fila de sesión se usa la de la reserva.
   let sql = `
     SELECT re.cantidad, r.horaInicio, r.horaFin
     FROM reserva_equipos re
     JOIN reservas r ON r.id = re.reservaId
+    LEFT JOIN reserva_sesiones s ON s.reservaId = r.id AND s.fecha = ?
     WHERE re.equipoId = ?
-      AND r.fecha = ?
-      AND r.estado IN ('pendiente', 'confirmada')
-      AND (r.asistencia IS NULL OR r.asistencia != 'no_asistio')
+      AND (s.fecha IS NOT NULL OR r.fecha = ?)
+      AND COALESCE(s.estado, r.estado) IN ('pendiente', 'confirmada')
+      AND (COALESCE(s.asistencia, r.asistencia) IS NULL
+           OR COALESCE(s.asistencia, r.asistencia) != 'no_asistio')
   `;
-  const params = [equipoId, fecha];
+  const params = [fecha, equipoId, fecha];
 
   if (excluirReservaId) {
     sql += ' AND r.id != ?';
@@ -138,6 +141,34 @@ function obtenerTiempoMontajeDefault() {
 }
 
 /**
+ * Espacios que se bloquean entre sí al reservar los indicados:
+ *  - el mismo espacio;
+ *  - un módulo bloquea el aula completa (fila con esModulo = 0 y el mismo `aula`);
+ *  - el aula completa bloquea todos sus módulos.
+ * Dos módulos distintos del mismo aula NO se bloquean entre sí. Las salas independientes que
+ * comparten número de aula pero no tienen módulos (p. ej. aula 307) tampoco se bloquean.
+ * @param {string[]} espacioIds
+ * @returns {Set<string>}
+ */
+export function espaciosQueBloquean(espacioIds) {
+  const ids = new Set(espacioIds);
+  for (const id of espacioIds) {
+    const e = obtener('SELECT id, aula, esModulo FROM espacios WHERE id = ?', [id]);
+    if (!e?.aula) continue;
+    if (e.esModulo) {
+      for (const f of listar('SELECT id FROM espacios WHERE aula = ? AND esModulo = 0', [e.aula])) {
+        ids.add(f.id);
+      }
+    } else {
+      for (const f of listar('SELECT id FROM espacios WHERE aula = ? AND esModulo = 1', [e.aula])) {
+        ids.add(f.id);
+      }
+    }
+  }
+  return ids;
+}
+
+/**
  * Busca reservas que se cruzan (por solapamiento o tiempo de montaje) en los espacios indicados.
  * @param {object} params
  * @param {string[]} params.espacioIds
@@ -161,18 +192,21 @@ export function reservasQueSeCruzan({
   }
 
   const montaje = tiempoMontajeMin ?? obtenerTiempoMontajeDefault();
-  const placeholders = espacioIds.map(() => '?').join(', ');
+  const bloqueados = [...espaciosQueBloquean(espacioIds)];
+  const placeholders = bloqueados.map(() => '?').join(', ');
 
   let sql = `
     SELECT r.id AS reservaId, re.espacioId, r.horaInicio, r.horaFin
     FROM reserva_espacios re
     JOIN reservas r ON r.id = re.reservaId
+    LEFT JOIN reserva_sesiones s ON s.reservaId = r.id AND s.fecha = ?
     WHERE re.espacioId IN (${placeholders})
-      AND r.fecha = ?
-      AND r.estado IN ('pendiente', 'confirmada')
-      AND (r.asistencia IS NULL OR r.asistencia != 'no_asistio')
+      AND (s.fecha IS NOT NULL OR r.fecha = ?)
+      AND COALESCE(s.estado, r.estado) IN ('pendiente', 'confirmada')
+      AND (COALESCE(s.asistencia, r.asistencia) IS NULL
+           OR COALESCE(s.asistencia, r.asistencia) != 'no_asistio')
   `;
-  const params = [...espacioIds, fecha];
+  const params = [fecha, ...bloqueados, fecha];
 
   if (excluirReservaId) {
     sql += ' AND r.id != ?';

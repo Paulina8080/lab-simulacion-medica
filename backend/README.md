@@ -94,9 +94,10 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
 | Acción | Docente | Técnico | Coordinación |
 | --- | --- | --- | --- |
 | Crear, editar y cancelar **sus** reservas | sí | no | no |
-| Ver reservas | solo las suyas | todas | todas (solo lectura) |
-| Aprobar o rechazar reservas | no | **sí** | no |
-| Cambiar estado de montaje y registrar asistencia | no | **sí** | no |
+| Crear, editar, aprobar, rechazar y cancelar reservas de cualquier docente (lo que crea queda `confirmada`) | no | no | **sí** |
+| Ver reservas | solo las suyas | todas | todas |
+| Aprobar o rechazar reservas | no | **sí** | **sí** |
+| Cambiar estado de montaje y registrar asistencia | no | **sí** | **sí** |
 | Inventario, instrumental y salidas de bienes (gestión y visto bueno) | no | **sí** | solo lectura |
 | Notificaciones operativas (por autorizar, práctica próxima, montaje, préstamos) | no | **sí** | no |
 | Notificaciones de **sus** reservas y salidas | **sí** | no | no |
@@ -113,7 +114,7 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
 | `/api/espacios` | `espacios` | Pendiente (501) |
 | `/api/practicas` | `practicas` | Pendiente (501) |
 | `/api/equipos` | `equipos` | Pendiente (501) |
-| `/api/reservas` | `reservas` | Pendiente (501) |
+| `/api/reservas` | `reservas` | Implementado: `GET /`, `GET /:id`, `POST /`, `PATCH /:id`, `POST /:id/aprobar`, `/rechazar`, `/cancelar`, `/asistencia` y `/montaje` |
 | `/api/salidas-bienes` | `salidas-bienes` | Pendiente (501) |
 | `/api/notificaciones` | `notificaciones` | Implementado |
 | `/api/seguimiento` | `seguimiento` | Pendiente (501) |
@@ -141,3 +142,25 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
 5. **Formato de Respuestas**:
    - Éxito: `{ "ok": true, "data": { ... } }`
    - Error: `{ "ok": false, "error": { "codigo": "...", "mensaje": "...", "detalles": [] } }`
+
+---
+
+## 9. Reservas
+
+Cada reserva tiene una **sesión** por fecha (`reserva_sesiones`). El estado, la asistencia y el montaje se guardan por sesión; si una sesión no tiene estado propio hereda el general de la reserva. Las acciones aprobar, rechazar y cancelar aceptan `fecha` para actuar sobre una sola sesión; asistencia y montaje la exigen en reservas recurrentes.
+
+| Método y ruta | Quién | Qué hace |
+| --- | --- | --- |
+| `GET /api/reservas` | todos | Lista (el docente solo ve las suyas). Filtros: `estado`, `fecha`, `desde`, `hasta`, `espacioId`, `docenteId`, `practicaId`. |
+| `GET /api/reservas/:id` | dueño, técnico, coordinación | Detalle con sesiones, equipos e historial. |
+| `POST /api/reservas` | docente, coordinación | Crea. La del docente queda `pendiente`; la de coordinación (a nombre de un docente con `docenteId`) queda `confirmada`. |
+| `PATCH /api/reservas/:id` | docente dueño, coordinación | Edita en el lugar. Si estaba `confirmada` y cambia un campo crítico (fechas, horario, espacio, módulos unidos, práctica o `excedeMaximo` pasando a verdadero) vuelve a `pendiente`, salvo que edite coordinación. |
+| `POST /api/reservas/:id/aprobar` | técnico, coordinación | `observacionTecnico`, `informarFaltantes`, `fecha`. No se bloquea por equipos faltantes; sí por salidas de bienes sin autorizar. |
+| `POST /api/reservas/:id/rechazar` | técnico, coordinación | `motivo` obligatorio, `observacionTecnico`, `fecha`. |
+| `POST /api/reservas/:id/cancelar` | docente dueño, técnico, coordinación | `motivo` obligatorio, `fecha`. Si todas las sesiones quedan canceladas, la reserva queda cancelada. |
+| `POST /api/reservas/:id/asistencia` | técnico, coordinación | `{ asistencia, fecha? }`. `no_asistio` libera el espacio y los equipos solo en esa fecha. |
+| `POST /api/reservas/:id/montaje` | técnico, coordinación | `{ estadoMontaje, fecha? }`. |
+
+Reglas de negocio: montaje fijo de 15 min; el aforo es solo un aviso; módulos unidos solo del mismo aula; el cupo estándar de la práctica se puede superar hasta 60 estudiantes con una justificación de 15 a 500 caracteres; si se excede el cupo y faltan equipos no se bloquea (queda en `faltantesEquipos`), pero dentro del cupo faltar equipos es error; las estaciones son informativas (1 a 10) y no multiplican los equipos; reservar un aula completa bloquea sus módulos y viceversa.
+
+Pendiente: la regla de silencio de maternidad/UCI (no hay datos de ruido) y la semilla de prácticas con `practica_equipos.estudiantesPorUnidad`.
