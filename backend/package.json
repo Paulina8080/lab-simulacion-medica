@@ -12,6 +12,7 @@
     "db:migrate": "node --env-file=.env src/db/migrar.js",
     "db:seed": "node --env-file=.env src/db/sembrar.js",
     "db:reset": "node --env-file=.env src/db/reset.js",
+    "db:historico": "node --env-file=.env src/db/datosLaboratorio.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

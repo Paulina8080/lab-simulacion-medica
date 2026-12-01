@@ -18,7 +18,7 @@ export function crearApp() {
 
   // Endpoint de salud (público)
   app.get('/api/salud', (req, res) => {
-    ok(res, { estado: 'ok', hora: ahora(req) });
+    ok(res, { estado: 'ok', hora: ahora() });
   });
 
   // Montaje automático de módulos registrados

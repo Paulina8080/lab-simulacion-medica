@@ -42,7 +42,7 @@ function obtenerPropia(id, usuarioId) {
 // GET /api/notificaciones
 router.get('/', (req, res, next) => {
   try {
-    const ahoraStr = ahora(req);
+    const ahoraStr = ahora();
     if (req.usuario.rol === 'tecnico') {
       evaluarAlertasPorTiempo(ahoraStr);
     }
@@ -82,7 +82,7 @@ router.get('/', (req, res, next) => {
 // GET /api/notificaciones/resumen
 router.get('/resumen', (req, res, next) => {
   try {
-    const ahoraStr = ahora(req);
+    const ahoraStr = ahora();
     if (req.usuario.rol === 'tecnico') {
       evaluarAlertasPorTiempo(ahoraStr);
     }
@@ -128,7 +128,7 @@ router.get('/resumen', (req, res, next) => {
 // POST /api/notificaciones/revisar-todas
 router.post('/revisar-todas', (req, res, next) => {
   try {
-    const ahoraStr = ahora(req);
+    const ahoraStr = ahora();
     const resultado = ejecutar(
       `UPDATE notificaciones
        SET estado = 'revisada', pospuestaHasta = NULL
@@ -162,7 +162,7 @@ router.patch('/:id/revisar', (req, res, next) => {
 router.patch('/:id/posponer', validar(posponerEsquema), (req, res, next) => {
   try {
     const notif = obtenerPropia(req.params.id, req.usuario.id);
-    const ahoraStr = ahora(req);
+    const ahoraStr = ahora();
     const hasta = sumarMinutos(ahoraStr, req.body.minutos);
 
     ejecutar(
@@ -197,7 +197,7 @@ router.post('/:id/hecho', requerirRol('tecnico'), async (req, res, next) => {
       throw ApiError.validacion('Esta notificación no requiere acción de Hecho.');
     }
 
-    const ahoraStr = ahora(req);
+    const ahoraStr = ahora();
     await ejecutarAccionHecho(notif, req.usuario.id, ahoraStr);
 
     ejecutar(

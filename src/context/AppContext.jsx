@@ -152,12 +152,6 @@ export function AppProvider({ children }) {
     return { ok: true, usuario: u };
   };
 
-  const entrarComo = (id) => {
-    const u = usuarios.find((x) => x.id === id);
-    if (u) setSesionId(u.id);
-    return u;
-  };
-
   const cerrarSesion = () => setSesionId(null);
 
   /* ---------- usuarios (administración) ---------- */
@@ -557,7 +551,6 @@ export function AppProvider({ children }) {
         usuarioActual,
         rolActual,
         iniciarSesion,
-        entrarComo,
         cerrarSesion,
         crearUsuario,
         actualizarUsuario,

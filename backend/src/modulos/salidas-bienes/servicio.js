@@ -58,6 +58,14 @@ function enriquecerSalida(salida) {
   };
 }
 
+function placasPorDefecto(equipoId, cantidad) {
+  const placas = listar(
+    'SELECT numeroInventario FROM equipo_placas WHERE equipoId = ? ORDER BY id LIMIT ?',
+    [equipoId, cantidad]
+  );
+  return placas.length ? placas.map(p => p.numeroInventario).join(', ') : null;
+}
+
 function validarYPrepararItems(itemsEntrada) {
   const resultado = [];
   for (const it of itemsEntrada) {
@@ -76,7 +84,8 @@ function validarYPrepararItems(itemsEntrada) {
         equipoId: eq.id,
         cantidad: it.cantidad,
         descripcion: it.descripcion || eq.nombre,
-        numeroInventario: it.numeroInventario ?? eq.numeroInventario ?? 'N/A'
+        // Tipos con varias unidades: por defecto las primeras placas; el técnico puede corregirlas
+        numeroInventario: it.numeroInventario ?? eq.numeroInventario ?? placasPorDefecto(eq.id, it.cantidad) ?? 'N/A'
       });
     } else {
       if (!it.descripcion) {

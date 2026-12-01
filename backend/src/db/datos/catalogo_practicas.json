@@ -1,0 +1,707 @@
+[
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Entorno hospitalario"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Sistema de quirófanos"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Practica I"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Ginecología y Obstetricia"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Otorrinolaringología"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Videoendoscopia"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Cirugía de mínimo acceso"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Neurocirugía"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Cirugía cardiovascular y trasplantes"
+ },
+ {
+  "categoria": "IQ",
+  "programa": "Instrumentación Quirúrgica",
+  "nombre": "Otro"
+ },
+ {
+  "categoria": "APH",
+  "programa": "Atención Prehospitalaria",
+  "nombre": "Asistir al usuario"
+ },
+ {
+  "categoria": "APH",
+  "programa": "Atención Prehospitalaria",
+  "nombre": "Accesos y operaciones de Emergencia"
+ },
+ {
+  "categoria": "APH",
+  "programa": "Atención Prehospitalaria",
+  "nombre": "Atender a las personas con alteración de la salud en fase APH"
+ },
+ {
+  "categoria": "APH",
+  "programa": "Atención Prehospitalaria",
+  "nombre": "Admon de Medicamentos"
+ },
+ {
+  "categoria": "APH",
+  "programa": "Atención Prehospitalaria",
+  "nombre": "Diagnostico individual"
+ },
+ {
+  "categoria": "APH",
+  "programa": "Atención Prehospitalaria",
+  "nombre": "Promoción y prevención"
+ },
+ {
+  "categoria": "APH",
+  "programa": "Atención Prehospitalaria",
+  "nombre": "Otro"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "ABP comunicaciones en salud"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Anatomia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Anatomia del sistema endocrino"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Atencion del parto normal"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Atencion Integral Preescolar"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Biologia de la celula"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Codigo Rojo"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Comportamiento en quirofano"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Consulta externa"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Consulta Prenatal"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Curso introductorio Ginecobstetricia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "ECOE - quinto semestre"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Enfermeria - Reanimacion neonatal y codigo rojo"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Examen Final Ginecostetricia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Examen fisico y fondo de ojo"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Falla Cardiaca"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Flexible APH"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Flexible Parasitologia humana"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Insercion de metodos Antinconceptivos"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Inyectologia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "IVE"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Lavado de manos quirurgico"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Lavado de manos, Vestida de ropa Quirurgica, Vestida de mesas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Manejo de la via aerea pediatrica"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Manejo electro Bisturí/Taller de señales, reconocimiento simuladores y sus funciones"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Manejo Equipos e instrumental/ entorno hospitalario"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Manejo Simuladores"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Maniobras obstetricas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Microcirugia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Minuto de oro"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Neuroanatomia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Oxigenoterapia y choque"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Paciente Critico"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Paciente Simulado"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Paso de Sonda Vesical y nasogastrica"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Planeamiento hospitalario de Emergencias y desastres"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Practica de EKG"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Practica de trauma - Primeros auxilios"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - Examen Final trauma y RCP"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - parcial de RCP"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - parcial de Trauma"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - RCP"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - Signos Vitales"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - Translado y transporte"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - Vendajes e inmovilizaciones"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Puncion lumbar"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Reanimacion Basica y Avanzada noveno"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Reconocimiento de instrumental"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Reduccion de fracturas y luxaciones e inmovilizaciones"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Repaso Quirurgico"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Reunión administrativa y/o académica"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Semiología Cardiopulmonar"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Semiología de Abdomen"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "semiologia quinto semestre (c-tr-tv)"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "SHAE"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "SIMUE"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Simulación paciente Crítico y urgencias medicas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Soporte vital del paciente pediátrico y adulto"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "suturas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Suturas - APH"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Tacto rectal y de mamas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Tacto rectal y semiologia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller de bioetica"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller de Electrocardiografía 5 semestre"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller de Episiorrafía"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller de examen fisico - Otorrinolaringología"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller de laparoscopia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller de medicina legal"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller de miembro superior"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller EF RN y de LEV en Neonatos"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller semiología osteomuscular"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Tecnicas quirurgicas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Titulacion- via aerea-secuencia int rapida"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Tubo a torax"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Urgencias Otorrinolaringología"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Urgencias pediatricas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Urología - Tacto rectal y sonda vesical"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Vestida del paciente"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Vestida microscopio"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Consulta nutricional materno infantil"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Primeros Auxilios - Parto de emergencia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Reanimacion Pediatrica y acceso intraoseo"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Via Aerea Avanzada Pediatrica"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Infeccion y cancer"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Sindrome compartimental y fractura de pelvis"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Examen fisico y semiologia Tecnología APH"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Toma de muestra vaginal"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Procedimientos Quirurgicos Especializados"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Procedimientos Quirurgicos Basicos"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Neumotorax"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "ECOE - Dermatologia 8 semestre"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Flexible Cirugia IQ"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Radiografía de Torax"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Taller introductorio de ginecobstetricia"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Casa Simulada - Salud familiar"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Consulta externa psiquiatria - 8 semestre"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Reanimación pediatrica y neonatal - Enfermeria"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Sedación"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Flexible primeros Auxilios"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Fundamentos rescate en alturas"
+ },
+ {
+  "categoria": "Pregrado_Laboratorio",
+  "programa": "Medicina",
+  "nombre": "Simulación atención del paciente intoxicado"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Monitoreo hemodinamico UCI"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Artroscopia"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Cateterismo guiado por ecografo"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "CLUVA"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Cricotiroidotomía"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Ecografia"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Fibroscopia"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Radiología pediatrica"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Laboratorio de hueso temporal"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Laparoscopia"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Manejo básico y avanzado de vía aérea"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Micro cirugía"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Microcirugia Ocular"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Oftalmoscopia indirecta"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Procedimientos en ginecobstetricia"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Punción Lumbar residentes"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Reanimación pediátrica"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Reuniones"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Taller de Toxina butolínica"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Urgencias Medicas - Urgentología"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Toxicología ocupacional"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Reanimacion Avanzada"
+ },
+ {
+  "categoria": "Posgrado_Laboratorio",
+  "programa": "Posgrados",
+  "nombre": "Procedimientos en urgencias"
+ }
+]

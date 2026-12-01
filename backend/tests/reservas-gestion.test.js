@@ -10,6 +10,7 @@ import bcryptjs from 'bcryptjs';
 import { migrar } from '../src/db/migrar.js';
 import { sembrar } from '../src/db/sembrar.js';
 import { cerrarDB, ejecutar, listar, obtener } from '../src/db/index.js';
+import { fijarRelojDePrueba } from '../src/utils/reloj.js';
 import { crearApp } from '../src/app.js';
 
 let servidor;
@@ -30,11 +31,11 @@ function dia(n) {
 }
 
 async function peticion(ruta, { method = 'GET', body, token, reloj = RELOJ } = {}) {
+  fijarRelojDePrueba(reloj);
   const resp = await fetch(`${urlBase}${ruta}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'X-Reloj-Simulado': reloj,
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
     body: body ? JSON.stringify(body) : undefined

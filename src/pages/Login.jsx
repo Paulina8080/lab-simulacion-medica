@@ -1,26 +1,14 @@
 import React, { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, User, Lock, Eye, EyeOff, ShieldCheck, GraduationCap, Wrench, Users } from "lucide-react";
+import { LogIn, User, Lock, Eye, EyeOff } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import Boton from "../components/Boton";
 import Alerta from "../components/Alerta";
 import logoUdeA from "../assets/logo-udea-medicina.png";
 import "./Login.css";
 
-const ICONO_ROL = {
-  "Coordinación": ShieldCheck,
-  "Docente": GraduationCap,
-  "Técnico": Wrench
-};
-
-const DESCRIPCION_ROL = {
-  "Coordinación": "Aprueba reservas y administra cuentas",
-  "Docente": "Solicita y consulta sus reservas",
-  "Técnico": "Aprueba reservas y prepara espacios, equipos e instrumental"
-};
-
 export default function Login() {
-  const { usuarios, usuarioActual, iniciarSesion } = useApp();
+  const { usuarioActual, iniciarSesion } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -30,11 +18,6 @@ export default function Login() {
   const [error, setError] = useState("");
 
   if (usuarioActual) return <Navigate to="/" replace />;
-
-  // Un usuario de prueba por perfil
-  const pruebas = ["Coordinación", "Docente", "Técnico"]
-    .map((rol) => usuarios.find((u) => u.rol === rol && u.estado === "activo"))
-    .filter(Boolean);
 
   const entrar = (e) => {
     e.preventDefault();
@@ -49,12 +32,6 @@ export default function Login() {
     }
     const destino = location.state?.desde || (res.usuario.rol === "Docente" ? "/reservar" : "/");
     navigate(destino, { replace: true });
-  };
-
-  const usarPrueba = (u) => {
-    setUsuario(u.usuario);
-    setContrasena(u.contrasena);
-    setError("");
   };
 
   return (
@@ -95,7 +72,7 @@ export default function Login() {
               <input
                 value={usuario}
                 onChange={(e) => { setUsuario(e.target.value); setError(""); }}
-                placeholder="Ej. docente"
+                placeholder="Tu usuario"
                 autoComplete="username"
               />
             </div>
@@ -120,26 +97,6 @@ export default function Login() {
 
           <Boton tipo="submit" icono={LogIn} tamaño="lg" className="login-boton">Entrar</Boton>
         </form>
-
-        <div className="login-pruebas">
-          <h3>Cuentas de prueba</h3>
-          <p className="texto-suave">Haz clic en un perfil para cargar sus credenciales.</p>
-          <div className="login-pruebas-grid">
-            {pruebas.map((u) => {
-              const Icono = ICONO_ROL[u.rol] || User;
-              return (
-                <button key={u.id} type="button" className={`login-perfil ${usuario === u.usuario ? "activo" : ""}`} onClick={() => usarPrueba(u)}>
-                  <span className="login-perfil-icono"><Icono size={18} /></span>
-                  <span className="login-perfil-textos">
-                    <strong>{u.rol}</strong>
-                    <span>{DESCRIPCION_ROL[u.rol]}</span>
-                    <code>{u.usuario} / {u.contrasena}</code>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </section>
     </div>
   );

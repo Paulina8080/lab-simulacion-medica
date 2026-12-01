@@ -32,7 +32,7 @@ export function obtenerUna(req, res, next) {
 
 export function crear(req, res, next) {
   try {
-    const { reserva, advertencias } = srv.crearReserva(req.body, req.usuario, ahora(req));
+    const { reserva, advertencias } = srv.crearReserva(req.body, req.usuario, ahora());
     ok(res, reserva, 201, { advertencias });
   } catch (err) {
     next(err);
@@ -43,7 +43,7 @@ export function crear(req, res, next) {
 
 export function editar(req, res, next) {
   try {
-    const { reserva, advertencias, volvioAPendiente } = editarReserva(req.params.id, req.body, req.usuario, ahora(req));
+    const { reserva, advertencias, volvioAPendiente } = editarReserva(req.params.id, req.body, req.usuario, ahora());
     ok(res, reserva, 200, { advertencias, volvioAPendiente });
   } catch (err) {
     next(err);
@@ -52,7 +52,7 @@ export function editar(req, res, next) {
 
 export function aprobar(req, res, next) {
   try {
-    ok(res, aprobarReserva(req.params.id, req.usuario.id, ahora(req), req.body));
+    ok(res, aprobarReserva(req.params.id, req.usuario.id, ahora(), req.body));
   } catch (err) {
     next(err);
   }
@@ -60,7 +60,7 @@ export function aprobar(req, res, next) {
 
 export function rechazar(req, res, next) {
   try {
-    ok(res, rechazarReserva(req.params.id, req.usuario.id, ahora(req), req.body));
+    ok(res, rechazarReserva(req.params.id, req.usuario.id, ahora(), req.body));
   } catch (err) {
     next(err);
   }
@@ -68,7 +68,7 @@ export function rechazar(req, res, next) {
 
 export function cancelar(req, res, next) {
   try {
-    ok(res, cancelarReserva(req.params.id, req.usuario, ahora(req), req.body));
+    ok(res, cancelarReserva(req.params.id, req.usuario, ahora(), req.body));
   } catch (err) {
     next(err);
   }
@@ -76,7 +76,7 @@ export function cancelar(req, res, next) {
 
 export function asistencia(req, res, next) {
   try {
-    ok(res, registrarAsistencia(req.params.id, req.usuario.id, ahora(req), req.body));
+    ok(res, registrarAsistencia(req.params.id, req.usuario.id, ahora(), req.body));
   } catch (err) {
     next(err);
   }
@@ -85,7 +85,7 @@ export function asistencia(req, res, next) {
 export function montaje(req, res, next) {
   try {
     const { estadoMontaje, fecha } = req.body;
-    ok(res, cambiarEstadoMontaje(req.params.id, estadoMontaje, req.usuario.id, ahora(req), fecha));
+    ok(res, cambiarEstadoMontaje(req.params.id, estadoMontaje, req.usuario.id, ahora(), fecha));
   } catch (err) {
     next(err);
   }

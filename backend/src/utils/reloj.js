@@ -1,25 +1,25 @@
 // src/utils/reloj.js
-// Reloj simulado para la demostración.
-// Si la petición trae X-Reloj-Simulado con formato YYYY-MM-DDTHH:MM:SS, usa ese valor.
-// De lo contrario, devuelve la hora real de Colombia (America/Bogota).
+// Hora actual de Colombia (America/Bogota) en formato 'YYYY-MM-DDTHH:MM:SS'.
+// No hay reloj simulado: ninguna petición puede cambiar la hora del servidor.
+// Las pruebas automáticas pueden fijarla con fijarRelojDePrueba, que solo funciona dentro de `node --test`.
 
-const FORMATO_SIMULADO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+let horaFijaDePrueba = null;
+
+/** @returns {string} */
+export function ahora() {
+  if (horaFijaDePrueba) return horaFijaDePrueba;
+  return new Date()
+    .toLocaleString('sv-SE', { timeZone: 'America/Bogota', hour12: false })
+    .replace(' ', 'T');
+}
 
 /**
- * Devuelve la hora actual como string 'YYYY-MM-DDTHH:MM:SS'.
- * Respeta el encabezado X-Reloj-Simulado si es válido.
- * @param {import('express').Request} [req]
- * @returns {string}
+ * Fija la hora que devuelve ahora() durante las pruebas (null la libera).
+ * @param {string|null} valor  'YYYY-MM-DDTHH:MM:SS'
  */
-export function ahora(req) {
-  const encabezado = req?.headers?.['x-reloj-simulado'];
-  if (encabezado && FORMATO_SIMULADO.test(encabezado)) {
-    return encabezado;
+export function fijarRelojDePrueba(valor) {
+  if (!process.env.NODE_TEST_CONTEXT) {
+    throw new Error('fijarRelojDePrueba solo se puede usar en las pruebas automáticas (node --test).');
   }
-
-  // Hora real en zona Colombia
-  return new Date().toLocaleString('sv-SE', {
-    timeZone: 'America/Bogota',
-    hour12: false
-  }).replace(' ', 'T');
+  horaFijaDePrueba = valor;
 }

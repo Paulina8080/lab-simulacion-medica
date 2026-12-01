@@ -156,7 +156,7 @@ test('22. Foto: PNG válido se guarda y sirve público; texto con image/png da 4
     Buffer.from('00000000IHDR', 'ascii')
   ]);
 
-  const putOk = await fetch(`${urlBase}/api/equipos/eq-001/foto`, {
+  const putOk = await fetch(`${urlBase}/api/equipos/eq-simman-3g/foto`, {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${tokenTecnico}`,
@@ -166,15 +166,15 @@ test('22. Foto: PNG válido se guarda y sirve público; texto con image/png da 4
   });
   assert.equal(putOk.status, 200);
   const putJson = await putOk.json();
-  assert.equal(putJson.data.fotoUrl, '/api/equipos/eq-001/foto');
+  assert.equal(putJson.data.fotoUrl, '/api/equipos/eq-simman-3g/foto');
 
   // GET público (sin token)
-  const getPub = await fetch(`${urlBase}/api/equipos/eq-001/foto`);
+  const getPub = await fetch(`${urlBase}/api/equipos/eq-simman-3g/foto`);
   assert.equal(getPub.status, 200);
   assert.equal(getPub.headers.get('content-type'), 'image/png');
 
   // Archivo de texto disfrazado de image/png -> 400
-  const putTexto = await fetch(`${urlBase}/api/equipos/eq-001/foto`, {
+  const putTexto = await fetch(`${urlBase}/api/equipos/eq-simman-3g/foto`, {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${tokenTecnico}`,
@@ -186,7 +186,7 @@ test('22. Foto: PNG válido se guarda y sirve público; texto con image/png da 4
 
   // Archivo > 500 KB -> 413 o 400
   const grande = Buffer.alloc(510 * 1024, 0x41);
-  const putGrande = await fetch(`${urlBase}/api/equipos/eq-001/foto`, {
+  const putGrande = await fetch(`${urlBase}/api/equipos/eq-simman-3g/foto`, {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${tokenTecnico}`,

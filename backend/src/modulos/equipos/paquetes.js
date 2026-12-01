@@ -43,16 +43,19 @@ export const verificarPaqueteEsquema = z.object({
 });
 
 function paqueteEstaReservadoEnFranja(paqueteId, fecha, horaInicio, horaFin, excluirReservaId) {
+  // Por sesión: en una reserva recurrente cuenta la fecha consultada con su propio estado y asistencia
   let sql = `
     SELECT r.horaInicio, r.horaFin
     FROM reserva_paquetes rp
     JOIN reservas r ON r.id = rp.reservaId
+    LEFT JOIN reserva_sesiones s ON s.reservaId = r.id AND s.fecha = ?
     WHERE rp.paqueteId = ?
-      AND r.fecha = ?
-      AND r.estado IN ('pendiente', 'confirmada')
-      AND (r.asistencia IS NULL OR r.asistencia != 'no_asistio')
+      AND (s.fecha IS NOT NULL OR r.fecha = ?)
+      AND COALESCE(s.estado, r.estado) IN ('pendiente', 'confirmada')
+      AND (COALESCE(s.asistencia, r.asistencia) IS NULL
+           OR COALESCE(s.asistencia, r.asistencia) != 'no_asistio')
   `;
-  const params = [paqueteId, fecha];
+  const params = [fecha, paqueteId, fecha];
   if (excluirReservaId) {
     sql += ' AND r.id != ?';
     params.push(excluirReservaId);
@@ -157,12 +160,13 @@ export function editarPaquete(id, datos, ahoraStr) {
   if (datos.piezas) {
     const fechaHoy = ahoraStr.slice(0, 10);
     const reservasFuturas = listar(
-      `SELECT r.id
+      `SELECT DISTINCT r.id
        FROM reserva_paquetes rp
        JOIN reservas r ON r.id = rp.reservaId
+       LEFT JOIN reserva_sesiones s ON s.reservaId = r.id
        WHERE rp.paqueteId = ?
-         AND r.estado IN ('pendiente', 'confirmada')
-         AND r.fecha >= ?`,
+         AND COALESCE(s.estado, r.estado) IN ('pendiente', 'confirmada')
+         AND COALESCE(s.fecha, r.fecha) >= ?`,
       [id, fechaHoy]
     );
     if (reservasFuturas.length > 0) {

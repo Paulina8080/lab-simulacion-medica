@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { migrar } from '../src/db/migrar.js';
 import { sembrar } from '../src/db/sembrar.js';
 import { cerrarDB, ejecutar } from '../src/db/index.js';
+import { fijarRelojDePrueba } from '../src/utils/reloj.js';
 import { crearApp } from '../src/app.js';
 import { cantidadDisponibleEquipo } from '../src/compartido/disponibilidad.js';
 
@@ -19,12 +20,15 @@ let tokenTecnico;
 let tokenDocente;
 
 async function peticion(ruta, opciones = {}) {
+  // opciones.reloj fija la hora del servidor solo durante esta petición
+  if (opciones.reloj) fijarRelojDePrueba(opciones.reloj);
   const resp = await fetch(`${urlBase}${ruta}`, {
     method: opciones.method || 'GET',
     headers: { 'Content-Type': 'application/json', ...(opciones.headers || {}) },
     body: opciones.body ? JSON.stringify(opciones.body) : undefined
   });
   const data = await resp.json().catch(() => null);
+  if (opciones.reloj) fijarRelojDePrueba(null);
   return { status: resp.status, data };
 }
 
@@ -217,10 +221,8 @@ test('5. Dar de baja un equipo con reserva futura confirmada responde 409', asyn
 
   const resp = await peticion(`/api/equipos/${eqId}`, {
     method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-12-01T10:00:00'
-    },
+    reloj: '2026-12-01T10:00:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` },
     body: { activo: 0 }
   });
   assert.equal(resp.status, 409);

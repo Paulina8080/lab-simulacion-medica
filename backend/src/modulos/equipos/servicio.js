@@ -44,21 +44,23 @@ export function obtenerUsoEquipo(equipoId, desde, hasta) {
     throw ApiError.noEncontrado('El equipo');
   }
 
+  // Una fila por sesión: las reservas recurrentes cuentan cada fecha con su propio estado y asistencia
   let sql = `
-    SELECT r.horaInicio, r.horaFin, r.asistencia, r.estudiantes
+    SELECT r.horaInicio, r.horaFin, COALESCE(s.asistencia, r.asistencia) AS asistencia, r.estudiantes
     FROM reserva_equipos re
     JOIN reservas r ON r.id = re.reservaId
+    LEFT JOIN reserva_sesiones s ON s.reservaId = r.id
     WHERE re.equipoId = ?
-      AND r.estado = 'confirmada'
+      AND COALESCE(s.estado, r.estado) = 'confirmada'
   `;
   const params = [equipoId];
 
   if (desde) {
-    sql += ' AND r.fecha >= ?';
+    sql += ' AND COALESCE(s.fecha, r.fecha) >= ?';
     params.push(desde);
   }
   if (hasta) {
-    sql += ' AND r.fecha <= ?';
+    sql += ' AND COALESCE(s.fecha, r.fecha) <= ?';
     params.push(hasta);
   }
 
@@ -96,13 +98,15 @@ export function obtenerMasUsados({ desde, hasta, limite = 10 }, ahoraStr) {
   const lim = Math.min(100, Math.max(1, parseInt(limite, 10) || 10));
 
   const filas = listar(
-    `SELECT e.id AS equipoId, e.nombre, r.horaInicio, r.horaFin, r.asistencia, r.estudiantes
+    `SELECT e.id AS equipoId, e.nombre, r.horaInicio, r.horaFin,
+            COALESCE(s.asistencia, r.asistencia) AS asistencia, r.estudiantes
      FROM reserva_equipos re
      JOIN reservas r ON r.id = re.reservaId
      JOIN equipos e ON e.id = re.equipoId
-     WHERE r.estado = 'confirmada'
-       AND r.fecha >= ?
-       AND r.fecha <= ?`,
+     LEFT JOIN reserva_sesiones s ON s.reservaId = r.id
+     WHERE COALESCE(s.estado, r.estado) = 'confirmada'
+       AND COALESCE(s.fecha, r.fecha) >= ?
+       AND COALESCE(s.fecha, r.fecha) <= ?`,
     [fechaDesde, fechaHasta]
   );
 
@@ -172,10 +176,17 @@ export function listarEquipos(filtros, pag, ahoraStr) {
 
   if (q) {
     const qNorm = normalizarTexto(q);
+    // Los tipos con varias unidades guardan sus números en equipo_placas
+    const conPlaca = new Set(
+      listar('SELECT equipoId, numeroInventario FROM equipo_placas')
+        .filter(p => normalizarTexto(p.numeroInventario).includes(qNorm))
+        .map(p => p.equipoId)
+    );
     filas = filas.filter(e =>
       normalizarTexto(e.nombre).includes(qNorm) ||
       normalizarTexto(e.descripcion).includes(qNorm) ||
-      normalizarTexto(e.numeroInventario).includes(qNorm)
+      normalizarTexto(e.numeroInventario).includes(qNorm) ||
+      conPlaca.has(e.id)
     );
   }
 
@@ -213,8 +224,17 @@ export function obtenerEquipoPorId(id, ahoraStr) {
   return {
     ...equipo,
     cantidadFueraDeSede: cantidadFueraDeSedeEquipo(id, fechaHoy),
-    resumenUsoMes
+    resumenUsoMes,
+    placas: placasDeEquipo(id)
   };
+}
+
+/** Números de inventario (placas) de un tipo de equipo. */
+export function placasDeEquipo(equipoId) {
+  return listar(
+    'SELECT numeroInventario, descripcion, kit FROM equipo_placas WHERE equipoId = ? ORDER BY id',
+    [equipoId]
+  );
 }
 
 function validarUbicacionEspacio(ubicacionEspacioId) {

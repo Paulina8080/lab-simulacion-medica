@@ -86,10 +86,4 @@ export const usuariosIniciales = [
   }
 ];
 
-// Accesos directos para la demostración
-export const ACCESOS_DIRECTOS = {
-  admin: "usr-001",
-  profesor: "usr-002"
-};
-
 export default usuariosIniciales;

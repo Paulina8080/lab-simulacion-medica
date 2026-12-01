@@ -17,7 +17,7 @@ import * as fotosSrv from './fotos.js';
 export function listar(req, res, next) {
   try {
     const pag = paginacion(req);
-    const { datos, total } = listarEquipos(req.query, pag, ahora(req));
+    const { datos, total } = listarEquipos(req.query, pag, ahora());
     ok(res, datos, 200, { total, pagina: pag.pagina, porPagina: pag.porPagina });
   } catch (err) {
     next(err);
@@ -26,7 +26,7 @@ export function listar(req, res, next) {
 
 export function masUsados(req, res, next) {
   try {
-    const datos = obtenerMasUsados(req.query, ahora(req));
+    const datos = obtenerMasUsados(req.query, ahora());
     ok(res, datos);
   } catch (err) {
     next(err);
@@ -35,7 +35,7 @@ export function masUsados(req, res, next) {
 
 export function obtenerUno(req, res, next) {
   try {
-    const equipo = obtenerEquipoPorId(req.params.id, ahora(req));
+    const equipo = obtenerEquipoPorId(req.params.id, ahora());
     ok(res, equipo);
   } catch (err) {
     next(err);
@@ -62,7 +62,7 @@ export function crear(req, res, next) {
 
 export function editar(req, res, next) {
   try {
-    const equipo = editarEquipo(req.params.id, req.body, ahora(req));
+    const equipo = editarEquipo(req.params.id, req.body, ahora());
     ok(res, equipo);
   } catch (err) {
     next(err);
@@ -95,7 +95,7 @@ export function crearPaquete(req, res, next) {
 
 export function editarPaquete(req, res, next) {
   try {
-    ok(res, paquetesSrv.editarPaquete(req.params.id, req.body, ahora(req)));
+    ok(res, paquetesSrv.editarPaquete(req.params.id, req.body, ahora()));
   } catch (err) {
     next(err);
   }
@@ -103,7 +103,7 @@ export function editarPaquete(req, res, next) {
 
 export function verificarPaquete(req, res, next) {
   try {
-    ok(res, paquetesSrv.verificarPaquete(req.params.id, req.body, req.usuario.id, ahora(req)));
+    ok(res, paquetesSrv.verificarPaquete(req.params.id, req.body, req.usuario.id, ahora()));
   } catch (err) {
     next(err);
   }
