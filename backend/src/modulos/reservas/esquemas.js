@@ -12,6 +12,8 @@ const equipoAdicionalEsquema = z.object({
 
 export const crearReservaEsquema = z.object({
   practicaId: z.string().trim().min(1, 'Selecciona una práctica.'),
+  // Nombre libre cuando la práctica del catálogo es "Otro"
+  practicaTexto: z.string().trim().max(200, 'El nombre de la práctica admite como máximo 200 caracteres').nullable().optional(),
   espacioId: z.string().trim().min(1, 'Selecciona un espacio.'),
   espaciosUnidos: z.array(z.string().trim().min(1)).default([]),
   fecha: fechaISO,

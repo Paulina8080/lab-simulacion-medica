@@ -10,6 +10,7 @@ import bcryptjs from 'bcryptjs';
 import { migrar } from '../src/db/migrar.js';
 import { sembrar } from '../src/db/sembrar.js';
 import { cerrarDB, ejecutar, listar, obtener } from '../src/db/index.js';
+import { fijarRelojDePrueba } from '../src/utils/reloj.js';
 import { crearApp } from '../src/app.js';
 import { salidasQueBloqueanReserva } from '../src/modulos/salidas-bienes/servicio.js';
 
@@ -21,12 +22,15 @@ let tokenCoord;
 let tokenDocente;
 
 async function peticion(ruta, opciones = {}) {
+  // opciones.reloj fija la hora del servidor solo durante esta petición
+  if (opciones.reloj) fijarRelojDePrueba(opciones.reloj);
   const resp = await fetch(`${urlBase}${ruta}`, {
     method: opciones.method || 'GET',
     headers: { 'Content-Type': 'application/json', ...(opciones.headers || {}) },
     body: opciones.body ? JSON.stringify(opciones.body) : undefined
   });
   const data = await resp.json().catch(() => null);
+  if (opciones.reloj) fijarRelojDePrueba(null);
   return { status: resp.status, data };
 }
 
@@ -92,7 +96,7 @@ test('7. Ciclo completo: crear -> enviar -> visto-bueno -> entrega -> devolució
       destino: 'Hospital Universitario',
       fechaSalida: '2026-12-01',
       fechaRegreso: '2026-12-03',
-      items: [{ equipoId: 'eq-001', cantidad: 2 }]
+      items: [{ equipoId: 'eq-torso-rcp-adulto', cantidad: 2 }]
     }
   });
   assert.equal(crear.status, 201);
@@ -222,7 +226,7 @@ test('10. Devolución parcial deja fuera_de_sede; completar pasa a devuelta; pas
       destino: 'Sede Norte',
       fechaSalida: '2026-12-01',
       fechaRegreso: '2026-12-04',
-      items: [{ equipoId: 'eq-006', cantidad: 4 }]
+      items: [{ equipoId: 'eq-baby-anne-rcp', cantidad: 4 }]
     }
   });
   const salId = c.data.data.id;
@@ -369,10 +373,8 @@ test('13. Hora simulada pasada fechaRegreso: fuera_de_sede genera prestamo_venci
   );
 
   const resp = await peticion('/api/notificaciones', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-12-03T10:00:00'
-    }
+    reloj: '2026-12-03T10:00:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(resp.status, 200);
   const vencidas = resp.data.data.filter(n => n.tipo === 'prestamo_vencido');

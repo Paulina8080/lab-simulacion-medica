@@ -331,7 +331,7 @@ export function evaluarAlertasTecnicas({
   const nuevas = [];
   const fechaRelojStr = ahoraISO.slice(0, 10);
   const horaRelojStr = ahoraISO.slice(11, 16);
-  const dateReloj = new Date(ahoraISO);
+  const dateAhora = new Date(ahoraISO);
 
   // 1. Prácticas próximas del día (1 hora y 30 min).
   // En reservas recurrentes se evalúa la sesión de hoy con su propio estado
@@ -349,7 +349,7 @@ export function evaluarAlertasTecnicas({
       const sufijo = esRecurrente ? `${r.id}-${fechaRelojStr}` : r.id;
       const fechaSesion = fechaRelojStr;
       const dateInicio = fechaHoraADate(fechaRelojStr, r.horaInicio);
-      const minRestantes = Math.round((dateInicio.getTime() - dateReloj.getTime()) / (1000 * 60));
+      const minRestantes = Math.round((dateInicio.getTime() - dateAhora.getTime()) / (1000 * 60));
 
       const esp = espacios.find((e) => e.id === r.espacio)?.nombre || r.espacio;
       const prac = practicas.find((p) => p.id === r.practica)?.nombre || r.practica;
@@ -429,9 +429,9 @@ export function evaluarAlertasTecnicas({
     .forEach((s) => {
       const eq = equipos.find((e) => e.id === s.equipo)?.nombre || s.equipo;
       const dateRegreso = fechaHoraADate(s.fechaRegreso, "18:00");
-      const diasDif = Math.round((dateRegreso.getTime() - dateReloj.getTime()) / (1000 * 60 * 60 * 24));
+      const diasDif = Math.round((dateRegreso.getTime() - dateAhora.getTime()) / (1000 * 60 * 60 * 24));
 
-      if (dateRegreso < dateReloj) {
+      if (dateRegreso < dateAhora) {
         // Vencido
         nuevas.push({
           id: `alarm-prestamo-vencido-${s.id}`,

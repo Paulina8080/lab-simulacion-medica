@@ -1,0 +1,542 @@
+[
+ {
+  "numeroInventario": "130398-1",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "130398-2",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "130398-3",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "130398-4",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150723-1",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150723-2",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150723-3",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150723-4",
+  "nombre": "TOROSO REANIMACION ADULTO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150725-1",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150725-2",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150725-3",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "150725-4",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "100013-1",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "100013-2",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "100013-3",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "100013-4",
+  "nombre": "TOROSO REANIMACION PEDIATRICO",
+  "descripcion": "simulador para practicas de ventilación con presión positiva y compresiones torácicas"
+ },
+ {
+  "numeroInventario": "196355",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "196356",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "196357",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "167548-1",
+  "nombre": "SIMULADOR OVACE ADULTO",
+  "descripcion": "para maniobra de desobstrucción de vía aérea"
+ },
+ {
+  "numeroInventario": "167548-2",
+  "nombre": "SIMULADOR OVACE ADOLECENTE",
+  "descripcion": "para maniobra de desobstrucción de vía aérea"
+ },
+ {
+  "numeroInventario": "167548-3",
+  "nombre": "SIMULADOR OVACE NIÑO",
+  "descripcion": "para maniobra de desobstrucción de vía aérea"
+ },
+ {
+  "numeroInventario": "167548-4",
+  "nombre": "SIMULADOR OVACE BEBE",
+  "descripcion": "para maniobra de desobstrucción de vía aérea"
+ },
+ {
+  "numeroInventario": "157859-1",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "157859-2",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "157859-3",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "157859-4",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "157860-1",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "157860-2",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "157860-3",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "157860-4",
+  "nombre": "BABY ANNE",
+  "descripcion": "simulador lactante para rcp y OVACE"
+ },
+ {
+  "numeroInventario": "167504",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "157861",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "157865",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "157862",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "157863",
+  "nombre": "DEA ENTRENAMIENTO LAERDAL",
+  "descripcion": "simular desfibrilación externa adultos, niños y lactantes"
+ },
+ {
+  "numeroInventario": "122040",
+  "nombre": "CAMILLA",
+  "descripcion": "CAMILLA adulto sencilla"
+ },
+ {
+  "numeroInventario": "122041",
+  "nombre": "CAMILLA",
+  "descripcion": "CAMILLA adulto sencilla"
+ },
+ {
+  "numeroInventario": "122042",
+  "nombre": "CAMILLA",
+  "descripcion": "CAMILLA adulto sencilla"
+ },
+ {
+  "numeroInventario": "122043",
+  "nombre": "CAMILLA",
+  "descripcion": "CAMILLA pediátrica sencilla"
+ },
+ {
+  "numeroInventario": "LS001",
+  "nombre": "BOTIQUIN TRUAMA AVANZADO",
+  "descripcion": "Botiquín Negro y verde grande con elementos para manejo avanzado de trauma"
+ },
+ {
+  "numeroInventario": "LS002",
+  "nombre": "BOTIQUIN TRUAMA AVANZADO",
+  "descripcion": "Botiquín Negro y verde grande con elementos para manejo avanzado de trauma"
+ },
+ {
+  "numeroInventario": "LS003",
+  "nombre": "BOTIQUIN TRUAMA AVANZADO",
+  "descripcion": "Botiquín Negro y verde grande con elementos para manejo avanzado de trauma"
+ },
+ {
+  "numeroInventario": "157739-1",
+  "nombre": "SIMNA 3G",
+  "descripcion": "simulador cuerpo completo para soporte vital avanzado"
+ },
+ {
+  "numeroInventario": "157739-2",
+  "nombre": "COMPUTADOR TODO EN 1",
+  "descripcion": "Monitoreo signos vitales"
+ },
+ {
+  "numeroInventario": "157739-3",
+  "nombre": "PORTATIL",
+  "descripcion": "Pc instructor manejo simulador"
+ },
+ {
+  "numeroInventario": "157739-4",
+  "nombre": "CAMARA WEB",
+  "descripcion": "para grabación de examen"
+ },
+ {
+  "numeroInventario": "157739-5",
+  "nombre": "MICROFONO DIADEMA",
+  "descripcion": "para el instructor hablar por el simulador"
+ },
+ {
+  "numeroInventario": "157738-1",
+  "nombre": "SIMNEWB (SIMULADOR NEONATO)",
+  "descripcion": "Simulador neonato para soporte vital avanzado neonatal"
+ },
+ {
+  "numeroInventario": "157738-2",
+  "nombre": "COMPUTADOR TODO EN 1",
+  "descripcion": "Monitoreo signos vitales"
+ },
+ {
+  "numeroInventario": "157738-3",
+  "nombre": "SIMPAD",
+  "descripcion": "Pc instructor manejo simulador"
+ },
+ {
+  "numeroInventario": "157738-4",
+  "nombre": "CAMARA WEB",
+  "descripcion": "para grabación de examen"
+ },
+ {
+  "numeroInventario": "157738-5",
+  "nombre": "PORTATIL",
+  "descripcion": "Pc instructor manejo simulador"
+ },
+ {
+  "numeroInventario": "157740-1",
+  "nombre": "SIMMOM (SIMULADOR MATERNO FETAL)",
+  "descripcion": "Simulador avanzado para parto , código rojo y urgencias ginecológicas"
+ },
+ {
+  "numeroInventario": "157740-2",
+  "nombre": "BEBE SIMMOM",
+  "descripcion": "bebe simom para parto"
+ },
+ {
+  "numeroInventario": "157740-3",
+  "nombre": "COMPUTADOR TODO EN 1",
+  "descripcion": "Monitoreo signos vitales"
+ },
+ {
+  "numeroInventario": "157740-4",
+  "nombre": "PORTATIL",
+  "descripcion": "Pc instructor manejo simulador"
+ },
+ {
+  "numeroInventario": "157740-5",
+  "nombre": "CAMARA WEB",
+  "descripcion": "para grabación de examen"
+ },
+ {
+  "numeroInventario": "157740-6",
+  "nombre": "MICROFONO DIADEMA",
+  "descripcion": "para el instructor hablar por el simulador"
+ },
+ {
+  "numeroInventario": "134632",
+  "nombre": "SIMULADOR PARA TRAUMA Y EXTRICACION",
+  "descripcion": "Simulador cuerpo completo para manejo del trauma y vía aérea"
+ },
+ {
+  "numeroInventario": "167544",
+  "nombre": "TABLA DE INMOVILIZACIÓN BAXSTRAP",
+  "descripcion": "Tabla rígida para inmovilización de cuerpo completo con arnés de sujeción y bloqueadores laterales"
+ },
+ {
+  "numeroInventario": "167545",
+  "nombre": "TABLA DE INMOVILIZACIÓN BAXSTRAP",
+  "descripcion": "Tabla rígida para inmovilización de cuerpo completo con arnés de sujeción y bloqueadores laterales"
+ },
+ {
+  "numeroInventario": "167546",
+  "nombre": "TABLA DE INMOVILIZACIÓN BAXSTRAP",
+  "descripcion": "Tabla rígida para inmovilización de cuerpo completo con arnés de sujeción y bloqueadores laterales"
+ },
+ {
+  "numeroInventario": "167547",
+  "nombre": "TABLA DE INMOVILIZACIÓN BAXSTRAP",
+  "descripcion": "Tabla rígida para inmovilización de cuerpo completo con arnés de sujeción y bloqueadores laterales"
+ },
+ {
+  "numeroInventario": "137684",
+  "nombre": "SIMULADOR SIMMAN",
+  "descripcion": "simulador SimMan básico para soporte vital avanzado"
+ },
+ {
+  "numeroInventario": "137685",
+  "nombre": "SIMULADOR SIMMAN",
+  "descripcion": "simulador SimMan básico para soporte vital avanzado"
+ },
+ {
+  "numeroInventario": "157776",
+  "nombre": "NEONATO PARA REANIMACIÓN NEWBORN ANNE",
+  "descripcion": "Neonato para reanimación , manejo vía aérea y cateterismo umbilical"
+ },
+ {
+  "numeroInventario": "157777",
+  "nombre": "NEONATO PARA REANIMACIÓN NEWBORN ANNE",
+  "descripcion": "Neonato para reanimación , manejo vía aérea y cateterismo umbilical"
+ },
+ {
+  "numeroInventario": "157858-1",
+  "nombre": "NEONATO PARA REANIMACIÓN NEWBORN ANNE",
+  "descripcion": "Neonato para reanimación , manejo vía aérea y cateterismo umbilical"
+ },
+ {
+  "numeroInventario": "157858-2",
+  "nombre": "NEONATO PARA REANIMACIÓN NEWBORN ANNE",
+  "descripcion": "Neonato para reanimación , manejo vía aérea y cateterismo umbilical"
+ },
+ {
+  "numeroInventario": "18732",
+  "nombre": "SIMULADOR PRIMEROS AUXILIOS CUERPO COMPLETO",
+  "descripcion": "Simulador cuerpo completo para manejo del trauma y reanimación"
+ },
+ {
+  "numeroInventario": "18733",
+  "nombre": "SIMULADOR PRIMEROS AUXILIOS CUERPO COMPLETO",
+  "descripcion": "Simulador cuerpo completo para manejo del trauma y reanimación"
+ },
+ {
+  "numeroInventario": "18734",
+  "nombre": "SIMULADOR PRIMEROS AUXILIOS CUERPO COMPLETO",
+  "descripcion": "Simulador cuerpo completo para manejo del trauma y reanimación"
+ },
+ {
+  "numeroInventario": "18735",
+  "nombre": "SIMULADOR PRIMEROS AUXILIOS CUERPO COMPLETO",
+  "descripcion": "Simulador cuerpo completo para manejo del trauma y reanimación"
+ },
+ {
+  "numeroInventario": "18736",
+  "nombre": "SIMULADOR PRIMEROS AUXILIOS CUERPO COMPLETO",
+  "descripcion": "Simulador cuerpo completo para manejo del trauma y reanimación"
+ },
+ {
+  "numeroInventario": "18737",
+  "nombre": "SIMULADOR PRIMEROS AUXILIOS CUERPO COMPLETO",
+  "descripcion": "Simulador cuerpo completo para manejo del trauma y reanimación"
+ },
+ {
+  "numeroInventario": "134571-2",
+  "nombre": "CILINDRO OXIGENO",
+  "descripcion": "practicas oxigenoterapia"
+ },
+ {
+  "numeroInventario": "152471",
+  "nombre": "CILINDRO OXIGENO",
+  "descripcion": "practicas oxigenoterapia"
+ },
+ {
+  "numeroInventario": "167055",
+  "nombre": "CILINDRO OXIGENO",
+  "descripcion": "practicas oxigenoterapia"
+ },
+ {
+  "numeroInventario": "152471",
+  "nombre": "CILINDRO OXIGENO",
+  "descripcion": "practicas oxigenoterapia"
+ },
+ {
+  "numeroInventario": "188260",
+  "nombre": "CARRO DE PARO",
+  "descripcion": "Para practica de manejo del paciente en urgencias"
+ },
+ {
+  "numeroInventario": "188260",
+  "nombre": "CARRO DE PARO",
+  "descripcion": "Para practica de manejo del paciente en urgencias"
+ },
+ {
+  "numeroInventario": "134571-1",
+  "nombre": "CARRO DE PARO",
+  "descripcion": "Para practica de manejo del paciente en urgencias"
+ },
+ {
+  "numeroInventario": "184917-1",
+  "nombre": "SIMULADOR SIMBABY",
+  "descripcion": "Simulador avanzado lactante"
+ },
+ {
+  "numeroInventario": "184917-2",
+  "nombre": "COMPUTADOR TODO EN UNO HP",
+  "descripcion": "pc para monitoreo de signos vitales"
+ },
+ {
+  "numeroInventario": "184917-3",
+  "nombre": "COMPUTADOR PORTATIL HP",
+  "descripcion": "pc para controlar simulador"
+ },
+ {
+  "numeroInventario": "184917-4",
+  "nombre": "CAJA DE CONTROL LIMBOX",
+  "descripcion": "caja de conexión y enlace entre equipos"
+ },
+ {
+  "numeroInventario": "184917-5",
+  "nombre": "COMPRESOR",
+  "descripcion": "para generar aire de respiración y movimientos"
+ },
+ {
+  "numeroInventario": "188250",
+  "nombre": "CARDIO DESFIBRILADOR MANUAL",
+  "descripcion": "Desfibrilador real para uso en simuladores"
+ },
+ {
+  "numeroInventario": "188251",
+  "nombre": "CARDIO DESFIBRILADOR MANUAL",
+  "descripcion": "Desfibrilador real para uso en simuladores"
+ },
+ {
+  "numeroInventario": "188252",
+  "nombre": "CARDIO DESFIBRILADOR MANUAL",
+  "descripcion": "Desfibrilador real para uso en simuladores"
+ },
+ {
+  "numeroInventario": "188253",
+  "nombre": "CARDIO DESFIBRILADOR MANUAL",
+  "descripcion": "Desfibrilador real para uso en simuladores"
+ },
+ {
+  "numeroInventario": "189205",
+  "nombre": "ENTRENADOR RCP/VIAS RESPIRATORIAS ADULTO",
+  "descripcion": "Cabaza de intubación adulto para manejo avanzado"
+ },
+ {
+  "numeroInventario": "189885",
+  "nombre": "ENTRENADOR RCP/VIAS RESPIRATORIAS ADULTO",
+  "descripcion": "Cabaza de intubación adulto para manejo avanzado"
+ },
+ {
+  "numeroInventario": "189886",
+  "nombre": "ENTRENADOR VIAS RESPIRATORIAS/RCP MULTIPROPOSITO",
+  "descripcion": "Cabaza de intubación adulto para manejo avanzado"
+ },
+ {
+  "numeroInventario": "134629",
+  "nombre": "MEGACODE KELLY KIT ADVANCED",
+  "descripcion": "Simulador pediátrico para monitoreo y manejo de vía aérea"
+ },
+ {
+  "numeroInventario": "157774",
+  "nombre": "LAERDAL NEONATAL INTUBATION TRAINER",
+  "descripcion": "Cabeza para intubacion neonatal"
+ },
+ {
+  "numeroInventario": "157775",
+  "nombre": "LAERDAL NEONATAL INTUBATION TRAINER",
+  "descripcion": "Cabeza para intubacion neonatal"
+ },
+ {
+  "numeroInventario": "190352",
+  "nombre": "CABEZAS DE INTUBACION LACTANTES",
+  "descripcion": "Cabeza para intubacion en lactantes"
+ },
+ {
+  "numeroInventario": "190353",
+  "nombre": "CABEZAS DE INTUBACION LACTANTES",
+  "descripcion": "Cabeza para intubacion en lactantes"
+ },
+ {
+  "numeroInventario": "167511",
+  "nombre": "SIMULADOR DE CRICOTIROIDOTOMIA",
+  "descripcion": "para realizar practicas de cricotiroidotomia"
+ },
+ {
+  "numeroInventario": "167508",
+  "nombre": "TORSO VIA AEREA PEDIATRICO",
+  "descripcion": "Cabeza para intubacion pediatrica"
+ },
+ {
+  "numeroInventario": "167509",
+  "nombre": "TORSO VIA AEREA PEDIATRICO",
+  "descripcion": "Cabeza para intubacion pediatrica"
+ },
+ {
+  "numeroInventario": "167506",
+  "nombre": "TORSO VIA AEREA ADULTO",
+  "descripcion": "Cabeza para intubacion en adultos"
+ },
+ {
+  "numeroInventario": "161769",
+  "nombre": "SIMULADOR OVACE - ADULTO",
+  "descripcion": "para maniobra de desobstrucción de vía aérea"
+ },
+ {
+  "numeroInventario": "161770",
+  "nombre": "SIMULADOR OVACE - ADULTO",
+  "descripcion": "para maniobra de desobstrucción de vía aérea"
+ },
+ {
+  "numeroInventario": "167513",
+  "nombre": "SIMULADOR DE PUNCIÓN INTRAÓSEA",
+  "descripcion": "Acceso intraoseo lactante"
+ },
+ {
+  "numeroInventario": "146769",
+  "nombre": "SIMULADOR DE PUNCIÓN INTRAÓSEA",
+  "descripcion": "Acceso intraoseo pediatrico"
+ }
+]

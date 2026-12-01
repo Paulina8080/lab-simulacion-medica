@@ -25,9 +25,13 @@ const MANEJADORES = {
     const fn = await importarServicio('../reservas/decisiones.js', 'aprobarReserva');
     return fn(notif.reservaId, usuarioId, ahora);
   },
+  // En reservas recurrentes la alerta es de una sesión: se marca el montaje de esa fecha
   montaje_pendiente: async (notif, usuarioId, ahora) => {
-    const fn = await importarServicio('../seguimiento/servicio.js', 'cambiarEstadoMontaje');
-    return fn(notif.reservaId, 'montaje_terminado', usuarioId, ahora);
+    if (!notif.reservaId) {
+      throw ApiError.validacion('Esta alerta de montaje no tiene una reserva asociada.');
+    }
+    const fn = await importarServicio('../reservas/decisiones.js', 'cambiarEstadoMontaje');
+    return fn(notif.reservaId, 'montaje_terminado', usuarioId, ahora, notif.fechaSesion ?? undefined);
   }
 };
 

@@ -111,13 +111,13 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
 | --- | --- | --- |
 | `/api/auth` | `auth` | Implementado |
 | `/api/usuarios` | `usuarios` | Implementado |
-| `/api/espacios` | `espacios` | Pendiente (501) |
-| `/api/practicas` | `practicas` | Pendiente (501) |
-| `/api/equipos` | `equipos` | Pendiente (501) |
+| `/api/espacios` | `espacios` | Implementado (ver sección 10) |
+| `/api/practicas` | `practicas` | Implementado (ver sección 11) |
+| `/api/equipos` | `equipos` | Implementado |
 | `/api/reservas` | `reservas` | Implementado: `GET /`, `GET /:id`, `POST /`, `PATCH /:id`, `POST /:id/aprobar`, `/rechazar`, `/cancelar`, `/asistencia` y `/montaje` |
-| `/api/salidas-bienes` | `salidas-bienes` | Pendiente (501) |
+| `/api/salidas-bienes` | `salidas-bienes` | Implementado |
 | `/api/notificaciones` | `notificaciones` | Implementado |
-| `/api/seguimiento` | `seguimiento` | Pendiente (501) |
+| `/api/seguimiento` | `seguimiento` | Implementado: estadísticas y agenda (ver sección 12) |
 
 ---
 
@@ -136,8 +136,9 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
    - `src/modulos/index.js` monta los routers automáticamente bajo el prefijo `/api/<nombre-modulo>`.
    - Los módulos pendientes de implementar responden con `501 NO_IMPLEMENTADO`.
 
-4. **Reloj simulado**:
-   - Para soportar la demostración del laboratorio, cualquier cálculo dependiente de la fecha/hora actual debe invocar a `ahora(req)` de `src/utils/reloj.js`, en lugar de llamar a `Date.now()` directamente.
+4. **Hora actual**:
+   - Todo cálculo con la fecha u hora actual usa `ahora()` de `src/utils/reloj.js` (hora real de Colombia), no `Date.now()` directamente.
+   - No hay reloj simulado: ninguna petición puede cambiar la hora del servidor. Las pruebas fijan la hora con `fijarRelojDePrueba('AAAA-MM-DDTHH:MM:SS')`, que solo funciona dentro de `node --test`.
 
 5. **Formato de Respuestas**:
    - Éxito: `{ "ok": true, "data": { ... } }`
@@ -163,4 +164,71 @@ Cada reserva tiene una **sesión** por fecha (`reserva_sesiones`). El estado, la
 
 Reglas de negocio: montaje fijo de 15 min; el aforo es solo un aviso; módulos unidos solo del mismo aula; el cupo estándar de la práctica se puede superar hasta 60 estudiantes con una justificación de 15 a 500 caracteres; si se excede el cupo y faltan equipos no se bloquea (queda en `faltantesEquipos`), pero dentro del cupo faltar equipos es error; las estaciones son informativas (1 a 10) y no multiplican los equipos; reservar un aula completa bloquea sus módulos y viceversa.
 
-Pendiente: la regla de silencio de maternidad/UCI (no hay datos de ruido) y la semilla de prácticas con `practica_equipos.estudiantesPorUnidad`.
+El instrumental de la práctica (`practica_paquetes`) queda apartado en `reserva_paquetes`: una caja no se puede usar en dos reservas que se cruzan en la misma sesión (409), una caja fuera de servicio no se puede reservar (400) y una caja con piezas faltantes solo genera un aviso. El detalle de la reserva y la agenda del técnico traen `paquetes`.
+
+Si la práctica es "Otro" (opción del catálogo de IQ y APH), `practicaTexto` es obligatorio. Si el espacio no es uno de los de la práctica (`practica_espacios`) se agrega un aviso; un módulo cuenta como permitido cuando la práctica admite su aula completa.
+
+Pendiente: la regla de silencio de maternidad/UCI (no hay datos de ruido).
+
+---
+
+## 10. Espacios
+
+22 espacios: los 18 de `Aforos_2026.xlsx`, el **aula completa** de 207 y de 210 (`esp-207-completa`, `esp-210-completa`; reservarla bloquea sus módulos y viceversa) y dos lugares **externos** del histórico (`esp-aulas-facultad`, `esp-ceaph`), donde el laboratorio solo presta equipos. Cada espacio trae `clase`: `aula_completa`, `modulo` o `sala`.
+
+| Método y ruta | Quién | Qué hace |
+| --- | --- | --- |
+| `GET /api/espacios` | todos | Lista. Filtros: `zona`, `aula`, `estado`, `tipo` (`laboratorio`/`externo`), `capacidadMin`, `buscar`. |
+| `GET /api/espacios/arbol` | todos | Agrupados por zona y aula. |
+| `GET /api/espacios/disponibles` | todos | `fecha`, `horaInicio`, `horaFin`, opcionales `estudiantes`, `practicaId`, `tipo`. Cada espacio con `libre`, `motivo`, `aforoSuficiente` y `permitidoParaPractica`; primero los libres y permitidos. |
+| `GET /api/espacios/:id` | todos | Detalle con las prácticas que se hacen allí y los equipos ubicados. |
+| `GET /api/espacios/:id/ocupacion?fecha=` | todos | Ocupaciones del día (incluye aula completa/módulos) y franjas libres ya descontando los 15 min de montaje. |
+| `POST /api/espacios` | coordinación | Crea un espacio. |
+| `PATCH /api/espacios/:id` | técnico, coordinación | Aforo, estado (`mantenimiento`), descripción, etc. Al pasar a mantenimiento devuelve `reservasAfectadas` (no cancela nada). |
+
+## 11. Prácticas
+
+Catálogo completo de `Prácticas_Simulación.xlsx` (141, ids `pr-<iq|aph|med|pos>-<nombre>`) más 8 **estandarizadas** del curso Paciente Crítico con estaciones, espacios, equipos del inventario real (con `estudiantesPorUnidad`), paquetes e insumos: `pr-001` a `pr-005` (las mismas del front) y `pr-006` Pediatría, `pr-007` Urgencias médicas y `pr-008` Evaluación final. Las tablas nuevas son `practica_estaciones`, `practica_espacios` y `practica_insumos` (instrumental e insumos que no están en el inventario y no bloquean la reserva).
+
+| Método y ruta | Quién | Qué hace |
+| --- | --- | --- |
+| `GET /api/practicas` | todos | Solo activas por defecto (`activa=false` o `todas`). Filtros: `categoria`, `programa`, `area`, `estandarizada`, `espacioId`, `semestre`, `buscar`. |
+| `GET /api/practicas/categorias` | todos | Categorías del catálogo con totales. |
+| `GET /api/practicas/:id` | todos | Detalle con estaciones, espacios, equipos, paquetes, insumos y semestres. |
+| `GET /api/practicas/:id/recursos?estudiantes=` | todos | Unidades necesarias de cada equipo e insumo. Con `fecha`, `horaInicio` y `horaFin` dice cuántas quedan libres y cuáles faltan. |
+| `POST /api/practicas` | técnico, coordinación | Crea (con listas opcionales). |
+| `PATCH /api/practicas/:id` | técnico, coordinación | Edita; cada lista que se envía reemplaza la anterior. `{ activa: false }` la retira del catálogo. |
+
+## 12. Seguimiento y estadísticas
+
+Técnico y coordinación. Todo se calcula **por sesión** (cada fecha de una recurrente cuenta aparte) y la métrica de uso es **por horas de reserva** (tarea #7). Rango por defecto: el mes actual (`desde`, `hasta`).
+
+| Ruta | Qué devuelve |
+| --- | --- |
+| `GET /api/seguimiento/resumen` | Reservas, sesiones por estado, horas reservadas y efectivas, estudiantes, asistencia (asistió, no asistió, sin registro, tasa de ausentismo), por afiliación y por origen. |
+| `GET /api/seguimiento/espacios` | Horas por espacio y ocupación sobre las horas de atención (lunes a sábado). |
+| `GET /api/seguimiento/equipos` | Horas por equipo y `unidadesHora` (horas × unidades). `limite`. |
+| `GET /api/seguimiento/practicas` | Prácticas más reservadas. `limite`. |
+| `GET /api/seguimiento/ausentismo` | Tasa de "no asistió" por `agruparPor` = `docente`, `programa` o `practica`. |
+| `GET /api/seguimiento/agenda?fecha=` | Sesiones del día con espacios, equipos, insumos calculados y estado de montaje. |
+
+`GET /api/equipos/:id/uso` y `/api/equipos/mas-usados` también cuentan por sesión.
+
+## 13. Inventario real e histórico
+
+**Inventario.** La semilla `04_equipos.js` carga el inventario real (`src/db/datos/inventario_laboratorio.json`, 108 filas del Excel del laboratorio) agrupado en **37 tipos** de equipo (`Torso RCP adulto` × 8, `Carro de paro` × 3, ...). Cada número de inventario queda como **placa** en la tabla `equipo_placas` (con el kit cuando el número tiene sufijo, como `157739-1` a `-5` del SimMan 3G). Ya no hay equipos de demostración.
+
+- `GET /api/equipos/:id` trae `placas`; la búsqueda `q` encuentra el tipo por número de placa.
+- La carga masiva reconoce como existente un número que ya es placa, así que volver a subir el Excel no duplica.
+- En una salida de bienes de un tipo con varias unidades, el número de inventario por defecto son las primeras placas (el técnico lo puede corregir).
+- Lo que piden los formatos de práctica y **no está en el inventario entregado** (BVM, collares, férulas, pelvis, Megacode Junior, aspiradores, ...) queda en `practica_insumos` con categoría `equipo`: sale en la lista de chequeo pero no bloquea la reserva. Cuando el laboratorio entregue el inventario completo, se agregan como equipos y se pasan a `practica_equipos`.
+
+**Histórico de reservas (opcional).**
+
+```bash
+npm run db:historico
+```
+
+Carga `src/db/datos/historico_abril_2026.json` (306 filas) como reservas `origen = 'manual'` a nombre de la cuenta inactiva `usr-historico` (el docente real queda en `aNombreDe`), para que las estadísticas tengan datos. Omite las filas sin horario, con hora final anterior a la inicial y las salidas de equipos fuera de la Facultad. El módulo de 207/210 se toma de la observación ("modulo medio", "primer y ultimo modulo", ...). Es idempotente.
+
+Los JSON se generaron de los archivos `03`, `04` y `07` que entregó el laboratorio. Si ya tenías una base local de antes, corre `npm run db:reset` para cambiar los equipos de demostración por los reales.

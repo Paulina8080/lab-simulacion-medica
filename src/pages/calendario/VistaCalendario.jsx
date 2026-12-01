@@ -431,7 +431,7 @@ export default function VistaCalendario({ pantallaCompleta = false }) {
                   Solo el rol Técnico puede registrar asistencia (modo lectura).
                 </div>
               ) : !sesionIniciada ? (
-                <div className="aviso-reloj-deshabilitado">
+                <div className="aviso-asistencia-pendiente">
                   El registro de asistencia se habilitará al iniciar la sesión ({reservaModalActual.horaInicio}).
                 </div>
               ) : reservaModalActual.asistencia === "no_asistio" ? (

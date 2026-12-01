@@ -230,7 +230,10 @@ test('9. Tras aprobar cuenta con PATCH /api/usuarios/:id/estado-cuenta, esa pers
   assert.ok(loginDocente.data.data.token);
 });
 
-test('10. Ruta de módulo de relleno (ej. GET /api/espacios) responde 501 NO_IMPLEMENTADO', async () => {
+test('10. Todos los módulos están implementados: GET /api/espacios exige token y responde 200', async () => {
+  const sinToken = await peticion('/api/espacios');
+  assert.equal(sinToken.status, 401);
+
   const login = await peticion('/api/auth/login', {
     method: 'POST',
     body: { correo: 'tecnico@demo.local', password: 'Demo1234!' }
@@ -240,14 +243,14 @@ test('10. Ruta de módulo de relleno (ej. GET /api/espacios) responde 501 NO_IMP
   const resp = await peticion('/api/espacios', {
     headers: { Authorization: `Bearer ${token}` }
   });
-  assert.equal(resp.status, 501);
-  assert.equal(resp.data.ok, false);
-  assert.equal(resp.data.error.codigo, 'NO_IMPLEMENTADO');
+  assert.equal(resp.status, 200);
+  assert.equal(resp.data.ok, true);
 });
 
-test('11. La base tiene los 18 espacios y horaFin <= horaInicio es rechazada por CHECK', async () => {
+test('11. La base tiene los 22 espacios y horaFin <= horaInicio es rechazada por CHECK', async () => {
+  // 18 de Aforos_2026 + aula completa de 207 y de 210 + aulas de la Facultad y CEAPH
   const espacios = listar('SELECT id FROM espacios');
-  assert.equal(espacios.length, 18);
+  assert.equal(espacios.length, 22);
 
   // Inserción con horaFin <= horaInicio debe violar el CHECK (horaFin > horaInicio)
   assert.throws(() => {

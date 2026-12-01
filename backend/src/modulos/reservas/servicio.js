@@ -13,6 +13,7 @@ import {
 } from '../../compartido/disponibilidad.js';
 import { diasEntre, diasEfectivos, fechasSolicitadas, MAX_SESIONES_RECURRENTE } from '../../compartido/fechas.js';
 import { avisarDocente, avisarReservaDeCoordinacion, avisarReservaPorAutorizar } from './avisos.js';
+import { paqueteDisponible } from '../equipos/paquetes.js';
 
 /** Montaje fijo entre prácticas del mismo espacio (minutos). */
 export const MONTAJE_FIJO_MIN = 15;
@@ -49,6 +50,8 @@ export function validarSolicitud(datos, { hoy, excluirReservaId, fechasForzadas,
   const practica = obtener('SELECT * FROM practicas WHERE id = ?', [datos.practicaId]);
   if (!practica || !practica.activa) {
     err('practicaId', 'La práctica no existe o no está activa.');
+  } else if (/^otro$/i.test(practica.nombre.trim()) && !String(datos.practicaTexto || '').trim()) {
+    err('practicaTexto', 'Escribe el nombre de la práctica cuando eliges "Otro".');
   }
 
   /* 2. Espacio principal y módulos unidos */
@@ -126,6 +129,22 @@ export function validarSolicitud(datos, { hoy, excluirReservaId, fechasForzadas,
       `${n} estudiantes superan el aforo (${capacidadTotal}) de ${nombres}.` +
         (maxPractica ? ` La práctica permite hasta ${maxPractica}; considera unir otro módulo.` : '')
     );
+  }
+
+  /* 6b. Espacio distinto a los de la práctica (solo aviso; el técnico decide) */
+  if (practica && espacio) {
+    const permitidos = listar(
+      `SELECT pe.espacioId, e.nombre, e.aula FROM practica_espacios pe
+       JOIN espacios e ON e.id = pe.espacioId WHERE pe.practicaId = ? ORDER BY pe.principal DESC, e.orden`,
+      [practica.id]
+    );
+    // Un módulo cuenta como permitido si la práctica admite el aula completa (y viceversa)
+    const mismoAula = (p) => p.aula && espacio.aula && p.aula === espacio.aula;
+    if (permitidos.length && !permitidos.some((p) => p.espacioId === espacio.id || mismoAula(p))) {
+      advertencias.push(
+        `${practica.nombre} se hace normalmente en ${permitidos.map((p) => p.nombre).join(', ')}. El técnico revisará si ${espacio.nombre} sirve.`
+      );
+    }
   }
 
   /* 7. Duración distinta a la de la práctica (solo aviso) */
@@ -304,9 +323,36 @@ export function validarSolicitud(datos, { hoy, excluirReservaId, fechasForzadas,
     }
   }
 
+  /* 13. Instrumental (paquetes) de la práctica: una caja no se comparte en la misma franja */
+  const paquetes = practica
+    ? listar(
+        `SELECT pq.id, pq.nombre, pq.estado,
+                EXISTS (SELECT 1 FROM paquete_piezas pz WHERE pz.paqueteId = pq.id AND pz.cantidadFaltante > 0) AS incompleto
+         FROM practica_paquetes pp JOIN paquetes pq ON pq.id = pp.paqueteId
+         WHERE pp.practicaId = ? ORDER BY pq.nombre`,
+        [practica.id]
+      )
+    : [];
+  for (const pq of paquetes) {
+    if (pq.estado === 'fuera_de_servicio') {
+      err('practicaId', `${pq.nombre} está fuera de servicio y no se puede reservar.`);
+      continue;
+    }
+    if (pq.incompleto) {
+      advertencias.push(`${pq.nombre} tiene piezas faltantes: el técnico debe completarlo antes de la práctica.`);
+    }
+    if (!horarioValido) continue;
+    for (const f of fechas) {
+      if (!paqueteDisponible(pq.id, f, datos.horaInicio, datos.horaFin, { excluirReservaId })) {
+        err('horaInicio', `${prefijo(f)}${pq.nombre} ya está apartado para otra práctica en ese horario.`, 'conflicto');
+      }
+    }
+  }
+
   return {
     errores,
     advertencias: [...new Set(advertencias)],
+    paquetes: paquetes.map((p) => p.id),
     fechas,
     excedeMaximo,
     justificacion: excedeMaximo ? justificacion : null,
@@ -380,6 +426,11 @@ export function enriquecerReserva(r, { detalle = false } = {}) {
       `SELECT re.equipoId, re.cantidad, e.nombre
        FROM reserva_equipos re JOIN equipos e ON e.id = re.equipoId
        WHERE re.reservaId = ? ORDER BY e.nombre`,
+      [r.id]
+    ),
+    paquetes: listar(
+      `SELECT pq.id, pq.nombre, pq.estado FROM reserva_paquetes rp
+       JOIN paquetes pq ON pq.id = rp.paqueteId WHERE rp.reservaId = ? ORDER BY pq.nombre`,
       [r.id]
     ),
     historial: listar(
@@ -519,8 +570,9 @@ export function crearReserva(datos, usuario, ahoraStr) {
         (id, espacioId, practicaId, fecha, horaInicio, horaFin, docenteId, creadaPorId, estudiantes,
          programa, tipo, serieId, estado, decididaPorId, decididaEn, apoyoTecnico, pacientesSimulados,
          guionCaso, especificacionesSimulador, observaciones, origen, estaciones, excedeMaximo,
-         justificacionExceso, faltantesEquipos, aNombreDe, afiliacion, correo, semestre, creadoEn, actualizadoEn)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'plataforma', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         justificacionExceso, faltantesEquipos, aNombreDe, afiliacion, correo, semestre, practicaTexto,
+         creadoEn, actualizadoEn)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'plataforma', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id, datos.espacioId, datos.practicaId, v.fechas[0], datos.horaInicio, datos.horaFin,
         docenteId, usuario.id, datos.estudiantes, datos.programa ?? null, datos.tipo, serieId, estado,
@@ -530,7 +582,7 @@ export function crearReserva(datos, usuario, ahoraStr) {
         datos.estaciones, v.excedeMaximo ? 1 : 0, v.justificacion,
         v.faltantesEquipos.length ? JSON.stringify(v.faltantesEquipos) : null,
         datos.aNombreDe ?? null, datos.afiliacion ?? null, datos.correo ?? null, datos.semestre ?? null,
-        ahoraStr, ahoraStr
+        datos.practicaTexto || null, ahoraStr, ahoraStr
       ]
     );
 
@@ -548,6 +600,10 @@ export function crearReserva(datos, usuario, ahoraStr) {
           id, e.equipoId, cantidad
         ]);
       }
+    }
+    // El instrumental de la práctica queda apartado para la reserva
+    for (const paqueteId of v.paquetes) {
+      ejecutar('INSERT INTO reserva_paquetes (reservaId, paqueteId) VALUES (?, ?)', [id, paqueteId]);
     }
 
     registrarHistorial(id, usuario.id, 'Solicitud creada', ahoraStr);

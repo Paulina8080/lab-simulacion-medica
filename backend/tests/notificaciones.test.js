@@ -10,6 +10,7 @@ import bcryptjs from 'bcryptjs';
 import { migrar } from '../src/db/migrar.js';
 import { sembrar } from '../src/db/sembrar.js';
 import { cerrarDB, listar, ejecutar, obtener } from '../src/db/index.js';
+import { fijarRelojDePrueba } from '../src/utils/reloj.js';
 import { crearApp } from '../src/app.js';
 import {
   crearNotificacion,
@@ -26,12 +27,15 @@ let tokenDocente;
 let tokenCoord;
 
 async function peticion(ruta, opciones = {}) {
+  // opciones.reloj fija la hora del servidor solo durante esta petición
+  if (opciones.reloj) fijarRelojDePrueba(opciones.reloj);
   const resp = await fetch(`${urlBase}${ruta}`, {
     method: opciones.method || 'GET',
     headers: { 'Content-Type': 'application/json', ...(opciones.headers || {}) },
     body: opciones.body ? JSON.stringify(opciones.body) : undefined
   });
   const data = await resp.json().catch(() => null);
+  if (opciones.reloj) fijarRelojDePrueba(null);
   return { status: resp.status, data };
 }
 
@@ -187,10 +191,8 @@ test('4. Reserva confirmada en 50 min genera practica_proxima aviso; a 25 min es
 
   // 50 minutos antes: 09:10:00
   const r1 = await peticion('/api/notificaciones', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-26T09:10:00'
-    }
+    reloj: '2026-11-26T09:10:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(r1.status, 200);
   const prox1 = r1.data.data.filter(n => n.tipo === 'practica_proxima' && n.reservaId === 'res-prox');
@@ -199,10 +201,8 @@ test('4. Reserva confirmada en 50 min genera practica_proxima aviso; a 25 min es
 
   // 25 minutos antes: 09:35:00
   const r2 = await peticion('/api/notificaciones', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-26T09:35:00'
-    }
+    reloj: '2026-11-26T09:35:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(r2.status, 200);
   const prox2 = r2.data.data.filter(n => n.tipo === 'practica_proxima' && n.reservaId === 'res-prox');
@@ -221,10 +221,8 @@ test('5. montaje_pendiente se genera a <= 60 min y no se genera si el montaje ya
   );
 
   const resp = await peticion('/api/notificaciones', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-27T09:15:00'
-    }
+    reloj: '2026-11-27T09:15:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(resp.status, 200);
   const montajes = resp.data.data.filter(n => n.tipo === 'montaje_pendiente');
@@ -251,10 +249,8 @@ test('6. Salida fuera_de_sede con fecha de regreso vencida genera prestamo_venci
   );
 
   const resp = await peticion('/api/notificaciones', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-26T09:00:00'
-    }
+    reloj: '2026-11-26T09:00:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(resp.status, 200);
   const vencidas = resp.data.data.filter(n => n.tipo === 'prestamo_vencido' && n.salidaId === 'sal-venc');
@@ -276,10 +272,8 @@ test('7. Posponer 10 minutos oculta de pendientes; avanzando el reloj 11 minutos
   // Posponer 10 minutos a las 08:00:00 -> pospuestaHasta = 08:10:00
   const p = await peticion(`/api/notificaciones/${n.id}/posponer`, {
     method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-28T08:00:00'
-    },
+    reloj: '2026-11-28T08:00:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` },
     body: { minutos: 10 }
   });
   assert.equal(p.status, 200);
@@ -287,19 +281,15 @@ test('7. Posponer 10 minutos oculta de pendientes; avanzando el reloj 11 minutos
 
   // A las 08:05:00 no aparece en pendientes
   const r1 = await peticion('/api/notificaciones?estado=pendientes', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-28T08:05:00'
-    }
+    reloj: '2026-11-28T08:05:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(r1.data.data.some(x => x.id === n.id), false);
 
   // A las 08:11:00 reaparece
   const r2 = await peticion('/api/notificaciones?estado=pendientes', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-28T08:11:00'
-    }
+    reloj: '2026-11-28T08:11:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(r2.data.data.some(x => x.id === n.id), true);
 });
@@ -337,7 +327,7 @@ test('8. El docente solo ve sus notificaciones; la coordinación recibe lista va
   assert.equal(respCoord.data.data.length, 0);
 });
 
-test('9. POST /:id/hecho sin el módulo correspondiente responde 501 y la notificación sigue pendiente', async () => {
+test('9. POST /:id/hecho de un montaje sin reserva responde 400 y la notificación sigue pendiente', async () => {
   ejecutar('DELETE FROM notificaciones');
   const n = crearNotificacion({
     tipo: 'montaje_pendiente',
@@ -353,8 +343,8 @@ test('9. POST /:id/hecho sin el módulo correspondiente responde 501 y la notifi
     method: 'POST',
     headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
-  assert.equal(resp.status, 501);
-  assert.equal(resp.data.error.codigo, 'NO_IMPLEMENTADO');
+  assert.equal(resp.status, 400);
+  assert.equal(resp.data.error.codigo, 'VALIDACION');
 
   const enDb = obtener('SELECT estado FROM notificaciones WHERE id = ?', [n.id]);
   assert.equal(enDb.estado, 'pendiente');
@@ -382,10 +372,8 @@ test('10. GET /resumen devuelve el contador y la más urgente', async () => {
   });
 
   const resp = await peticion('/api/notificaciones/resumen', {
-    headers: {
-      Authorization: `Bearer ${tokenTecnico}`,
-      'X-Reloj-Simulado': '2026-11-28T10:10:00'
-    }
+    reloj: '2026-11-28T10:10:00',
+    headers: { Authorization: `Bearer ${tokenTecnico}` }
   });
   assert.equal(resp.status, 200);
   assert.equal(resp.data.data.pendientes, 2);

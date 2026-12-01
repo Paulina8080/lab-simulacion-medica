@@ -10,7 +10,6 @@ import Reservar from "./pages/Reservar";
 import Practicas from "./pages/Practicas";
 import Equipos from "./pages/Equipos";
 import Login from "./pages/Login";
-import AccesoDirecto from "./pages/AccesoDirecto";
 import PantallaCalendario from "./pages/PantallaCalendario";
 import MiCuenta from "./pages/MiCuenta";
 import Usuarios from "./pages/Usuarios";
@@ -46,7 +45,6 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/acceso/:perfil" element={<AccesoDirecto />} />
             <Route path="/pantalla/calendario" element={<PantallaCalendario />} />
             <Route element={<RutasPrivadas />}>
               <Route path="/" element={<SoloGestion><Tablero /></SoloGestion>} />

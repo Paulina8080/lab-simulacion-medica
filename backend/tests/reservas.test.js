@@ -10,6 +10,7 @@ import bcryptjs from 'bcryptjs';
 import { migrar } from '../src/db/migrar.js';
 import { sembrar } from '../src/db/sembrar.js';
 import { cerrarDB, ejecutar, listar, obtener } from '../src/db/index.js';
+import { fijarRelojDePrueba } from '../src/utils/reloj.js';
 import { crearApp } from '../src/app.js';
 import { cantidadDisponibleEquipo } from '../src/compartido/disponibilidad.js';
 
@@ -35,7 +36,6 @@ async function peticion(ruta, { method = 'GET', body, token } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'X-Reloj-Simulado': RELOJ,
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
     body: body ? JSON.stringify(body) : undefined
@@ -69,6 +69,7 @@ async function token(correo) {
 }
 
 test.before(async () => {
+  fijarRelojDePrueba(RELOJ);
   dbTempRuta = join(tmpdir(), `test-reservas-${Date.now()}-${Math.random().toString(36).slice(2)}.db`);
   process.env.DB_PATH = dbTempRuta;
   process.env.JWT_SECRET = 'secreto-de-prueba-super-seguro-y-largo';

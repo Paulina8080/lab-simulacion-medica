@@ -7,7 +7,7 @@ import * as srv from './servicio.js';
 export function listar(req, res, next) {
   try {
     const pag = paginacion(req);
-    const { datos, total } = srv.listarSalidas(req.query, pag, req.usuario, ahora(req));
+    const { datos, total } = srv.listarSalidas(req.query, pag, req.usuario, ahora());
     ok(res, datos, 200, { total, pagina: pag.pagina, porPagina: pag.porPagina });
   } catch (err) {
     next(err);
@@ -32,7 +32,7 @@ export function formato(req, res, next) {
 
 export function crear(req, res, next) {
   try {
-    ok(res, srv.crearSalida(req.body, req.usuario, ahora(req)), 201);
+    ok(res, srv.crearSalida(req.body, req.usuario, ahora()), 201);
   } catch (err) {
     next(err);
   }
@@ -48,7 +48,7 @@ export function editar(req, res, next) {
 
 export function enviar(req, res, next) {
   try {
-    ok(res, srv.enviarSalida(req.params.id, ahora(req)));
+    ok(res, srv.enviarSalida(req.params.id, ahora()));
   } catch (err) {
     next(err);
   }
@@ -56,7 +56,7 @@ export function enviar(req, res, next) {
 
 export function vistoBueno(req, res, next) {
   try {
-    ok(res, srv.darVistoBueno(req.params.id, req.usuario.id, ahora(req)));
+    ok(res, srv.darVistoBueno(req.params.id, req.usuario.id, ahora()));
   } catch (err) {
     next(err);
   }
@@ -64,7 +64,7 @@ export function vistoBueno(req, res, next) {
 
 export function rechazar(req, res, next) {
   try {
-    ok(res, srv.rechazarSalida(req.params.id, req.body.motivo, req.usuario.id, ahora(req)));
+    ok(res, srv.rechazarSalida(req.params.id, req.body.motivo, req.usuario.id, ahora()));
   } catch (err) {
     next(err);
   }
@@ -72,7 +72,7 @@ export function rechazar(req, res, next) {
 
 export function entrega(req, res, next) {
   try {
-    ok(res, srv.entregarSalida(req.params.id, ahora(req)));
+    ok(res, srv.entregarSalida(req.params.id, ahora()));
   } catch (err) {
     next(err);
   }
@@ -80,7 +80,7 @@ export function entrega(req, res, next) {
 
 export function devolucion(req, res, next) {
   try {
-    ok(res, srv.registrarDevolucion(req.params.id, req.usuario.id, ahora(req), req.body?.items));
+    ok(res, srv.registrarDevolucion(req.params.id, req.usuario.id, ahora(), req.body?.items));
   } catch (err) {
     next(err);
   }
@@ -88,7 +88,7 @@ export function devolucion(req, res, next) {
 
 export function cancelar(req, res, next) {
   try {
-    ok(res, srv.cancelarSalida(req.params.id, ahora(req)));
+    ok(res, srv.cancelarSalida(req.params.id, ahora()));
   } catch (err) {
     next(err);
   }

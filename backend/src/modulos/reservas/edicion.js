@@ -97,7 +97,8 @@ export function editarReserva(id, cambios, usuario, ahoraStr) {
     aNombreDe: pick('aNombreDe', r.aNombreDe),
     afiliacion: pick('afiliacion', r.afiliacion),
     correo: pick('correo', r.correo),
-    semestre: pick('semestre', r.semestre)
+    semestre: pick('semestre', r.semestre),
+    practicaTexto: pick('practicaTexto', r.practicaTexto)
   };
 
   const v = validarSolicitud(datos, {
@@ -153,6 +154,10 @@ export function editarReserva(id, cambios, usuario, ahoraStr) {
         ejecutar('INSERT INTO reserva_equipos (reservaId, equipoId, cantidad) VALUES (?, ?, ?)', [id, e.equipoId, cantidad]);
       }
     }
+    ejecutar('DELETE FROM reserva_paquetes WHERE reservaId = ?', [id]);
+    for (const paqueteId of v.paquetes) {
+      ejecutar('INSERT INTO reserva_paquetes (reservaId, paqueteId) VALUES (?, ?)', [id, paqueteId]);
+    }
 
     ejecutar(
       `UPDATE reservas SET
@@ -160,7 +165,7 @@ export function editarReserva(id, cambios, usuario, ahoraStr) {
          tipo = ?, serieId = ?, apoyoTecnico = ?, pacientesSimulados = ?, guionCaso = ?,
          especificacionesSimulador = ?, observaciones = ?, estaciones = ?, excedeMaximo = ?,
          justificacionExceso = ?, faltantesEquipos = ?, aNombreDe = ?, afiliacion = ?, correo = ?, semestre = ?,
-         modificadaPorId = ?, modificadaEn = ?, actualizadoEn = ?
+         practicaTexto = ?, modificadaPorId = ?, modificadaEn = ?, actualizadoEn = ?
        WHERE id = ?`,
       [
         datos.espacioId, datos.practicaId, fechasFinales[0], datos.horaInicio, datos.horaFin, datos.estudiantes,
@@ -169,7 +174,7 @@ export function editarReserva(id, cambios, usuario, ahoraStr) {
         datos.estaciones, v.excedeMaximo ? 1 : 0, v.justificacion,
         v.faltantesEquipos.length ? JSON.stringify(v.faltantesEquipos) : null,
         datos.aNombreDe ?? null, datos.afiliacion ?? null, datos.correo ?? null, datos.semestre ?? null,
-        usuario.id, ahoraStr, ahoraStr, id
+        datos.practicaTexto || null, usuario.id, ahoraStr, ahoraStr, id
       ]
     );
 

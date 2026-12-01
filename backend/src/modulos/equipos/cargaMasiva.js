@@ -59,6 +59,15 @@ export function calcularCargaMasiva(filas, existentes = 'omitir') {
     const clave = `${normalizarTexto(e.nombre)}::${e.numeroInventario ?? '__NULL__'}`;
     if (!indiceDb.has(clave)) indiceDb.set(clave, e);
   }
+  // Placas del inventario real (tipos con varias unidades): un número ya registrado es "existente"
+  // aunque el nombre del Excel no coincida con el nombre corregido del tipo.
+  const porPlaca = new Map(
+    listar(
+      `SELECT p.numeroInventario, e.id, e.nombre, e.numeroInventario AS numEquipo, e.cantidadTotal
+       FROM equipo_placas p JOIN equipos e ON e.id = p.equipoId`
+    ).map(p => [p.numeroInventario, { id: p.id, nombre: p.nombre, numeroInventario: p.numEquipo, cantidadTotal: p.cantidadTotal }])
+  );
+  const esPlacaReal = (n) => n && n !== 'N/A' && n !== 'SM';
 
   const grupos = new Map();
   const advertencias = [];
@@ -92,7 +101,7 @@ export function calcularCargaMasiva(filas, existentes = 'omitir') {
 
     let grupo = grupos.get(clave);
     if (!grupo) {
-      const enDb = indiceDb.get(clave);
+      const enDb = indiceDb.get(clave) ?? (esPlacaReal(numInv) ? porPlaca.get(numInv) : undefined);
       grupo = {
         equipoExistenteId: enDb ? enDb.id : null,
         nombre: nombreRaw,
