@@ -13,6 +13,8 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.codigo = codigo;
+    // manejarErrores y los clientes leen `mensaje`; `message` queda para el stack
+    this.mensaje = mensaje;
     this.detalles = detalles;
   }
 

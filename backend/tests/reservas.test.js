@@ -459,7 +459,7 @@ test('13. Equipo fuera de servicio bloquea; el equipo adicional se acepta y deja
   assert.ok(camposError(inexistente).includes('equiposAdicionales'));
 });
 
-test('14. Coordinación crea a nombre de un docente: queda confirmada, sin aviso de autorización', async () => {
+test('14. Coordinación crea a nombre de un docente: queda confirmada y avisa al docente y al técnico', async () => {
   const sinDocente = await reservar(cuerpo({ fecha: dia(34), practicaId: 'pr-t-2', estudiantes: 4 }), tokenCoord);
   assert.equal(sinDocente.status, 400);
   assert.ok(camposError(sinDocente).includes('docenteId'));
@@ -475,7 +475,11 @@ test('14. Coordinación crea a nombre de un docente: queda confirmada, sin aviso
   assert.equal(res.creadaPorId, 'usr-coo-001');
   assert.equal(res.decididaPorId, 'usr-coo-001');
   assert.deepEqual(res.historial.map((h) => h.accion), ['Solicitud creada', 'Aprobada al crearla (Coordinación)']);
-  assert.equal(listar("SELECT 1 FROM notificaciones WHERE reservaId = ?", [res.id]).length, 0);
+  // Sin alerta de autorización; el docente recibe el aviso de aprobada y los técnicos, el de preparar el montaje
+  const notifs = listar('SELECT tipo, destinatarioId, destinatarioRol FROM notificaciones WHERE reservaId = ?', [res.id]);
+  assert.ok(!notifs.some((n) => n.tipo === 'reserva_por_autorizar'));
+  assert.ok(notifs.some((n) => n.tipo === 'reserva_aprobada' && n.destinatarioId === 'usr-doc-001' && n.destinatarioRol === 'docente'));
+  assert.ok(notifs.some((n) => n.tipo === 'reserva_coordinacion' && n.destinatarioRol === 'tecnico'));
 
   // Aun excediendo el cupo, la de coordinación queda confirmada (como en el front)
   const excede = await reservar(

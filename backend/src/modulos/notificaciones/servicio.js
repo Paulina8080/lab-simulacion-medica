@@ -22,6 +22,7 @@ export const TIPOS_NOTIFICACION = [
   'reserva_aprobada',
   'reserva_rechazada',
   'reserva_cancelada',
+  'reserva_coordinacion',
   'salida_aprobada',
   'salida_rechazada'
 ];
@@ -48,6 +49,7 @@ export function crearNotificacion({
   equipoId = null,
   salidaId = null,
   paqueteId = null,
+  fechaSesion = null,
   motivo = null,
   requiereHecho = 0,
   claveUnica = null,
@@ -76,16 +78,18 @@ export function crearNotificacion({
 
   ejecutar(
     `INSERT INTO notificaciones
-      (id, tipo, destinatarioId, reservaId, equipoId, salidaId, paqueteId, titulo, mensaje, motivo, severidad, estado, requiereHecho, claveUnica, creadaEn)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?)`,
+      (id, tipo, destinatarioId, destinatarioRol, reservaId, equipoId, salidaId, paqueteId, fechaSesion, titulo, mensaje, motivo, severidad, estado, requiereHecho, claveUnica, creadaEn)
+     VALUES (?, ?, ?, (SELECT rol FROM usuarios WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?)`,
     [
       id,
       tipo,
+      destinatarioId,
       destinatarioId,
       reservaId ?? null,
       equipoId ?? null,
       salidaId ?? null,
       paqueteId ?? null,
+      fechaSesion ?? null,
       titulo,
       mensaje,
       motivo ?? null,
@@ -161,7 +165,7 @@ export function notificarDocente(docenteId, datos) {
  * de los tipos indicados para una reserva o salida, de todos los técnicos.
  */
 export function cerrarRelacionadas(
-  { tipos, reservaId = null, salidaId = null, paqueteId = null, estado = 'hecha' },
+  { tipos, reservaId = null, salidaId = null, paqueteId = null, fechaSesion = null, estado = 'hecha' },
   _ahora
 ) {
   if (!Array.isArray(tipos) || tipos.length === 0) return 0;
@@ -187,6 +191,10 @@ export function cerrarRelacionadas(
   if (paqueteId) {
     sql += ' AND paqueteId = ?';
     params.push(paqueteId);
+  }
+  if (fechaSesion) {
+    sql += ' AND fechaSesion = ?';
+    params.push(fechaSesion);
   }
 
   const res = ejecutar(sql, params);
@@ -229,15 +237,19 @@ export function evaluarAlertasPorTiempo(ahoraStr) {
   const ahoraMs = parsearMs(ahoraStr);
   const fechaHoy = ahoraStr.slice(0, 10);
 
-  // 1) Reservas confirmadas de hoy (para practica_proxima y montaje_pendiente)
+  // 1) Sesiones confirmadas de hoy (para practica_proxima y montaje_pendiente).
+  // Estado, asistencia y montaje se leen por sesión; una reserva sin fila de sesión usa sus propios datos.
   const reservasHoy = listar(
-    `SELECT r.id, r.fecha, r.horaInicio, r.horaFin, r.estadoMontaje, r.asistencia,
+    `SELECT r.id, ? AS fecha, r.horaInicio, r.horaFin,
+            COALESCE(s.estadoMontaje, r.estadoMontaje) AS estadoMontaje,
+            COALESCE(s.asistencia, r.asistencia) AS asistencia,
             e.nombre AS espacioNombre
      FROM reservas r
+     LEFT JOIN reserva_sesiones s ON s.reservaId = r.id AND s.fecha = ?
      LEFT JOIN espacios e ON e.id = r.espacioId
-     WHERE r.estado = 'confirmada'
-       AND r.fecha = ?`,
-    [fechaHoy]
+     WHERE COALESCE(s.estado, r.estado) = 'confirmada'
+       AND (s.fecha IS NOT NULL OR r.fecha = ?)`,
+    [fechaHoy, fechaHoy, fechaHoy]
   );
 
   for (const r of reservasHoy) {
@@ -255,7 +267,8 @@ export function evaluarAlertasPorTiempo(ahoraStr) {
         severidad,
         reservaId: r.id,
         requiereHecho: 0,
-        claveBase: `practica_proxima:${r.id}`,
+        fechaSesion: r.fecha,
+        claveBase: `practica_proxima:${r.id}:${r.fecha}`,
         creadaEn: ahoraStr
       });
     }
@@ -269,7 +282,8 @@ export function evaluarAlertasPorTiempo(ahoraStr) {
         severidad: 'aviso',
         reservaId: r.id,
         requiereHecho: 1,
-        claveBase: `montaje_pendiente:${r.id}`,
+        fechaSesion: r.fecha,
+        claveBase: `montaje_pendiente:${r.id}:${r.fecha}`,
         creadaEn: ahoraStr
       });
     }

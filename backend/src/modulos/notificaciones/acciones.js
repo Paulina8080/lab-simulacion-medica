@@ -22,7 +22,7 @@ async function importarServicio(ruta, nombreFuncion) {
 
 const MANEJADORES = {
   reserva_por_autorizar: async (notif, usuarioId, ahora) => {
-    const fn = await importarServicio('../reservas/servicio.js', 'aprobarReserva');
+    const fn = await importarServicio('../reservas/decisiones.js', 'aprobarReserva');
     return fn(notif.reservaId, usuarioId, ahora);
   },
   montaje_pendiente: async (notif, usuarioId, ahora) => {

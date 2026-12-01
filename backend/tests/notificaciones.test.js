@@ -340,7 +340,7 @@ test('8. El docente solo ve sus notificaciones; la coordinación recibe lista va
 test('9. POST /:id/hecho sin el módulo correspondiente responde 501 y la notificación sigue pendiente', async () => {
   ejecutar('DELETE FROM notificaciones');
   const n = crearNotificacion({
-    tipo: 'reserva_por_autorizar',
+    tipo: 'montaje_pendiente',
     destinatarioId: 'usr-tec-001',
     titulo: 'Por autorizar',
     mensaje: 'Requiere hecho',

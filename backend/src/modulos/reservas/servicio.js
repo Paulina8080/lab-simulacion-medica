@@ -12,7 +12,7 @@ import {
   reservasQueSeCruzan
 } from '../../compartido/disponibilidad.js';
 import { diasEntre, diasEfectivos, fechasSolicitadas, MAX_SESIONES_RECURRENTE } from '../../compartido/fechas.js';
-import { notificarTecnicos } from '../notificaciones/servicio.js';
+import { avisarDocente, avisarReservaDeCoordinacion, avisarReservaPorAutorizar } from './avisos.js';
 
 /** Montaje fijo entre prácticas del mismo espacio (minutos). */
 export const MONTAJE_FIJO_MIN = 15;
@@ -36,9 +36,11 @@ const solapa = (ini1, fin1, ini2, fin2) => ini1 < fin2 && ini2 < fin1;
  * y los datos calculados que necesita la creación.
  *
  * @param {object} datos  Cuerpo ya validado por Zod
- * @param {{ hoy: string, excluirReservaId?: string }} contexto
+ * @param {{ hoy: string, excluirReservaId?: string, fechasForzadas?: string[], omitirFechaPasada?: boolean }} contexto
+ *   fechasForzadas: sesiones a validar en lugar de generarlas (edición que conserva las sesiones).
+ *   omitirFechaPasada: no exige que la fecha sea futura (edición que no cambia la fecha).
  */
-export function validarSolicitud(datos, { hoy, excluirReservaId } = {}) {
+export function validarSolicitud(datos, { hoy, excluirReservaId, fechasForzadas, omitirFechaPasada } = {}) {
   const errores = [];
   const advertencias = [];
   const err = (campo, mensaje, tipo = 'validacion') => errores.push({ campo, mensaje, tipo });
@@ -135,18 +137,20 @@ export function validarSolicitud(datos, { hoy, excluirReservaId } = {}) {
 
   /* 8. Anticipación */
   const dias = diasEntre(hoy, datos.fecha);
-  if (dias < 0) {
-    err('fecha', 'La fecha ya pasó. Elige una fecha desde hoy.');
-  } else if (dias === 0) {
-    advertencias.push('Es para hoy: el mismo día solo se asigna si el espacio y el técnico están disponibles.');
-  } else if (dias < DIAS_ANTICIPACION_RECOMENDADA) {
-    advertencias.push(
-      `Se recomienda reservar con 1 semana o 5 días de antelación (faltan ${dias}). El técnico confirma si hay disponibilidad.`
-    );
+  if (!omitirFechaPasada) {
+    if (dias < 0) {
+      err('fecha', 'La fecha ya pasó. Elige una fecha desde hoy.');
+    } else if (dias === 0) {
+      advertencias.push('Es para hoy: el mismo día solo se asigna si el espacio y el técnico están disponibles.');
+    } else if (dias < DIAS_ANTICIPACION_RECOMENDADA) {
+      advertencias.push(
+        `Se recomienda reservar con 1 semana o 5 días de antelación (faltan ${dias}). El técnico confirma si hay disponibilidad.`
+      );
+    }
   }
 
   /* 9. Recurrencia */
-  if (datos.tipo === 'semestre') {
+  if (datos.tipo === 'semestre' && !fechasForzadas) {
     const frecuencia = datos.frecuencia || 'semanal';
     if (frecuencia === 'fechas') {
       const elegidas = datos.fechasElegidas || [];
@@ -163,11 +167,17 @@ export function validarSolicitud(datos, { hoy, excluirReservaId } = {}) {
       err('fechaHasta', 'Elige al menos un día de la semana.');
     }
   }
-  const fechas = fechasSolicitadas(datos);
-  if (datos.tipo === 'semestre' && fechas.length >= MAX_SESIONES_RECURRENTE) {
+  const fechas = fechasForzadas ?? fechasSolicitadas(datos);
+  if (!fechasForzadas && datos.tipo === 'semestre' && fechas.length >= MAX_SESIONES_RECURRENTE) {
     advertencias.push(`Se revisaron las primeras ${MAX_SESIONES_RECURRENTE} sesiones.`);
   }
   const prefijo = (f) => (fechas.length > 1 ? `(${f}) ` : '');
+
+  if (datos.afiliacion && datos.afiliacion !== 'Facultad de Medicina') {
+    advertencias.push(
+      'Tiene prioridad la Facultad de Medicina: tu solicitud queda pendiente de aprobación del laboratorio.'
+    );
+  }
 
   /* 10. Equipos de la práctica y adicionales */
   const equiposPractica = practica
@@ -310,7 +320,7 @@ export function validarSolicitud(datos, { hoy, excluirReservaId } = {}) {
 }
 
 /** Lanza ApiError con todos los detalles: 400 si hay datos inválidos, 409 si solo hay cruces o faltantes. */
-function lanzarSiHayErrores(errores) {
+export function lanzarSiHayErrores(errores) {
   if (errores.length === 0) return;
   const detalles = errores.map(({ campo, mensaje }) => ({ campo, mensaje }));
   const soloConflictos = errores.every((e) => e.tipo === 'conflicto');
@@ -335,7 +345,7 @@ function parsearJson(texto, porDefecto) {
   }
 }
 
-function enriquecerReserva(r, { detalle = false } = {}) {
+export function enriquecerReserva(r, { detalle = false } = {}) {
   const espacios = listar(
     `SELECT re.espacioId FROM reserva_espacios re
      JOIN espacios e ON e.id = re.espacioId
@@ -381,7 +391,7 @@ function enriquecerReserva(r, { detalle = false } = {}) {
   };
 }
 
-function esDelUsuario(reserva, usuario) {
+export function esDelUsuario(reserva, usuario) {
   return reserva.docenteId === usuario.id || reserva.creadaPorId === usuario.id;
 }
 
@@ -509,8 +519,8 @@ export function crearReserva(datos, usuario, ahoraStr) {
         (id, espacioId, practicaId, fecha, horaInicio, horaFin, docenteId, creadaPorId, estudiantes,
          programa, tipo, serieId, estado, decididaPorId, decididaEn, apoyoTecnico, pacientesSimulados,
          guionCaso, especificacionesSimulador, observaciones, origen, estaciones, excedeMaximo,
-         justificacionExceso, faltantesEquipos, creadoEn, actualizadoEn)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'plataforma', ?, ?, ?, ?, ?, ?)`,
+         justificacionExceso, faltantesEquipos, aNombreDe, afiliacion, correo, semestre, creadoEn, actualizadoEn)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'plataforma', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id, datos.espacioId, datos.practicaId, v.fechas[0], datos.horaInicio, datos.horaFin,
         docenteId, usuario.id, datos.estudiantes, datos.programa ?? null, datos.tipo, serieId, estado,
@@ -519,6 +529,7 @@ export function crearReserva(datos, usuario, ahoraStr) {
         datos.especificacionesSimulador ?? null, datos.observaciones ?? null,
         datos.estaciones, v.excedeMaximo ? 1 : 0, v.justificacion,
         v.faltantesEquipos.length ? JSON.stringify(v.faltantesEquipos) : null,
+        datos.aNombreDe ?? null, datos.afiliacion ?? null, datos.correo ?? null, datos.semestre ?? null,
         ahoraStr, ahoraStr
       ]
     );
@@ -545,18 +556,15 @@ export function crearReserva(datos, usuario, ahoraStr) {
     }
   });
 
-  if (!porCoordinacion) {
-    const practica = obtener('SELECT nombre FROM practicas WHERE id = ?', [datos.practicaId]);
-    notificarTecnicos({
-      tipo: 'reserva_por_autorizar',
-      titulo: 'Reserva por autorizar',
-      mensaje: `${usuario.nombre} solicitó "${practica?.nombre ?? 'una práctica'}" el ${v.fechas[0]} de ${datos.horaInicio} a ${datos.horaFin}.`,
-      severidad: v.requiereRevision ? 'aviso' : 'info',
-      reservaId: id,
-      requiereHecho: 1,
-      claveBase: `reserva_por_autorizar:${id}`,
-      creadaEn: ahoraStr
-    });
+  const creada = obtener('SELECT * FROM reservas WHERE id = ?', [id]);
+  if (porCoordinacion) {
+    // Se avisa al docente (reserva aprobada) y al técnico (preparar el montaje), como en el front
+    if (docenteId !== usuario.id) {
+      avisarDocente(creada, 'reserva_aprobada', { ahoraStr });
+    }
+    avisarReservaDeCoordinacion(creada, usuario.nombre, ahoraStr);
+  } else {
+    avisarReservaPorAutorizar(creada, usuario.nombre, ahoraStr, { requiereRevision: v.requiereRevision });
   }
 
   return { reserva: enriquecerReserva(obtener('SELECT * FROM reservas WHERE id = ?', [id]), { detalle: true }), advertencias: v.advertencias };

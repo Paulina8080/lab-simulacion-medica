@@ -210,6 +210,7 @@ router.post('/:id/hecho', requerirRol('tecnico'), async (req, res, next) => {
         tipos: [notif.tipo],
         reservaId: notif.reservaId,
         salidaId: notif.salidaId,
+        fechaSesion: notif.fechaSesion,
         estado: 'hecha'
       },
       ahoraStr

@@ -37,6 +37,11 @@ export const crearReservaEsquema = z.object({
   especificacionesSimulador: z.string().trim().nullable().optional(),
   observaciones: z.string().trim().nullable().optional(),
   justificacionExceso: z.string().trim().nullable().optional(),
+  // Datos del solicitante (Coordinación los necesita al crear a nombre de un docente)
+  aNombreDe: z.string().trim().nullable().optional(),
+  afiliacion: z.string().trim().nullable().optional(),
+  correo: z.string().trim().email('El correo no es válido').nullable().optional(),
+  semestre: z.number().int().min(1).nullable().optional(),
   equiposAdicionales: z.array(equipoAdicionalEsquema).default([])
 });
 
@@ -50,4 +55,38 @@ export const listarReservasEsquema = z.object({
   practicaId: z.string().trim().optional(),
   pagina: z.string().optional(),
   porPagina: z.string().optional()
+});
+
+/* ---- Parte 2 ---- */
+
+// Edición parcial: los mismos campos que al crear, todos opcionales (el docente no se puede cambiar)
+export const editarReservaEsquema = crearReservaEsquema.omit({ docenteId: true }).partial();
+
+const observacion = z.string().trim().max(1000, 'La observación admite como máximo 1000 caracteres').nullable().optional();
+
+export const aprobarReservaEsquema = z.object({
+  observacionTecnico: observacion,
+  informarFaltantes: z.boolean().optional(),
+  fecha: fechaISO.optional()
+});
+
+export const rechazarReservaEsquema = z.object({
+  motivo: z.string().trim().min(1, 'El motivo de rechazo es obligatorio'),
+  observacionTecnico: observacion,
+  fecha: fechaISO.optional()
+});
+
+export const cancelarReservaEsquema = z.object({
+  motivo: z.string().trim().min(1, 'El motivo de cancelación es obligatorio'),
+  fecha: fechaISO.optional()
+});
+
+export const asistenciaReservaEsquema = z.object({
+  asistencia: z.enum(['asistio', 'no_asistio']),
+  fecha: fechaISO.optional()
+});
+
+export const montajeReservaEsquema = z.object({
+  estadoMontaje: z.enum(['pendiente_montaje', 'en_montaje', 'montaje_terminado', 'desmontado']),
+  fecha: fechaISO.optional()
 });
