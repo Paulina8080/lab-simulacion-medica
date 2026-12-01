@@ -230,14 +230,14 @@ test('9. Tras aprobar cuenta con PATCH /api/usuarios/:id/estado-cuenta, esa pers
   assert.ok(loginDocente.data.data.token);
 });
 
-test('10. Ruta de módulo de relleno (ej. GET /api/reservas) responde 501 NO_IMPLEMENTADO', async () => {
+test('10. Ruta de módulo de relleno (ej. GET /api/espacios) responde 501 NO_IMPLEMENTADO', async () => {
   const login = await peticion('/api/auth/login', {
     method: 'POST',
     body: { correo: 'tecnico@demo.local', password: 'Demo1234!' }
   });
   const token = login.data.data.token;
 
-  const resp = await peticion('/api/reservas', {
+  const resp = await peticion('/api/espacios', {
     headers: { Authorization: `Bearer ${token}` }
   });
   assert.equal(resp.status, 501);

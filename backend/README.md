@@ -94,8 +94,9 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
 | Acción | Docente | Técnico | Coordinación |
 | --- | --- | --- | --- |
 | Crear, editar y cancelar **sus** reservas | sí | no | no |
-| Ver reservas | solo las suyas | todas | todas (solo lectura) |
-| Aprobar o rechazar reservas | no | **sí** | no |
+| Crear, editar, aprobar, rechazar y cancelar reservas de cualquier docente (lo que crea queda `confirmada`) | no | no | **sí** |
+| Ver reservas | solo las suyas | todas | todas |
+| Aprobar o rechazar reservas | no | **sí** | **sí** |
 | Cambiar estado de montaje y registrar asistencia | no | **sí** | no |
 | Inventario, instrumental y salidas de bienes (gestión y visto bueno) | no | **sí** | solo lectura |
 | Notificaciones operativas (por autorizar, práctica próxima, montaje, préstamos) | no | **sí** | no |
@@ -113,7 +114,7 @@ Todas las pruebas corren en una base de datos temporal aislada en memoria/tmp.
 | `/api/espacios` | `espacios` | Pendiente (501) |
 | `/api/practicas` | `practicas` | Pendiente (501) |
 | `/api/equipos` | `equipos` | Pendiente (501) |
-| `/api/reservas` | `reservas` | Pendiente (501) |
+| `/api/reservas` | `reservas` | Parcial: `GET /`, `GET /:id` y `POST /` (faltan editar, aprobar, rechazar, cancelar, asistencia y montaje) |
 | `/api/salidas-bienes` | `salidas-bienes` | Pendiente (501) |
 | `/api/notificaciones` | `notificaciones` | Implementado |
 | `/api/seguimiento` | `seguimiento` | Pendiente (501) |
